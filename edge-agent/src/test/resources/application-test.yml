@@ -1,5 +1,9 @@
 edge:
   site-id: site-a
+  sync:
+    # Off for the offline tests; SyncEndToEndTest turns it on.
+    enabled: false
+    token: test-token-site-a
 
 datasources:
   default:

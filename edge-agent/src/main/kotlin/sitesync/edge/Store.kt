@@ -6,6 +6,7 @@ import io.micronaut.data.annotation.Query
 import io.micronaut.data.annotation.TypeDef
 import io.micronaut.data.jdbc.annotation.JdbcRepository
 import io.micronaut.data.model.DataType
+import io.micronaut.data.model.Pageable
 import io.micronaut.data.model.query.builder.sql.Dialect
 import io.micronaut.data.repository.CrudRepository
 import io.micronaut.data.repository.GenericRepository
@@ -44,6 +45,17 @@ interface OutboxRepository : CrudRepository<OutboxRow, UUID> {
     fun findByEventId(eventId: UUID): OutboxRow?
 
     fun findAllOrderBySiteSeq(): List<OutboxRow>
+
+    /** The oldest unsent events, by siteSeq; the page size is the sync batch size. */
+    fun findBySentAtIsNullOrderBySiteSeq(page: Pageable): List<OutboxRow>
+
+    fun countBySentAtIsNull(): Long
+
+    @Query("UPDATE outbox SET sent_at = :sentAt WHERE event_id IN (:eventIds)")
+    fun markSent(eventIds: Collection<UUID>, sentAt: Instant): Long
+
+    /** Unsent rows have a null sent_at, so they're never deleted. */
+    fun deleteBySentAtLessThan(cutoff: Instant): Long
 }
 
 @JdbcRepository(dialect = Dialect.H2)

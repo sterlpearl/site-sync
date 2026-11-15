@@ -1,10 +1,29 @@
 micronaut:
   application:
     name: edge-agent
+  http:
+    services:
+      ingest:
+        url: ${INGEST_URL:`http://localhost:8080`}
+        connect-timeout: 5s
+        read-timeout: 10s
 
 edge:
   # Required. Each edge-agent runs for exactly one site.
   site-id: ${SITE_ID}
+  sync:
+    enabled: true
+    # Required. This site's bearer token for ingest-api.
+    token: ${SITE_TOKEN}
+    batch-size: 100
+    backoff-base: 1s
+    backoff-cap: 60s
+    startup-delay-max: 10s
+    # Pause between checks when the outbox is empty.
+    idle-interval: 1s
+    # Sent outbox rows are deleted once they're this old (SPEC 9.5).
+    retention: 7d
+    prune-every: 1h
 
 datasources:
   default:

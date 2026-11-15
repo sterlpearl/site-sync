@@ -13,6 +13,9 @@ repositories {
     mavenCentral()
 }
 
+val ingestApiJar by configurations.creating { isCanBeConsumed = false; isTransitive = false }
+val eventProcessorJar by configurations.creating { isCanBeConsumed = false; isTransitive = false }
+
 dependencies {
     implementation(project(":common"))
 
@@ -24,15 +27,27 @@ dependencies {
     implementation("io.micronaut.data:micronaut-data-jdbc")
     implementation("io.micronaut.flyway:micronaut-flyway")
     implementation("io.micronaut.sql:micronaut-jdbc-hikari")
+    implementation("io.micronaut:micronaut-http-client")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core")
     implementation("org.jetbrains.kotlin:kotlin-reflect:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:${kotlinVersion}")
-    compileOnly("io.micronaut:micronaut-http-client")
     runtimeOnly("ch.qos.logback:logback-classic")
     runtimeOnly("tools.jackson.module:jackson-module-kotlin")
     runtimeOnly("org.yaml:snakeyaml")
     runtimeOnly("com.h2database:h2")
-    testImplementation("io.micronaut:micronaut-http-client")
+    testImplementation("org.apache.commons:commons-compress:1.28.0")
+    testImplementation("org.testcontainers:testcontainers")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.testcontainers:testcontainers-localstack")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
+    testImplementation("org.testcontainers:testcontainers-toxiproxy")
+    testImplementation("software.amazon.awssdk:sqs")
+    testRuntimeOnly("org.postgresql:postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+    // The end-to-end sync test runs the real cloud services in containers, from their shadow jars.
+    ingestApiJar(project(":ingest-api", "shadowRuntimeElements"))
+    eventProcessorJar(project(":event-processor", "shadowRuntimeElements"))
 }
 
 application {
@@ -79,4 +94,13 @@ tasks.named<io.micronaut.gradle.docker.MicronautDockerfile>("dockerfile") {
 // https://docs.gradle.org/current/userguide/upgrading_major_version_9.html#test_task_fails_when_no_tests_are_discovered
 tasks.withType<AbstractTestTask>().configureEach {
     failOnNoDiscoveredTests = false
+}
+
+tasks.test {
+    inputs.files(ingestApiJar, eventProcessorJar)
+    val ingest = ingestApiJar.elements.map { it.single().asFile.absolutePath }
+    val processor = eventProcessorJar.elements.map { it.single().asFile.absolutePath }
+    jvmArgumentProviders += CommandLineArgumentProvider {
+        listOf("-Dsitesync.ingest-api.jar=${ingest.get()}", "-Dsitesync.event-processor.jar=${processor.get()}")
+    }
 }
