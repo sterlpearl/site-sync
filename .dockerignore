@@ -1,0 +1,8 @@
+# Never send secrets or local state into the image build.
+.env
+.git
+.idea
+.gradle
+**/build
+**/data
+**/.DS_Store

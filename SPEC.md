@@ -70,6 +70,8 @@ site-sync/
 ├── ingest-api/        authenticated batch ingest, publishes to SQS
 ├── event-processor/   SQS consumer, Postgres writes, level recompute
 ├── docker-compose.yml
+├── Dockerfile         one build stage, a runtime target per service
+├── docker/            LocalStack queue init script, Toxiproxy config
 ├── scripts/           outage drill, DLQ replay, load generator
 └── docs/adr/          one ADR per decision in section 9
 ```

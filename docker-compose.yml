@@ -1,0 +1,103 @@
+# Local stack for site-sync. Secrets come from .env (copy .env.example).
+#   docker compose up -d --build
+#   scripts/drill-outage.sh
+name: site-sync
+
+x-aws-local: &aws-local
+  SQS_ENDPOINT: http://localstack:4566
+  AWS_REGION: us-east-1
+  # LocalStack accepts any credentials; these are placeholders, not secrets.
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sitesync
+      POSTGRES_USER: sitesync
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sitesync", "-d", "sitesync"]
+      interval: 2s
+      retries: 30
+
+  localstack:
+    # The last LocalStack image that runs without an auth token (see SPEC section 3).
+    image: localstack/localstack:4.14.0
+    environment:
+      SERVICES: sqs
+    volumes:
+      - ./docker/localstack/init-queues.sh:/etc/localstack/init/ready.d/init-queues.sh:ro
+    healthcheck:
+      # Healthy once the init script has created both queues.
+      test: ["CMD", "awslocal", "sqs", "get-queue-url", "--queue-name", "inventory-events-dlq"]
+      interval: 3s
+      retries: 40
+
+  # Sits between each edge-agent and ingest-api, so a drill can cut one site's link.
+  # Control API on localhost:8474.
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./docker/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    ports:
+      - "8474:8474"
+
+  ingest-api:
+    build: { context: ., target: ingest-api }
+    environment:
+      <<: *aws-local
+      SITE_A_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
+      SITE_B_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
+    depends_on:
+      localstack: { condition: service_healthy }
+    restart: on-failure
+
+  event-processor:
+    build: { context: ., target: event-processor }
+    environment:
+      <<: *aws-local
+      DATABASE_URL: jdbc:postgresql://postgres:5432/sitesync
+      DATABASE_USER: sitesync
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+    depends_on:
+      postgres: { condition: service_healthy }
+      localstack: { condition: service_healthy }
+    restart: on-failure
+
+  edge-site-a:
+    build: { context: ., target: edge-agent }
+    environment:
+      SITE_ID: site-a
+      SITE_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
+      INGEST_URL: http://toxiproxy:8666
+      EDGE_DATA_DIR: /data
+    volumes:
+      - edge-site-a-data:/data
+    ports:
+      - "8081:8080"
+    depends_on: [toxiproxy]
+    restart: on-failure
+
+  edge-site-b:
+    build: { context: ., target: edge-agent }
+    environment:
+      SITE_ID: site-b
+      SITE_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
+      INGEST_URL: http://toxiproxy:8667
+      EDGE_DATA_DIR: /data
+    volumes:
+      - edge-site-b-data:/data
+    ports:
+      - "8082:8080"
+    depends_on: [toxiproxy]
+    restart: on-failure
+
+volumes:
+  postgres-data:
+  edge-site-a-data:
+  edge-site-b-data:

@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Outage drill (SPEC section 7). With the stack running (docker compose up -d --build):
+#   1. both sites scan continuously (scripts/load.sh);
+#   2. Site A's link to ingest-api is cut through Toxiproxy for 2 minutes, while scanning continues;
+#   3. the link is restored and scanning stops;
+#   4. wait until Site A's outbox is empty and the processor has drained the queue;
+#   5. compare Site A's local on-hand with the cloud's inventory_level for every SKU.
+# Prints PASS (exit 0) or FAIL (exit 1).
+#
+# Environment: OUTAGE_SECONDS (default 120), CATCHUP_TIMEOUT (default 180),
+# SITE_A_URL (default http://localhost:8081), TOXIPROXY_URL (default http://localhost:8474).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+outage_seconds=${OUTAGE_SECONDS:-120}
+catchup_timeout=${CATCHUP_TIMEOUT:-180}
+site_a=${SITE_A_URL:-http://localhost:8081}
+toxiproxy=${TOXIPROXY_URL:-http://localhost:8474}
+load_pid=
+
+log()  { printf '[drill %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
+fail() { log "$*"; echo "FAIL"; exit 1; }
+
+site_a_link() {
+  curl -sf -o /dev/null -X POST "$toxiproxy/proxies/site-a" -H 'content-type: application/json' -d "{\"enabled\":$1}"
+}
+site_a_unsent() {
+  curl -sf "$site_a/sync/status" | sed -E 's/.*"unsent":([0-9]+).*/\1/'
+}
+queue_messages() { # visible + in flight on the main queue
+  docker compose exec -T localstack awslocal sqs get-queue-attributes \
+    --queue-url http://localhost:4566/000000000000/inventory-events \
+    --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible \
+    --query 'Attributes.[ApproximateNumberOfMessages,ApproximateNumberOfMessagesNotVisible]' --output text |
+    awk '{ print $1 + $2 }'
+}
+psql_query() {
+  docker compose exec -T postgres psql -U sitesync -d sitesync -At -v ON_ERROR_STOP=1 "$@"
+}
+wait_until() { # wait_until <description> <timeout seconds> <command...>
+  local what=$1 timeout=$2; shift 2
+  local deadline=$((SECONDS + timeout))
+  until "$@" >/dev/null 2>&1; do
+    (( SECONDS < deadline )) || fail "timed out after ${timeout}s waiting for: $what"
+    sleep 2
+  done
+}
+cleanup() {
+  [[ -n $load_pid ]] && kill "$load_pid" 2>/dev/null || true
+  site_a_link true 2>/dev/null || true # never leave Site A cut off
+}
+trap cleanup EXIT
+
+is_zero() { [[ "$("$@")" == 0 ]]; }
+
+log "Waiting for the stack"
+wait_until "Site A edge-agent" 180 curl -sf "$site_a/sync/status"
+wait_until "Toxiproxy" 60 curl -sf "$toxiproxy/proxies/site-a"
+site_a_link true
+wait_until "Site A synced before the drill" 120 is_zero site_a_unsent
+
+log "Scanning at both sites"
+scripts/load.sh 0 &
+load_pid=$!
+sleep 10
+
+log "Cutting Site A off from ingest-api for ${outage_seconds}s; scanning continues"
+site_a_link false
+outage_end=$((SECONDS + outage_seconds))
+while (( SECONDS < outage_end )); do
+  sleep $(( outage_end - SECONDS < 30 ? outage_end - SECONDS : 30 ))
+  log "  Site A unsent: $(site_a_unsent)"
+done
+piled_up=$(site_a_unsent)
+(( piled_up > 0 )) || fail "nothing piled up in Site A's outbox during the outage"
+
+log "Restoring Site A's link; stopping the scans"
+site_a_link true
+kill "$load_pid"; wait "$load_pid" || true
+load_pid=
+
+log "Waiting for Site A to drain $piled_up+ events and the processor to catch up"
+started=$SECONDS
+wait_until "Site A outbox empty" "$catchup_timeout" is_zero site_a_unsent
+wait_until "event queue drained" "$catchup_timeout" is_zero queue_messages
+log "  caught up in $((SECONDS - started))s"
+
+log "Comparing Site A's local on-hand with the cloud, per SKU"
+local_json=$(curl -sf "$site_a/inventory")
+mismatches=$(psql_query -v local="$local_json" <<'SQL'
+WITH local AS (
+    SELECT sku, "onHand" AS on_hand FROM json_to_recordset(:'local'::json) AS t(sku text, "onHand" int)
+), cloud AS (
+    SELECT sku, on_hand FROM inventory_level WHERE site_id = 'site-a'
+)
+SELECT format('%s local=%s cloud=%s', sku, l.on_hand, c.on_hand)
+FROM local l FULL JOIN cloud c USING (sku)
+WHERE l.on_hand IS DISTINCT FROM c.on_hand
+ORDER BY sku;
+SQL
+)
+skus=$(psql_query -v local="$local_json" <<'SQL'
+SELECT count(*) FROM json_to_recordset(:'local'::json) AS t(sku text);
+SQL
+)
+freshness=$(psql_query -c "SELECT format('complete_through_seq=%s highest=%s gap=%s', complete_through_seq, highest_seq_received, gap) FROM v_site_freshness WHERE site_id = 'site-a'")
+log "  cloud: $freshness"
+
+if [[ -n $mismatches ]]; then
+  log "Site A local and cloud disagree:"
+  printf '  %s\n' "$mismatches"
+  echo "FAIL"
+  exit 1
+fi
+(( skus > 0 )) || fail "Site A has no inventory to compare"
+[[ $freshness == *"gap=0" ]] || fail "the cloud is missing events for Site A: $freshness"
+
+log "All $skus SKUs match ($piled_up events piled up during the outage)"
+echo "PASS"

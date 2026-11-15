@@ -1,0 +1,14 @@
+[
+  {
+    "name": "site-a",
+    "listen": "0.0.0.0:8666",
+    "upstream": "ingest-api:8080",
+    "enabled": true
+  },
+  {
+    "name": "site-b",
+    "listen": "0.0.0.0:8667",
+    "upstream": "ingest-api:8080",
+    "enabled": true
+  }
+]
