@@ -1,0 +1,185 @@
+# site-sync
+
+Multi-site inventory sync in Kotlin and Micronaut, on SQS and Postgres.
+
+A business runs many physical sites. Each site scans inventory in and out on its local network, and its internet connection drops. Sites have to keep working offline, and leadership wants one accurate view of inventory across every site. site-sync gives each site an edge agent that records every scan locally and syncs to the cloud whenever it can, and a cloud pipeline that reaches the same counts however late, out of order, or duplicated those events arrive.
+
+Everything runs locally with Docker Compose. The full design is in [SPEC.md](SPEC.md).
+
+## How it works
+
+```
+Site A / Site B (one edge-agent per site)
+  POST /scans ──► edge-agent ──► local H2 (inventory + outbox)
+                     │
+                     │ sync worker: batches, retries with backoff + jitter
+                     ▼
+               ingest-api (Micronaut HTTP, per-site auth)
+                     │ SendMessageBatch
+                     ▼
+               SQS standard queue ──(5 failed receives)──► DLQ
+                     │ long poll
+                     ▼
+               event-processor (Micronaut, coroutines)
+                     │ idempotent write + recompute
+                     ▼
+               Postgres (events, levels, sync state, reporting views)
+```
+
+In the local stack, Toxiproxy sits between each edge-agent and ingest-api so a drill can cut one site's link.
+
+| Requirement | How |
+|---|---|
+| A site keeps scanning and showing its own counts offline | Each scan updates local on-hand and writes the event to an outbox in one H2 transaction ([ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md)) |
+| None lost, none double-counted | The outbox is resent until ingest-api answers `202`; the cloud dedupes on `eventId` ([ADR 0001](docs/adr/0001-standard-sqs-queue-not-fifo.md)) |
+| Arrival order doesn't matter | Each site numbers its events with a gapless `siteSeq` ([ADR 0002](docs/adr/0002-per-site-sequence-numbers-not-timestamps.md)); the cloud recomputes each level from the latest count ([ADR 0003](docs/adr/0003-site-is-source-of-truth-counted-resets.md), [ADR 0004](docs/adr/0004-recompute-instead-of-incremental-update.md)) |
+| A failed message never blocks the queue | It goes to a dead-letter queue after 5 receives and can be replayed |
+| Many sites reconnecting don't overwhelm ingest | Exponential backoff with full jitter, plus a random startup delay ([ADR 0006](docs/adr/0006-backoff-with-full-jitter-and-startup-delay.md)) |
+
+## Run it
+
+You need Docker (with Compose), bash, and curl.
+
+```sh
+cp .env.example .env
+# Fill in SITE_A_TOKEN, SITE_B_TOKEN and DATABASE_PASSWORD; any random strings work locally:
+#   openssl rand -hex 24
+docker compose up -d --build
+```
+
+The first build compiles everything inside Docker and takes a couple of minutes. Compose refuses to start if a value in `.env` is missing.
+
+The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. On your machine:
+
+| | URL |
+|---|---|
+| Site A edge-agent | http://localhost:8081 |
+| Site B edge-agent | http://localhost:8082 |
+| Toxiproxy control API | http://localhost:8474 |
+
+Try a scan at Site A and watch it reach the cloud:
+
+```sh
+curl -X POST localhost:8081/scans -H 'content-type: application/json' \
+  -d '{"sku":"SKU-1","type":"RECEIVED","quantity":5}'
+curl localhost:8081/inventory/SKU-1
+curl localhost:8081/sync/status
+
+docker compose exec postgres psql -U sitesync -d sitesync \
+  -c 'SELECT * FROM inventory_level' -c 'SELECT * FROM v_site_freshness'
+```
+
+Stop it with `docker compose down`, or `docker compose down -v` to wipe all data too.
+
+## Run the outage drill
+
+With the stack running:
+
+```sh
+scripts/drill-outage.sh
+```
+
+The drill scans continuously at both sites, cuts Site A's link to ingest-api through Toxiproxy for 2 minutes while scanning continues, then restores it. It waits for Site A's outbox to empty and the processor to drain the queue, then compares Site A's local on-hand with the cloud's `inventory_level` for every SKU. It prints `PASS` (exit 0) or `FAIL` (exit 1) and lists any SKU that disagrees.
+
+```
+[drill 16:10:23] Cutting Site A off from ingest-api for 120s; scanning continues
+[drill 16:10:53]   Site A unsent: 118
+...
+[drill 16:12:23]   Site A unsent: 471
+[drill 16:12:23] Restoring Site A's link; stopping the scans
+[drill 16:12:26]   caught up in 3s
+[drill 16:12:26]   cloud: complete_through_seq=507 highest=507 gap=0
+[drill 16:12:26] All 20 SKUs match (471 events piled up during the outage)
+PASS
+```
+
+`OUTAGE_SECONDS` shortens the cut for a quick run (for example `OUTAGE_SECONDS=10 scripts/drill-outage.sh`). `CATCHUP_TIMEOUT` (default 180s) bounds the wait after the link is restored.
+
+The other scripts:
+
+- `scripts/load.sh [seconds]` sends random scans to both sites (default 60s; `0` runs until interrupted).
+- `scripts/replay-dlq.sh` moves every dead-lettered message back to `inventory-events`, after you've fixed whatever made them fail.
+
+## APIs
+
+**edge-agent** (one per site, no auth: it's only reachable on the site's network)
+
+| | |
+|---|---|
+| `POST /scans` | `{ sku, type, quantity }` with `type` one of `RECEIVED`, `SOLD`, `COUNTED`. Returns the event with its `siteSeq` and `eventId`. `quantity < 0` gets `400`. |
+| `GET /inventory` | Local on-hand for every SKU scanned at this site. Works offline. |
+| `GET /inventory/{sku}` | Local on-hand for one SKU; `404` if it was never scanned here. |
+| `GET /sync/status` | `unsent`, `lastSuccessfulSync`, `currentBackoffMillis` (0 when healthy). |
+
+**ingest-api**
+
+`POST /v1/sites/{siteId}/events:batch` with `Authorization: Bearer <site token>` and an `EventBatch` body (1 to 500 events).
+
+| | |
+|---|---|
+| `202` | `{ batchId, accepted }`: one SQS message per event. |
+| `400` | Unreadable body, wrong batch size, unsupported `schemaVersion`, or `quantity < 0`; every problem is listed. |
+| `401` | Missing, malformed, or unknown token. |
+| `403` | The token belongs to another site, or an event is for another site. |
+| `503` | SQS failed after the SDK's retries. Retry the whole batch; duplicates are harmless. |
+
+## Build and test
+
+```sh
+./gradlew build
+```
+
+The build needs Docker running: the tests use Testcontainers (Postgres, LocalStack, Toxiproxy), with no mocks for either store. Gradle runs on JDK 25 and downloads it if it isn't installed, so any JDK 17+ can launch `./gradlew`. CI runs the same build on every push.
+
+| Module | Tests |
+|---|---|
+| `common` | JSON round-trips for the event contract, unknown-field tolerance |
+| `edge-agent` | Gapless `siteSeq` under 800 concurrent scans, on-hand rules, outbox, backoff and jitter, pruning, and an end-to-end test with the real cloud services in containers: events pile up while Toxiproxy cuts the link, then drain, and cloud levels match local ones |
+| `ingest-api` | `202`, `400`, `401`, `403`, and `503` with SQS cut through Toxiproxy |
+| `event-processor` | Same batch twice, shuffled vs ordered, `COUNTED` resets, poison to DLQ, sequence reuse, sync state and gaps, the reporting views, and a deterministic concurrent-transaction test |
+
+## Configuration
+
+Each service reads `application.yml`; these environment variables override it. In Compose they come from `.env` and `docker-compose.yml`.
+
+| Service | Variable | Default |
+|---|---|---|
+| edge-agent | `SITE_ID`, `SITE_TOKEN` | required |
+| | `INGEST_URL` | `http://localhost:8080` |
+| | `EDGE_DATA_DIR` (H2 files) | `./data` |
+| ingest-api | `SITE_A_TOKEN`, `SITE_B_TOKEN` | required |
+| | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | `http://localhost:4566`, `inventory-events`, `us-east-1` |
+| event-processor | `DATABASE_PASSWORD` | required |
+| | `DATABASE_URL`, `DATABASE_USER` | `jdbc:postgresql://localhost:5432/sitesync`, `sitesync` |
+| | `PROCESSOR_POLLERS` | `2` |
+| | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | as ingest-api |
+
+Sync timings (batch size, backoff base and cap, startup delay, outbox retention) are under `edge.sync` in `edge-agent/src/main/resources/application.yml`.
+
+## Layout
+
+```
+common/            event contract: InventoryEvent, EventBatch, SiteId, Sku
+edge-agent/        scan API, H2 store, outbox, sync worker
+ingest-api/        authenticated batch ingest, publishes to SQS
+event-processor/   SQS consumer, Postgres writes, level recompute, reporting views
+docker-compose.yml local stack; Dockerfile builds every service
+docker/            LocalStack queue init script, Toxiproxy config
+scripts/           outage drill, load generator, DLQ replay
+docs/adr/          architecture decisions
+```
+
+## Decisions
+
+1. [Standard SQS queue, not FIFO](docs/adr/0001-standard-sqs-queue-not-fifo.md)
+2. [Per-site sequence numbers, not timestamps](docs/adr/0002-per-site-sequence-numbers-not-timestamps.md)
+3. [The site is the source of truth; COUNTED resets](docs/adr/0003-site-is-source-of-truth-counted-resets.md)
+4. [Recompute instead of incremental update](docs/adr/0004-recompute-instead-of-incremental-update.md)
+5. [Transactional outbox at the edge](docs/adr/0005-transactional-outbox-at-the-edge.md)
+6. [Backoff with full jitter and a startup delay](docs/adr/0006-backoff-with-full-jitter-and-startup-delay.md)
+
+## Versions
+
+Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
+
+Phase 2, not built yet: OpenTelemetry tracing across SQS, Terraform for SQS, ECS Fargate and RDS, IAM Roles Anywhere for edge credentials, and a dashboard over the reporting views.

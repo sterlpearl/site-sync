@@ -118,7 +118,7 @@ class SyncEndToEndTest : TestPropertyProvider {
         // Outage: the site keeps scanning; nothing reaches the cloud.
         ingestLink.disable()
         repeat(250) { scan(random) } // more than two batches of 100
-        awaitTrue("sync backing off") { status().currentBackoff > Duration.ZERO }
+        awaitTrue("sync backing off") { status().currentBackoffMillis > 0 }
         Thread.sleep(3_000) // several failed attempts
         val during = status()
         assertEquals(250L, during.unsent, "every scan since the cut is waiting in the outbox")
@@ -129,7 +129,7 @@ class SyncEndToEndTest : TestPropertyProvider {
         ingestLink.enable()
         awaitTrue("backlog drained", timeoutSeconds = 60) { status().unsent == 0L }
         val after = status()
-        assertEquals(Duration.ZERO, after.currentBackoff)
+        assertEquals(0L, after.currentBackoffMillis)
         assertTrue(after.lastSuccessfulSync!! > lastSyncBeforeOutage, "lastSuccessfulSync moved forward")
         awaitCloudCaughtUp()
         assertEquals(300L, cloudCompleteThrough())

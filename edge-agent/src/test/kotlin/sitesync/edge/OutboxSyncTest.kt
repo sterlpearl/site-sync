@@ -52,7 +52,7 @@ class OutboxSyncTest(
         val status = client.toBlocking().retrieve("/sync/status", SyncStatus::class.java)
 
         assertEquals(outbox.countBySentAtIsNull(), status.unsent)
-        assertEquals(Duration.ZERO, status.currentBackoff)
+        assertEquals(0L, status.currentBackoffMillis)
         assertNull(status.lastSuccessfulSync)
     }
 }

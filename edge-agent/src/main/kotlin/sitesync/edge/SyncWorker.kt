@@ -52,7 +52,7 @@ data class SyncConfig @ConfigurationInject constructor(
 )
 
 @Serdeable
-data class SyncStatus(val unsent: Long, val lastSuccessfulSync: Instant?, val currentBackoff: Duration)
+data class SyncStatus(val unsent: Long, val lastSuccessfulSync: Instant?, val currentBackoffMillis: Long)
 
 class SyncFailedException(message: String) : RuntimeException(message)
 
@@ -91,7 +91,7 @@ class SyncWorker(
     @PreDestroy
     fun stop() = runBlocking { scope.coroutineContext.job.cancelAndJoin() }
 
-    fun status() = SyncStatus(outbox.countBySentAtIsNull(), lastSuccessfulSync, currentBackoff)
+    fun status() = SyncStatus(outbox.countBySentAtIsNull(), lastSuccessfulSync, currentBackoff.toMillis())
 
     private suspend fun run() {
         // Sites restarting together (after a regional outage, say) shouldn't sync in lockstep.
