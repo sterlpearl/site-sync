@@ -16,3 +16,6 @@ build/
 .DS_Store
 # Local secrets (per-site tokens). Commit .env.example instead.
 .env
+
+# Local H2 files from running edge-agent outside Docker
+data/

@@ -1,0 +1,51 @@
+package sitesync.edge
+
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.annotation.Body
+import io.micronaut.http.annotation.Controller
+import io.micronaut.http.annotation.Get
+import io.micronaut.http.annotation.Post
+import io.micronaut.http.exceptions.HttpStatusException
+import io.micronaut.scheduling.TaskExecutors
+import io.micronaut.scheduling.annotation.ExecuteOn
+import io.micronaut.serde.annotation.Serdeable
+import sitesync.common.EventType
+import sitesync.common.InventoryEvent
+import sitesync.common.Sku
+import java.time.Instant
+
+// HTTP DTOs use a plain String sku. With a value-class constructor parameter, Kotlin makes the
+// JVM constructor private and Micronaut's generated introspection can't call it.
+@Serdeable
+data class ScanRequest(val sku: String, val type: EventType, val quantity: Int)
+
+@Serdeable
+data class OnHand(val sku: String, val onHand: Int, val updatedAt: Instant)
+
+private fun LocalInventory.toOnHand() = OnHand(sku, onHand, updatedAt)
+
+/** Local scan API. No auth: it's only reachable on the site's network. */
+@Controller("/scans")
+@ExecuteOn(TaskExecutors.BLOCKING)
+class ScanController(private val scans: ScanService) {
+
+    @Post
+    fun scan(@Body request: ScanRequest): InventoryEvent {
+        // Same rule ingest-api enforces, so the outbox never holds an event the cloud will refuse.
+        if (request.quantity < 0) throw HttpStatusException(HttpStatus.BAD_REQUEST, "quantity must be >= 0")
+        return scans.scan(Sku(request.sku), request.type, request.quantity)
+    }
+}
+
+/** Local on-hand. Reads only the local H2 store, so it works offline. */
+@Controller("/inventory")
+@ExecuteOn(TaskExecutors.BLOCKING)
+class InventoryController(private val inventory: LocalInventoryRepository) {
+
+    @Get
+    fun all(): List<OnHand> = inventory.findAllOrderBySku().map { it.toOnHand() }
+
+    /** 404 for a SKU never scanned at this site. */
+    @Get("/{sku}")
+    fun one(sku: String): OnHand? = inventory.findBySku(sku)?.toOnHand()
+}

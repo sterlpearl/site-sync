@@ -1,3 +1,21 @@
 micronaut:
   application:
     name: edge-agent
+
+edge:
+  # Required. Each edge-agent runs for exactly one site.
+  site-id: ${SITE_ID}
+
+datasources:
+  default:
+    # H2 in file mode, so on-hand counts and the outbox survive restarts and outages.
+    url: jdbc:h2:file:${EDGE_DATA_DIR:./data}/edge;LOCK_TIMEOUT=10000
+    username: sa
+    password: ''
+    driver-class-name: org.h2.Driver
+    dialect: H2
+
+flyway:
+  datasources:
+    default:
+      enabled: true
