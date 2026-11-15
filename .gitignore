@@ -1,0 +1,18 @@
+Thumbs.db
+.gradle
+target/
+out/
+.micronaut/
+*.iml
+*.ipr
+*.iws
+.project
+.settings
+.classpath
+.factorypath
+build/
+# Tooling
+.idea/
+.DS_Store
+# Local secrets (per-site tokens). Commit .env.example instead.
+.env
