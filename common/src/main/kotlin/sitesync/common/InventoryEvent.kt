@@ -45,6 +45,9 @@ data class InventoryEvent(
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
+
+        /** Versions the cloud accepts. Anything else is rejected at ingest and dead-lettered by the processor. */
+        val SUPPORTED_SCHEMA_VERSIONS: Set<Int> = setOf(CURRENT_SCHEMA_VERSION)
     }
 }
 

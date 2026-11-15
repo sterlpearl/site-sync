@@ -1,3 +1,16 @@
 micronaut:
   application:
     name: ingest-api
+
+ingest:
+  queue-name: ${SQS_QUEUE_NAME:inventory-events}
+  # Bearer token per site. Tokens come from the environment (.env locally); never commit them.
+  site-tokens:
+    site-a: ${SITE_A_TOKEN}
+    site-b: ${SITE_B_TOKEN}
+
+aws:
+  region: ${AWS_REGION:us-east-1}
+  services:
+    sqs:
+      endpoint-override: ${SQS_ENDPOINT:`http://localhost:4566`}

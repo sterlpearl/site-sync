@@ -56,7 +56,7 @@ Mapping from the GCP version:
 - Gradle multi-module, Kotlin DSL.
 - Micronaut Data JDBC, Flyway migrations.
 - Postgres 16 in the cloud. H2 in file mode at the edge. (Micronaut Data JDBC supports H2 as a dialect; SQLite isn't a supported dialect.)
-- AWS SDK v2 for SQS, pointed at LocalStack.
+- AWS SDK v2 for SQS, pointed at LocalStack. Pinned to `localstack/localstack:4.14.0`, the last image that runs without a LocalStack auth token (2026.x images refuse to start without one).
 - Kotlin coroutines for the sync worker and the queue consumer.
 - Micronaut Serde for JSON.
 - Tests: JUnit 5 with Testcontainers (Postgres, LocalStack, Toxiproxy).
@@ -108,8 +108,8 @@ Rules:
 
 Local API (no auth; it's on the site's network):
 
-- `POST /scans` with `{ sku, type, quantity }`. In one local transaction: assign the next `siteSeq`, update local on-hand, and write the event to the outbox. Returns the event.
-- `GET /inventory` and `GET /inventory/{sku}`: local on-hand. Works offline.
+- `POST /scans` with `{ sku, type, quantity }`. In one local transaction: assign the next `siteSeq`, update local on-hand, and write the event to the outbox. Returns the event. `quantity < 0` gets `400` (the same rule ingest-api enforces, so the outbox never holds an event the cloud will refuse). `SOLD` may take on-hand below zero, as the cloud's recompute does.
+- `GET /inventory` and `GET /inventory/{sku}`: local on-hand. Works offline. A SKU never scanned at this site gets `404`.
 - `GET /sync/status`: unsent count, last successful sync, current backoff.
 
 Tables (H2):
@@ -131,7 +131,7 @@ Resending is always safe because the cloud dedupes on `eventId`.
 ### 6.2 ingest-api
 
 - `POST /v1/sites/{siteId}/events:batch`
-- Auth: bearer token per site, from config. The token's site must match `{siteId}` and every event's `siteId`; otherwise `403`.
+- Auth: bearer token per site, from config. The token's site must match `{siteId}` and every event's `siteId`; otherwise `403`. A missing, malformed, or unknown token gets `401`.
 - Validate: 1-500 events, known `schemaVersion`, `quantity >= 0`. Invalid batch: `400` with details.
 - Publish with `SendMessageBatch` in chunks of 10. One SQS message per event. Message attributes: `siteId`, `eventId`, `batchId`.
 - If SQS fails after SDK retries, return `503`. The edge will retry the whole batch, and duplicates are harmless.

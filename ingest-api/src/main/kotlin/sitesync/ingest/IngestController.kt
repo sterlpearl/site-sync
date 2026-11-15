@@ -1,0 +1,95 @@
+package sitesync.ingest
+
+import io.micronaut.http.HttpHeaders
+import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.annotation.Body
+import io.micronaut.http.annotation.Controller
+import io.micronaut.http.annotation.Header
+import io.micronaut.http.annotation.PathVariable
+import io.micronaut.http.annotation.Post
+import io.micronaut.json.JsonMapper
+import io.micronaut.scheduling.TaskExecutors
+import io.micronaut.scheduling.annotation.ExecuteOn
+import io.micronaut.serde.annotation.Serdeable
+import sitesync.common.EventBatch
+import sitesync.common.InventoryEvent
+import sitesync.common.SiteId
+import java.util.UUID
+
+@Serdeable
+data class BatchAccepted(val batchId: UUID, val accepted: Int)
+
+@Serdeable
+data class BatchRejected(val message: String, val errors: List<String>)
+
+/**
+ * Authenticated batch ingest. Stateless: validates, publishes to SQS, and keeps nothing.
+ *
+ * Checks run in this order, and the first failure decides the response:
+ * 401 no valid token, 403 token for another site, 400 unreadable body,
+ * 403 an event for another site, 400 invalid batch, 503 SQS unavailable, else 202.
+ */
+@Controller("/v1/sites/{siteId}")
+@ExecuteOn(TaskExecutors.BLOCKING)
+class IngestController(
+    private val auth: SiteAuthenticator,
+    private val publisher: EventPublisher,
+    private val json: JsonMapper,
+) {
+    // The body is taken raw so the token is checked before anything parses it.
+    @Post("/events:batch")
+    fun ingest(
+        @PathVariable siteId: String,
+        @Header(HttpHeaders.AUTHORIZATION) authorization: String?,
+        @Body body: String,
+    ): HttpResponse<*> {
+        val site = SiteId(siteId)
+        val tokenSite = auth.siteFor(authorization)
+            ?: return HttpResponse.unauthorized<Any>().header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+        if (tokenSite != site) return forbidden("token is not valid for site $siteId")
+
+        val batch = try {
+            json.readValue(body, EventBatch::class.java) ?: return rejected(listOf("body is empty"))
+        } catch (e: Exception) {
+            return rejected(listOf("body is not a valid EventBatch: ${e.message}"))
+        }
+
+        val foreign = batch.events.withIndex().filter { it.value.siteId != site }
+        if (foreign.isNotEmpty()) {
+            return forbidden("events for another site: " + foreign.joinToString { "events[${it.index}].siteId=${it.value.siteId.value}" })
+        }
+
+        val errors = validate(batch)
+        if (errors.isNotEmpty()) return rejected(errors)
+
+        return try {
+            publisher.publish(batch)
+            HttpResponse.accepted<BatchAccepted>().body(BatchAccepted(batch.batchId, batch.events.size))
+        } catch (e: PublishFailedException) {
+            HttpResponse.status<BatchRejected>(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(BatchRejected("queue unavailable, retry the whole batch", listOf(e.message.orEmpty())))
+        }
+    }
+
+    private fun forbidden(reason: String): HttpResponse<BatchRejected> =
+        HttpResponse.status<BatchRejected>(HttpStatus.FORBIDDEN).body(BatchRejected("forbidden", listOf(reason)))
+
+    private fun rejected(errors: List<String>): HttpResponse<BatchRejected> =
+        HttpResponse.badRequest(BatchRejected("invalid batch", errors))
+}
+
+const val MAX_BATCH_EVENTS = 500
+
+/** SPEC 6.2: 1-500 events, known schemaVersion, quantity >= 0. Returns every problem found. */
+fun validate(batch: EventBatch): List<String> = buildList {
+    if (batch.events.size !in 1..MAX_BATCH_EVENTS) {
+        add("events: must contain 1-$MAX_BATCH_EVENTS events, got ${batch.events.size}")
+    }
+    batch.events.forEachIndexed { i, event ->
+        if (event.schemaVersion !in InventoryEvent.SUPPORTED_SCHEMA_VERSIONS) {
+            add("events[$i].schemaVersion: unsupported version ${event.schemaVersion}, supported ${InventoryEvent.SUPPORTED_SCHEMA_VERSIONS}")
+        }
+        if (event.quantity < 0) add("events[$i].quantity: must be >= 0, got ${event.quantity}")
+    }
+}

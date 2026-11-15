@@ -1,0 +1,5 @@
+ingest:
+  queue-name: inventory-events
+  site-tokens:
+    site-a: test-token-site-a
+    site-b: test-token-site-b
