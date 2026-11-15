@@ -1,0 +1,6 @@
+processor:
+  queue-name: inventory-events
+  # More pollers than the default 2, so concurrent transactions on the same (site, sku) are likely.
+  pollers: 4
+  wait-time-seconds: 1
+  error-delay: 200ms

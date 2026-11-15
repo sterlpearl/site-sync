@@ -1,3 +1,31 @@
 micronaut:
   application:
     name: event-processor
+
+processor:
+  queue-name: ${SQS_QUEUE_NAME:inventory-events}
+  pollers: ${PROCESSOR_POLLERS:2}
+  wait-time-seconds: 20
+  max-messages: 10
+  # Pause before polling again after SQS itself fails (not a message failure).
+  error-delay: 1s
+
+datasources:
+  default:
+    url: ${DATABASE_URL:`jdbc:postgresql://localhost:5432/sitesync`}
+    username: ${DATABASE_USER:sitesync}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    db-type: postgres
+    dialect: POSTGRES
+
+flyway:
+  datasources:
+    default:
+      enabled: true
+
+aws:
+  region: ${AWS_REGION:us-east-1}
+  services:
+    sqs:
+      endpoint-override: ${SQS_ENDPOINT:`http://localhost:4566`}

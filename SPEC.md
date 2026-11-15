@@ -177,7 +177,7 @@ inventory_level (
 site_sync_state (
   site_id               text PRIMARY KEY,
   complete_through_seq  bigint NOT NULL DEFAULT 0,
-  last_event_at         timestamptz
+  last_event_at         timestamptz  -- cloud clock (now()) when the processor last stored a new event for the site
 );
 ```
 
@@ -258,7 +258,7 @@ The cloud never overrides a site. Conflicts after an outage are resolved by repl
 
 ### 9.4 Recompute instead of incremental update
 
-Recomputing from the latest count is correct under any arrival order and needs no locking tricks. **Cost:** one extra query per event. At larger scale: keep the recompute, but partition `inventory_event` by month. Note that Postgres requires unique constraints on a partitioned table to include the partition key, so `event_id` dedupe would move to a separate receipt table.
+Recomputing from the latest count is correct under any arrival order. With concurrent pollers it needs one ordinary row lock: each transaction locks the `(site_id, sku)` row in `inventory_level`, then the site's `site_sync_state` row, before reading the events. A transaction that overlaps another for the same SKU then waits, and its recompute sees the other's event. The lock order never varies, so there are no deadlocks. Without the lock, two overlapping transactions each recompute without the other's event, and the last write drops one. **Cost:** one extra query per event, and transactions for the same SKU at the same site run one at a time. At larger scale: keep the recompute, but partition `inventory_event` by month. Note that Postgres requires unique constraints on a partitioned table to include the partition key, so `event_id` dedupe would move to a separate receipt table.
 
 ### 9.5 Transactional outbox at the edge
 
