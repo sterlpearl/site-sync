@@ -49,7 +49,7 @@ docker compose up -d --build
 
 The first build compiles everything inside Docker and takes a couple of minutes. Compose refuses to start if a value in `.env` is missing.
 
-The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. On your machine:
+The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
 
 | | URL |
 |---|---|

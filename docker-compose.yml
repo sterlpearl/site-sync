@@ -38,14 +38,15 @@ services:
       retries: 40
 
   # Sits between each edge-agent and ingest-api, so a drill can cut one site's link.
-  # Control API on localhost:8474.
+  # Control API on localhost:8474. Published ports bind to 127.0.0.1 only, so nothing
+  # in this stack is reachable from other machines on your network.
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.13.0
     command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
     volumes:
       - ./docker/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
     ports:
-      - "8474:8474"
+      - "127.0.0.1:8474:8474"
 
   ingest-api:
     build: { context: ., target: ingest-api }
@@ -79,7 +80,7 @@ services:
     volumes:
       - edge-site-a-data:/data
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     depends_on: [toxiproxy]
     restart: on-failure
 
@@ -93,7 +94,7 @@ services:
     volumes:
       - edge-site-b-data:/data
     ports:
-      - "8082:8080"
+      - "127.0.0.1:8082:8080"
     depends_on: [toxiproxy]
     restart: on-failure
 
