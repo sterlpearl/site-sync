@@ -110,7 +110,7 @@ Rules:
 
 Local API (no auth; it's on the site's network):
 
-- `POST /scans` with `{ sku, type, quantity }`. In one local transaction: assign the next `siteSeq`, update local on-hand, and write the event to the outbox. Returns the event. `quantity < 0` gets `400` (the same rule ingest-api enforces, so the outbox never holds an event the cloud will refuse). `SOLD` may take on-hand below zero, as the cloud's recompute does.
+- `POST /scans` with `{ sku, type, quantity }`. In one local transaction: assign the next `siteSeq`, update local on-hand, and write the event to the outbox. Returns the event. `quantity < 0` gets `400` (the same rule ingest-api enforces, so the outbox never holds an event the cloud will refuse). `SOLD` may take on-hand below zero, as the cloud's recompute does. A scan that got a response must never be lost, even if the agent process dies straight afterwards (a crash or a forced kill). The H2 URL sets `WRITE_DELAY=0` so the transaction is written to the file before `POST /scans` returns. **Known issue:** H2 can still lose a few acknowledged scans when the process is killed on Linux (`scripts/drill-crash.sh`: 16 of 12,454 over 20 kills; see ADR 0005). Replacing the edge store is planned.
 - `GET /inventory` and `GET /inventory/{sku}`: local on-hand. Works offline. A SKU never scanned at this site gets `404`.
 - `GET /sync/status`: unsent count, last successful sync, current backoff.
 
@@ -213,6 +213,7 @@ Scripts:
 
 - `scripts/load.sh`: sends random scans to both sites.
 - `scripts/drill-outage.sh`: cuts Site A through Toxiproxy for 2 minutes while scanning continues, restores it, waits, then checks that Site A's local on-hand matches the cloud's `inventory_level` for every SKU. Prints pass or fail.
+- `scripts/drill-crash.sh`: scans continuously at Site A while force-killing its edge-agent (SIGKILL) at random moments and restarting it, 20 times by default. Then it checks that every scan Site A acknowledged reached the cloud, no `siteSeq` was handed out twice, Site A's local on-hand matches the cloud's for every SKU, and the cloud has no gap. Prints pass or fail. It fails today because of the known issue in 6.1.
 - `scripts/replay-dlq.sh`: moves DLQ messages back.
 
 ## 8. Milestones

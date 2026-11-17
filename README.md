@@ -98,6 +98,7 @@ PASS
 The other scripts:
 
 - `scripts/load.sh [seconds]` sends random scans to both sites (default 60s; `0` runs until interrupted).
+- `scripts/drill-crash.sh` force-kills Site A's edge-agent (SIGKILL, like pulling the plug) 20 times while it's scanning, then checks that every scan it acknowledged reached the cloud and no `siteSeq` was handed out twice. `CRASHES` and `SCANNERS` (default 4) change the run. **It fails today:** H2 still loses a few acknowledged scans when it's killed ([ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md)).
 - `scripts/replay-dlq.sh` moves every dead-lettered message back to `inventory-events`, after you've fixed whatever made them fail.
 
 ## APIs
