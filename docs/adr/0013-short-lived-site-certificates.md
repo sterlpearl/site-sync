@@ -1,0 +1,109 @@
+# ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
+
+- **Status:** Accepted (design). None of it is built yet (issue #7).
+- **Date:** 2026-11-19
+- **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
+
+## Context
+
+Each site proves who it is to ingest-api with a long-lived bearer token from `.env`. Static secrets leak, are hard to rotate, and can't be revoked one site at a time without a redeploy. Issue #7 asks for:
+- short-lived credentials;
+- per-site revocation;
+- the same `403` when a site sends for another site.
+
+The spec planned **IAM Roles Anywhere** for this. Constraints:
+- **Free.** No AWS Private CA ($400/month in general-purpose mode, $50/month in short-lived mode), and nothing billed per request.
+- **Edges go offline for hours or days**, and buffer scans (ADR 0005, 0006). A credential that has expired by the time the link returns must not strand the site.
+- **It must work locally** (compose), not only in AWS.
+
+### What AWS recommends, and why it doesn't fit here
+
+AWS's guidance for Roles Anywhere with your own CA is current:
+- ["IAM Roles Anywhere with an external certificate authority"](https://aws.amazon.com/blogs/security/iam-roles-anywhere-with-an-external-certificate-authority/) (2023) builds a CA with OpenSSL. It says itself that it's for testing only: no subordinate CA, no offline root, no revocation.
+- ["Best practices for integrating IAM Roles Anywhere with your PKI"](https://aws.amazon.com/blogs/security/best-practices-for-integrating-iam-roles-anywhere-with-your-pki/) (updated October 2026) recommends:
+  - a separate identity per workload;
+  - an issuing (intermediate) CA as the trust anchor;
+  - short-lived certificates, with a non-empty subject CN;
+  - trust policies that check `x509Subject/CN` and `x509Issuer/CN`;
+  - private keys in a TPM or PKCS#11 store where possible.
+
+  Roles Anywhere only revokes through CRLs you import. It doesn't fetch CRL distribution points or use OCSP.
+
+We follow all of that for the certificates. **We don't use Roles Anywhere itself**, because what it hands out is *AWS credentials*, and our edges never call AWS. They call ingest-api, our own HTTP service. Using Roles Anywhere would mean one of two extra layers:
+- **API Gateway with IAM authorization in front of ingest-api,** mapping the role session to a site. It's billed per request, and there's no local equivalent.
+- **The "presigned `sts:GetCallerIdentity`" pattern** (as Vault's AWS auth uses): the edge gets AWS credentials from Roles Anywhere, signs a `GetCallerIdentity` request, and ingest-api replays it to STS to learn who's calling. It's free, but it puts a call to AWS in every authentication, and LocalStack's free image can't run it.
+
+The certificate already proves the site's identity. The simpler use of it is to present it directly to ingest-api over **mutual TLS**.
+
+## Decision
+
+Each site authenticates to ingest-api with a **24-hour X.509 client certificate** over mutual TLS. The certificate's subject CN is the site ID, and it comes from a CA we run ourselves.
+
+### PKI
+- **Root CA:** ECDSA P-256, valid 10 years. It's created once and kept **offline** (an encrypted backup held by the operator), and used only to sign or rotate the intermediate. Free.
+- **Issuing (intermediate) CA:** ECDSA P-256, valid 2 years, run by [`step-ca`](https://github.com/smallstep/certificates) (Apache-2.0, free). In AWS it's one small Fargate task; locally, a container in compose.
+- **Site certificates:**
+
+  | | |
+  |---|---|
+  | Subject | `CN=<siteId>` (e.g. `CN=site-a`) |
+  | SAN | URI `spiffe://site-sync/site/<siteId>` |
+  | Extended key usage | `clientAuth` only |
+  | Key | ECDSA P-256, generated on the edge; it never leaves it |
+  | Lifetime | 24 hours |
+
+  This profile also meets Roles Anywhere's requirements (non-empty CN, issued by an intermediate), so Roles Anywhere can be added later if an edge ever needs AWS directly.
+
+### Lifecycle
+- **Enrolment (once per site):** an operator creates a one-time, 1-hour token for that site (`step ca token site-a`) and gives it to the installer. The edge uses it once to get its first certificate. No long-lived secret is ever stored.
+- **Renewal:** the edge renews its own certificate over mTLS, presenting the current one, at about two-thirds of its lifetime (every ~16 hours). This runs as a worker in edge-agent next to the sync worker, or as `step ca renew --daemon`.
+- **Long outages:** if the certificate expires while the site is offline, the edge can still renew with it for up to **14 days** after expiry (agreed with the owner) (step-ca's `allowRenewalAfterExpiry`). Beyond that, the site needs a new enrolment token. Scans keep queueing in the outbox either way, because the scan path never needs the cloud. There's an open step-ca report ([#1843](https://github.com/smallstep/certificates/issues/1843)) of renewal after expiry failing on one version, so the implementation must test this path against the version it pins.
+- **Revocation of one site:** two layers.
+  1. Mark its serial revoked in step-ca. Renewal fails, so the site is cut off within 24 hours at most.
+  2. For an immediate cut-off, step-ca publishes a CRL (its `crl` setting, served at `/1.0/crl`) that ingest-api (locally) or the ALB trust store (in AWS) loads. The ALB takes CRLs only as PEM files in S3, so a small job converts and uploads it.
+
+  The other sites aren't touched.
+- **Intermediate rotation:** the trust bundle holds both the old and the new intermediate while certificates turn over (24 hours), then the old one is removed.
+
+### At ingest-api
+- **AWS:** the ALB's mutual TLS **verify** mode, with a trust store (the root plus the intermediate) and the CRL in S3. The ALB rejects unknown or revoked certificates during the handshake, and forwards the verified subject in `X-Amzn-Mtls-Clientcert-Subject`, an RFC 2253 string like `CN=site-a`. ingest-api accepts that header only from the ALB: its security group allows only the ALB, and the header is stripped from anything else.
+- **Locally:** ingest-api terminates TLS itself, with Micronaut's `micronaut.server.ssl.client-authentication: need`. It reads the peer certificate from the request and checks it against the same trust bundle and CRL.
+- **The site is the certificate's CN.** It replaces the token's site everywhere: path `{siteId}`, each event's `siteId`, the heartbeat's `siteId`, and the rate limiter's key. **The `403` rules are unchanged.**
+- **One change to `401`:** a missing, expired, untrusted, or revoked certificate now fails the TLS handshake, so the edge sees a connection error rather than an HTTP `401`. The edge already treats any failed request as "back off and retry", so it behaves the same. `401` remains only for a verified certificate whose CN isn't a known site.
+
+### What stays the same
+- Scanner-to-edge device keys (ADR 0010) are a separate hop and don't change.
+- The edge's offline behaviour doesn't change: the outbox, backoff, and `Retry-After` (ADR 0005, 0006).
+
+## Alternatives considered
+- **IAM Roles Anywhere, with API Gateway or the STS replay:** rejected above. It's either per-request cost and no local story, or a call to AWS on every authentication.
+- **AWS Private CA:** managed and auditable, but $50–$400 a month for what step-ca does for free at this scale.
+- **Rotating static tokens** (e.g. in a secrets manager, rotated nightly): still a bearer secret, which works for whoever copies it until it rotates, and every edge would need a way to fetch the new token.
+- **Longer-lived certificates (30–90 days) and no renewal daemon:** simpler, but revocation then depends entirely on the CRL being fresh, and a stolen key works for weeks.
+
+## Consequences
+- No static site secret is stored anywhere after enrolment, and the private key never leaves the edge.
+- A stolen key works for at most 24 hours without the CRL, and not at all once the CRL is published.
+- **Cost:** two new things to run, step-ca and the CA keys. Losing the offline root means re-enrolling every site.
+- **Cost:** about $9/month for step-ca's Fargate task in AWS. The ALB's mTLS has no extra charge beyond the ALB that #8 needs anyway.
+- **Cost:** the edge depends on its clock being roughly right, within minutes, to judge certificate validity.
+- **Settled with the owner (2026-11-19):**
+  - The renewal-after-expiry window is **14 days**.
+  - Keys go in a **TPM when the edge has one**, otherwise in a file only the agent can read. Enrolment records which kind each site uses.
+  - **The compose stack runs step-ca too**, so local development and tests use the same certificate path as AWS. The tokens go away entirely (outline step 3).
+
+## Implementation outline (later, one PR each)
+1. step-ca in compose, an enrolment script, and the renewal worker in edge-agent, with the key in a TPM when one is present and a file otherwise (with its tests).
+2. ingest-api: TLS with required client certificates, the site taken from the CN, the CRL, and the existing `401`/`403` tests moved to certificates.
+3. Remove `SITE_*_TOKEN` from config, `.env.example`, and compose.
+4. Terraform (#8): the ALB trust store, verify mode, the CRL bucket, and the step-ca task.
+
+## References
+- AWS Security Blog: [IAM Roles Anywhere with an external certificate authority](https://aws.amazon.com/blogs/security/iam-roles-anywhere-with-an-external-certificate-authority/) (2023)
+- AWS Security Blog: [Best practices for integrating IAM Roles Anywhere with your PKI](https://aws.amazon.com/blogs/security/best-practices-for-integrating-iam-roles-anywhere-with-your-pki/) (updated October 2026)
+- AWS Security Blog: [Extend AWS IAM roles to workloads outside of AWS with IAM Roles Anywhere](https://aws.amazon.com/blogs/security/extend-aws-iam-roles-to-workloads-outside-of-aws-with-iam-roles-anywhere/)
+- [AWS Private CA pricing](https://aws.amazon.com/private-ca/pricing/)
+- AWS Networking Blog: [Introducing mTLS for Application Load Balancer](https://aws.amazon.com/blogs/networking-and-content-delivery/introducing-mtls-for-application-load-balancer)
+- AWS re:Post: [Configure mTLS on an ALB with a private CA](https://repost.aws/knowledge-center/elb-alb-configure-private-ca-mtls) (CRLs must be PEM)
+- smallstep: [step-ca in production](https://smallstep.com/docs/step-ca/certificate-authority-server-production/) (the CRL setting)
+

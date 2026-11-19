@@ -249,9 +249,10 @@ docs/adr/          architecture decisions
 10. [Device keys at the edge, checked locally](docs/adr/0010-device-keys-at-the-edge.md)
 11. [A static dashboard served by the processor](docs/adr/0011-static-dashboard-served-by-the-processor.md)
 12. [One trace per scan, with the batch as a link](docs/adr/0012-one-trace-per-scan.md)
+13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted, not built)
 
 ## Versions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
-Phase 2, not built yet: Terraform for SQS, ECS Fargate and RDS, and IAM Roles Anywhere for edge credentials.
+Phase 2, not built yet: Terraform for SQS, ECS Fargate and RDS, and short-lived per-site certificates instead of tokens ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md), accepted).
