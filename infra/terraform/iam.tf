@@ -37,7 +37,7 @@ data "aws_iam_policy_document" "execution_secrets" {
   }
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_db_instance.main.master_user_secret[0].secret_arn]
+    resources = [aws_db_instance.main.master_user_secret[0].secret_arn, aws_secretsmanager_secret.ingest_config.arn]
   }
 }
 

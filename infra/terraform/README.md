@@ -64,7 +64,7 @@ You need the AWS CLI and its Session Manager plugin (`brew install --cask sessio
 
 ## Reaching the database and the dashboard (ECS Exec)
 
-RDS and the processor accept nothing from the internet. Both are reached with a port forward through the running processor task, so there's no bastion host and no SSH key:
+RDS and the processor accept nothing from the internet. Both are reached with a port forward through the running processor task, so there's no bastion host and no SSH key. The drills open the database forward themselves (`scripts/lib/cloud.sh`). By hand:
 
 ```bash
 cluster=site-sync
@@ -74,7 +74,8 @@ runtime=$(aws ecs describe-tasks --cluster $cluster --tasks "$task" \
 target="ecs:${cluster}_${task##*/}_${runtime}"
 db_host=$(aws rds describe-db-instances --db-instance-identifier site-sync --query 'DBInstances[0].Endpoint.Address' --output text)
 
-# Postgres on localhost:15432 (user and database "sitesync"; the password is in the database_secret_arn output's secret)
+# Postgres on localhost:15432. Read-only, with no password: user drill_reader and an IAM token
+# from `aws rds generate-db-auth-token --hostname "$db_host" --port 5432 --username drill_reader`
 aws ssm start-session --target "$target" --document-name AWS-StartPortForwardingSessionToRemoteHost \
   --parameters "{\"host\":[\"$db_host\"],\"portNumber\":[\"5432\"],\"localPortNumber\":[\"15432\"]}"
 
@@ -93,7 +94,15 @@ tf destroy
 
 This removes everything, including the database (no final snapshot) and the images. The SSM token parameters are left; delete them with `aws ssm delete-parameter`.
 
+## Drills against it
+
+Both drills run against this environment with `CLOUD=aws` (SPEC 7.1). Edges stay on your machine, and their Toxiproxy proxy points at the load balancer. The cloud checks read RDS through the ECS Exec port forward, as the read-only `drill_reader` role with a 15-minute IAM token, so no database password is ever on your machine. You need the local compose stack running, for Toxiproxy and the edges, plus credentials (`aws login --profile site-sync`, then `export AWS_PROFILE=site-sync`).
+
+```bash
+CLOUD=aws scripts/drill-outage.sh    # #8: a separate Site A edge (port 8083) against AWS
+# #10: see docs/scale-test.md for the three scenarios
+```
+
 ## Not done yet
-- **Running `scripts/drill-outage.sh` against it** (#8's "done when"). The edge side works by pointing Toxiproxy's upstream at the load balancer. The drill's cloud check reads Postgres through `docker compose exec`; against AWS it will go through the ECS Exec port forward above instead. That script change is made in the session that applies this.
 - An S3 backend for state, before more than one person applies.
 - HTTPS needs a domain and an ACM certificate (`certificate_arn`). Mutual TLS for sites is designed in ADR 0013.

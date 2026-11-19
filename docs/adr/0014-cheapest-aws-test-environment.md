@@ -31,6 +31,8 @@ Operator access and cost guard (settled with the owner, 2026-11-19):
 - **ECS Exec on event-processor** is the way into RDS and the dashboard: an SSM port forward through the running task. Nothing extra runs, there's no SSH key, and no inbound port opens. The processor's role gains only the four `ssmmessages` channel actions ECS Exec needs.
 - **An AWS Budget** of $10/month (`budget_limit_usd`), emailing `budget_email` at 80% and 100% of actual spend. It leaves out support plan fees, which would otherwise fill it before anything runs. It's free (the first two budgets are), and `destroy` removes it with the rest.
 - **Plain HTTP without `certificate_arn`** is accepted for short sessions from `allowed_cidrs`, with tokens generated for the run.
+- **Drills read RDS as `drill_reader`** (migration V5): a role that can only `SELECT`, signing in with IAM database authentication. The operator never holds the database password. That also follows the AWS agent guidance this repo is worked with, which says not to read Secrets Manager values into an agent's context.
+- **The fleet's tokens go in one Secrets Manager secret** (`ingest-extra-config`), which ECS passes to ingest-api as `MICRONAUT_APPLICATION_JSON`. Terraform creates it holding `{}` and ignores later values. Micronaut reads that variable through `micronaut-jackson-core`, already on the classpath, so no dependency is added. The alternative, one SSM parameter per fleet site, means 200 parameters and a 200-entry task definition, rebuilt by Terraform for each scenario.
 
 ingest-api gained `GET /health` for the load balancer, rather than adding Micronaut's management module, which would be a new dependency.
 

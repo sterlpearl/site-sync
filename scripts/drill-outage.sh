@@ -7,15 +7,26 @@
 #   5. compare Site A's local on-hand with the cloud's inventory_level for every SKU.
 # Prints PASS (exit 0) or FAIL (exit 1).
 #
-# Environment: OUTAGE_SECONDS (default 120), CATCHUP_TIMEOUT (default 180),
-# SITE_A_URL (default http://localhost:8081), TOXIPROXY_URL (default http://localhost:8474).
+# CLOUD=aws runs it against the infra/terraform environment instead (SPEC 7.1): Site A is then
+# edge-site-a-aws (docker/aws/compose.aws.yml), syncing to the load balancer through its own
+# Toxiproxy proxy, and the cloud checks go through scripts/lib/cloud.sh.
+#
+# Environment: CLOUD (local or aws), OUTAGE_SECONDS (default 120), CATCHUP_TIMEOUT (default 180),
+# SITE_A_URL (default http://localhost:8081, or :8083 with CLOUD=aws), TOXIPROXY_URL (default http://localhost:8474).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib/cloud.sh
 
 outage_seconds=${OUTAGE_SECONDS:-120}
 catchup_timeout=${CATCHUP_TIMEOUT:-180}
-site_a=${SITE_A_URL:-http://localhost:8081}
 toxiproxy=${TOXIPROXY_URL:-http://localhost:8474}
+if [[ $CLOUD == aws ]]; then
+  site_a=${SITE_A_URL:-http://localhost:8083}
+  proxy=site-a-aws
+else
+  site_a=${SITE_A_URL:-http://localhost:8081}
+  proxy=site-a
+fi
 load_pid=
 
 # The first device key for a site (SPEC 6.1), from the environment or .env:
@@ -34,22 +45,17 @@ edge_curl() { curl -H "Authorization: Bearer $site_a_key" "$@"; }
 log()  { printf '[drill %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 fail() { log "$*"; echo "FAIL"; exit 1; }
 
-site_a_link() {
-  curl -sf -o /dev/null -X POST "$toxiproxy/proxies/site-a" -H 'content-type: application/json' -d "{\"enabled\":$1}"
+toxi() { # toxi <method> <path> [json body]
+  local args=(-sf -o /dev/null -X "$1" "$toxiproxy$2")
+  [[ $# -ge 3 ]] && args+=(-H 'content-type: application/json' -d "$3")
+  curl "${args[@]}"
 }
+site_a_link() { toxi POST "/proxies/$proxy" "{\"enabled\":$1}"; }
 site_a_unsent() {
   edge_curl -sf "$site_a/sync/status" | sed -E 's/.*"unsent":([0-9]+).*/\1/'
 }
-queue_messages() { # visible + in flight on the main queue
-  docker compose exec -T localstack awslocal sqs get-queue-attributes \
-    --queue-url http://localhost:4566/000000000000/inventory-events \
-    --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible \
-    --query 'Attributes.[ApproximateNumberOfMessages,ApproximateNumberOfMessagesNotVisible]' --output text |
-    awk '{ print $1 + $2 }'
-}
-psql_query() {
-  docker compose exec -T postgres psql -U sitesync -d sitesync -At -v ON_ERROR_STOP=1 "$@"
-}
+queue_messages() { cloud_queue_messages; } # visible + in flight on the main queue
+psql_query() { cloud_psql "$@"; }
 wait_until() { # wait_until <description> <timeout seconds> <command...>
   local what=$1 timeout=$2; shift 2
   local deadline=$((SECONDS + timeout))
@@ -61,19 +67,44 @@ wait_until() { # wait_until <description> <timeout seconds> <command...>
 cleanup() {
   [[ -n $load_pid ]] && kill "$load_pid" 2>/dev/null || true
   site_a_link true 2>/dev/null || true # never leave Site A cut off
+  cloud_close
 }
 trap cleanup EXIT
+cloud_init || fail "couldn't reach the $CLOUD cloud"
+
+if [[ $CLOUD == aws ]]; then
+  compose_aws() { docker compose -f docker-compose.yml -f docker/aws/compose.aws.yml "$@"; }
+  # A new environment (a new load balancer) has never seen this edge's sequence numbers, so the
+  # edge starts empty for it. A rerun against the same environment keeps the edge's history.
+  marker=build/aws-drill/edge-environment
+  if [[ ! -f $marker || $(cat "$marker") != "$(cloud_ingest_host)" ]]; then
+    log "New AWS environment: starting edge-site-a-aws with an empty outbox"
+    compose_aws rm -sf edge-site-a-aws >/dev/null 2>&1 || true
+    volume=$(docker volume ls -q --filter label=com.docker.compose.volume=edge-site-a-aws-data)
+    [[ -z $volume ]] || docker volume rm "$volume" >/dev/null
+  fi
+  toxi DELETE "/proxies/$proxy" || true
+  toxi POST /proxies "{\"name\":\"$proxy\",\"listen\":\"0.0.0.0:8668\",\"upstream\":\"$(cloud_ingest_upstream)\"}" ||
+    fail "couldn't create Toxiproxy's $proxy proxy"
+  compose_aws up -d --build edge-site-a-aws >/dev/null
+  mkdir -p "$(dirname "$marker")" && cloud_ingest_host >"$marker"
+fi
 
 is_zero() { [[ "$("$@")" == 0 ]]; }
 
 log "Waiting for the stack"
 wait_until "Site A edge-agent" 180 edge_curl -sf "$site_a/sync/status"
-wait_until "Toxiproxy" 60 curl -sf "$toxiproxy/proxies/site-a"
+wait_until "Toxiproxy" 60 curl -sf "$toxiproxy/proxies/$proxy"
 site_a_link true
 wait_until "Site A synced before the drill" 120 is_zero site_a_unsent
 
-log "Scanning at both sites"
-scripts/load.sh 0 &
+if [[ $CLOUD == aws ]]; then
+  log "Scanning at Site A (AWS)"
+  SITE_A_URL=$site_a SITE_B_URL= scripts/load.sh 0 &
+else
+  log "Scanning at both sites"
+  SITE_A_URL=$site_a scripts/load.sh 0 &
+fi
 load_pid=$!
 sleep 10
 

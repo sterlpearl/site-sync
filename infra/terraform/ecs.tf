@@ -52,10 +52,14 @@ resource "aws_ecs_task_definition" "ingest" {
     portMappings = [{ containerPort = 8080, protocol = "tcp" }]
     environment  = local.sqs_env
     # ingest-api reads SITE_A_TOKEN for site-a, and so on (application.yml).
-    secrets = [
-      for site, arn in local.site_token_arns :
-      { name = "${upper(replace(site, "-", "_"))}_TOKEN", valueFrom = arn }
-    ]
+    secrets = concat(
+      [
+        for site, arn in local.site_token_arns :
+        { name = "${upper(replace(site, "-", "_"))}_TOKEN", valueFrom = arn }
+      ],
+      # Extra config as JSON, merged over application.yml (ingest_config.tf).
+      [{ name = "MICRONAUT_APPLICATION_JSON", valueFrom = aws_secretsmanager_secret.ingest_config.arn }],
+    )
     logConfiguration = local.log_options["ingest-api"]
   }])
 }
@@ -113,7 +117,7 @@ resource "aws_ecs_service" "ingest" {
   # A JVM needs a moment before /health answers.
   health_check_grace_period_seconds = 60
 
-  depends_on = [aws_lb_listener.http]
+  depends_on = [aws_lb_listener.http, aws_secretsmanager_secret_version.ingest_config]
 }
 
 resource "aws_ecs_service" "processor" {

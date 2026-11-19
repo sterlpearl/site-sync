@@ -16,6 +16,25 @@ output "dlq_url" {
   value = aws_sqs_queue.dlq.url
 }
 
+output "region" {
+  value = var.region
+}
+
+output "ingest_host" {
+  description = "The load balancer's host name, for the drills' Toxiproxy upstream."
+  value       = aws_lb.ingest.dns_name
+}
+
+output "database_host" {
+  description = "For the ECS Exec port forward and drill_reader's IAM tokens."
+  value       = aws_db_instance.main.address
+}
+
+output "ingest_config_secret_arn" {
+  description = "Extra ingest-api config as JSON (ingest_config.tf); the fleet rehearsal writes its tokens here."
+  value       = aws_secretsmanager_secret.ingest_config.arn
+}
+
 output "database_endpoint" {
   description = "Reachable only from event-processor's security group."
   value       = aws_db_instance.main.endpoint

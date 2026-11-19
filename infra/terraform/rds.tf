@@ -21,6 +21,8 @@ resource "aws_db_instance" "main" {
   # RDS creates the password and keeps it in Secrets Manager (about $0.40/month), so it never
   # appears in Terraform state or the task definition.
   manage_master_user_password = true
+  # For drill_reader (migration V5): the drills sign in with short-lived IAM tokens, not a password.
+  iam_database_authentication_enabled = true
 
   db_subnet_group_name   = aws_db_subnet_group.main.name
   vpc_security_group_ids = [aws_security_group.db.id]
