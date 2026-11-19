@@ -1,6 +1,6 @@
 # ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
 
-- **Status:** Proposed. This is a design; none of it is built yet (issue #7).
+- **Status:** Accepted (design). None of it is built yet (issue #7).
 - **Date:** 2026-11-19
 - **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
 
@@ -35,7 +35,7 @@ We follow all of that for the certificates. **We don't use Roles Anywhere itself
 
 The certificate already proves the site's identity. The simpler use of it is to present it directly to ingest-api over **mutual TLS**.
 
-## Decision (proposed)
+## Decision
 
 Each site authenticates to ingest-api with a **24-hour X.509 client certificate** over mutual TLS. The certificate's subject CN is the site ID, and it comes from a CA we run ourselves.
 
@@ -57,7 +57,7 @@ Each site authenticates to ingest-api with a **24-hour X.509 client certificate*
 ### Lifecycle
 - **Enrolment (once per site):** an operator creates a one-time, 1-hour token for that site (`step ca token site-a`) and gives it to the installer. The edge uses it once to get its first certificate. No long-lived secret is ever stored.
 - **Renewal:** the edge renews its own certificate over mTLS, presenting the current one, at about two-thirds of its lifetime (every ~16 hours). This runs as a worker in edge-agent next to the sync worker, or as `step ca renew --daemon`.
-- **Long outages:** if the certificate expires while the site is offline, the edge can still renew with it for up to **14 days** after expiry (step-ca's `allowRenewalAfterExpiry`). Beyond that, the site needs a new enrolment token. Scans keep queueing in the outbox either way, because the scan path never needs the cloud. There's an open step-ca report ([#1843](https://github.com/smallstep/certificates/issues/1843)) of renewal after expiry failing on one version, so the implementation must test this path against the version it pins.
+- **Long outages:** if the certificate expires while the site is offline, the edge can still renew with it for up to **14 days** after expiry (agreed with the owner) (step-ca's `allowRenewalAfterExpiry`). Beyond that, the site needs a new enrolment token. Scans keep queueing in the outbox either way, because the scan path never needs the cloud. There's an open step-ca report ([#1843](https://github.com/smallstep/certificates/issues/1843)) of renewal after expiry failing on one version, so the implementation must test this path against the version it pins.
 - **Revocation of one site:** two layers.
   1. Mark its serial revoked in step-ca. Renewal fails, so the site is cut off within 24 hours at most.
   2. For an immediate cut-off, step-ca publishes a CRL (its `crl` setting, served at `/1.0/crl`) that ingest-api (locally) or the ALB trust store (in AWS) loads. The ALB takes CRLs only as PEM files in S3, so a small job converts and uploads it.
@@ -87,13 +87,13 @@ Each site authenticates to ingest-api with a **24-hour X.509 client certificate*
 - **Cost:** two new things to run, step-ca and the CA keys. Losing the offline root means re-enrolling every site.
 - **Cost:** about $9/month for step-ca's Fargate task in AWS. The ALB's mTLS has no extra charge beyond the ALB that #8 needs anyway.
 - **Cost:** the edge depends on its clock being roughly right, within minutes, to judge certificate validity.
-- **Open questions for when this is built:**
-  - Is 14 days the right renewal-after-expiry window? It should be longer than the longest outage we expect a site to ride out.
-  - Should edges with a TPM keep their key in it? step-ca and the AWS guidance both support it, so hardware decides.
-  - Should the compose stack also run step-ca, or keep the tokens for local development?
+- **Settled with the owner (2026-11-19):**
+  - The renewal-after-expiry window is **14 days**.
+  - Keys go in a **TPM when the edge has one**, otherwise in a file only the agent can read. Enrolment records which kind each site uses.
+  - **The compose stack runs step-ca too**, so local development and tests use the same certificate path as AWS. The tokens go away entirely (outline step 3).
 
 ## Implementation outline (later, one PR each)
-1. step-ca in compose, an enrolment script, and the renewal worker in edge-agent (with its tests).
+1. step-ca in compose, an enrolment script, and the renewal worker in edge-agent, with the key in a TPM when one is present and a file otherwise (with its tests).
 2. ingest-api: TLS with required client certificates, the site taken from the CN, the CRL, and the existing `401`/`403` tests moved to certificates.
 3. Remove `SITE_*_TOKEN` from config, `.env.example`, and compose.
 4. Terraform (#8): the ALB trust store, verify mode, the CRL bucket, and the step-ca task.
