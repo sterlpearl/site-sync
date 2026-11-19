@@ -24,7 +24,7 @@ Everything so far has run with 2 sites against LocalStack. This plan finds the l
 
 ## Scenarios on AWS
 
-All three run against the #8 environment. `fleet-sim` runs on the operator's machine, as in the rehearsal, and reaches the ALB over the internet the way real edges would, through a local Toxiproxy whose upstream is the ALB. `allowed_cidrs` is the operator's public IP.
+All three run against the #8 environment. `fleet-sim` runs on the operator's machine (the owner's choice), as in the rehearsal, and reaches the ALB over the internet the way real edges would, through a local Toxiproxy whose upstream is the ALB. `allowed_cidrs` is the operator's public IP.
 
 | # | Scenario | Load | What it answers |
 |---|---|---|---|
@@ -32,7 +32,7 @@ All three run against the #8 environment. `fleet-sim` runs on the operator's mac
 | 2 | **Regional outage + mass reconnect** | 200 sites scanning; the link cut for 10 min, then restored for all at once (a backlog of about 120k events) | The reconnect surge (ADR 0006): how jitter spreads it, ingest's 429s and 503s, peak queue depth, catch-up time |
 | 3 | **History growth** | 200 sites with `--counted-percent 0` for 15 min after scenario 1's history | The recompute cost (ADR 0004): whether the processor slows as each (site, SKU) builds a longer run of events with no COUNTED to start from |
 
-**Cutting the link:** the same Toxiproxy cut as the rehearsal, between the fleet and the ALB. The rehearsal script needs a small change for this: an `INGEST_UPSTREAM` for the proxy, and the cloud checks through ECS Exec instead of `docker compose exec`. That's left for the AWS session, together with #8's way into RDS.
+**Cutting the link:** the same Toxiproxy cut as the rehearsal, between the fleet and the ALB. The rehearsal script needs a small change for this: an `INGEST_UPSTREAM` for the proxy, and the cloud checks through #8's ECS Exec port forward to RDS instead of `docker compose exec`. That change is made in the AWS session.
 
 ## What's measured
 
@@ -43,9 +43,9 @@ All three run against the #8 environment. `fleet-sim` runs on the operator's mac
 | Queue | Depth; age of the oldest message; DLQ depth | CloudWatch: SQS `ApproximateNumberOfMessagesVisible`, `ApproximateAgeOfOldestMessage` |
 | Processor | Events stored per second; apply time | The Postgres `inventory_event` count over time; CloudWatch ECS CPU |
 | Database | CPU, write IOPS | CloudWatch RDS |
-| Correctness | Every fleet site complete: no gap, nothing left at the edge, and the complete sequences adding up to the acknowledged scans | Postgres via ECS Exec into the processor (see #8's open item) |
+| Correctness | Every fleet site complete: no gap, nothing left at the edge, and the complete sequences adding up to the acknowledged scans | Postgres through the ECS Exec port forward ([infra/terraform/README.md](../infra/terraform/README.md)) |
 
-## Pass criteria (proposed)
+## Pass criteria (agreed with the owner, 2026-11-19)
 
 - **No acknowledged scan lost**, and every site complete after catch-up. This is a hard requirement.
 - **Nothing in the DLQ.**
@@ -69,7 +69,7 @@ Anything outside these is a finding to write up, with an issue or an ADR amendme
 1. Apply #8 (its README), with `allowed_cidrs` set to the operator's public IP.
 2. Rehearse locally first at the same site count (`FLEET_SITES=200 scripts/fleet-rehearsal.sh`) to check that one JVM drives 200 sites.
 3. Run scenarios 1 → 2 → 3, saving the CSVs and CloudWatch graphs.
-4. `terraform destroy`, and confirm in the billing console.
+4. `terraform destroy`, and confirm in the billing console. #8's $10 budget alert guards the session itself, and goes with the destroy.
 5. Write up the results here, and open issues for what failed.
 
 ## Local rehearsal results
