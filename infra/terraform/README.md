@@ -25,7 +25,7 @@ tf() { docker run --rm -it -v "$PWD":/w -w /w -v "$HOME/.aws":/root/.aws:ro hash
 | Secrets | DB password in Secrets Manager (managed by RDS) | $0.40/month |
 | Site tokens | SSM Parameter Store, standard | $0 |
 | SQS, CloudWatch Logs (7 days), ECR | | cents |
-| Budget alert | $10/month account-wide, emails at 80% and 100% of actual spend | $0 (the first two budgets are free) |
+| Budget alert | $10/month across the account's resources (support fees excluded), emails at 80% and 100% of actual spend | $0 (the first two budgets are free) |
 | NAT gateway | **none**: tasks use public IPs, and their security groups admit nothing from the internet | $0 (saves about $33) |
 
 That's **about $50/month left running**, and **well under $1** for an apply, test, and destroy in one sitting.

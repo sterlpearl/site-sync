@@ -29,7 +29,7 @@ Security, kept even though this is a test environment:
 
 Operator access and cost guard (settled with the owner, 2026-11-19):
 - **ECS Exec on event-processor** is the way into RDS and the dashboard: an SSM port forward through the running task. Nothing extra runs, there's no SSH key, and no inbound port opens. The processor's role gains only the four `ssmmessages` channel actions ECS Exec needs.
-- **An AWS Budget** of $10/month (`budget_limit_usd`), emailing `budget_email` at 80% and 100% of actual spend. It's free (the first two budgets are), and `destroy` removes it with the rest.
+- **An AWS Budget** of $10/month (`budget_limit_usd`), emailing `budget_email` at 80% and 100% of actual spend. It leaves out support plan fees, which would otherwise fill it before anything runs. It's free (the first two budgets are), and `destroy` removes it with the rest.
 - **Plain HTTP without `certificate_arn`** is accepted for short sessions from `allowed_cidrs`, with tokens generated for the run.
 
 ingest-api gained `GET /health` for the load balancer, rather than adding Micronaut's management module, which would be a new dependency.
