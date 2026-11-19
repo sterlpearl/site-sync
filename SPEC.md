@@ -252,6 +252,25 @@ State lives in an `alert` table: `id`, `kind`, `site_id` (null for `DLQ_NOT_EMPT
 
 `v_active_alerts` lists fired, unresolved alerts. Sending alerts to people (email, chat, paging) is Phase 2. For now the outputs are the log line and the view.
 
+### 6.6 Dashboard (event-processor)
+
+A read-only status page, served by event-processor, so nobody has to query the views by hand.
+
+- `GET /api/dashboard` returns one JSON document:
+  - `generatedAt`;
+  - `sites`: every row of `v_site_freshness`, ordered by `site_id`, each with a `status` (below) and the instant it was last heard from (`lastSeenAt`: the latest heartbeat, or the latest event if it has never sent one);
+  - `alerts`: every row of `v_active_alerts`, oldest `fired_at` first;
+  - `onHand`: `v_on_hand_by_sku` ordered by `sku`, at most `dashboard.max-skus` rows (default 500), with `onHandTruncated` true when there were more.
+- A site's `status` is the first that applies:
+  1. `OFFLINE`: last heard from longer ago than `alerts.offline-after` (the `SITE_OFFLINE` rule);
+  2. `GAP`: `gap > 0`;
+  3. `BACKLOG`: `not_yet_received > 0`;
+  4. `IDLE`: heard from recently, but its latest event is older than `alerts.offline-after`, or it has none;
+  5. `OK`.
+  The status is what holds right now. `GAP` shows at once, even though `SITE_GAP` waits `alerts.gap-for` before it fires.
+- `GET /dashboard` (or `/dashboard/`) serves one static HTML page (plain HTML, CSS, and JavaScript, no build step and nothing loaded from other hosts) that fetches `/api/dashboard` every 5 seconds and shows the sites, the firing alerts, and on-hand by SKU.
+- No authentication. It's read-only, and compose publishes it on `127.0.0.1` only. A deployment must not route it to the internet; adding auth is part of exposing it.
+
 ## 7. Local environment
 
 `docker-compose.yml` runs:
@@ -262,6 +281,8 @@ State lives in an `alert` table: `id`, `kind`, `site_id` (null for `DLQ_NOT_EMPT
 - `ingest-api`
 - `event-processor`
 - `edge-site-a` and `edge-site-b`, each with its own SQLite volume and token
+
+The dashboard (6.6) is at `http://localhost:8080/dashboard`.
 
 Scripts:
 
@@ -298,7 +319,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 **M7. Docs.** README with the diagram, how to run it, and how to run the drill. One ADR per decision in section 9.
 
-Phase 2 (not now): OpenTelemetry tracing with trace context carried in SQS message attributes; Terraform for SQS, ECS Fargate, and RDS; IAM Roles Anywhere for edge credentials; a small React/TypeScript dashboard over the reporting views and `v_active_alerts`; sending alerts to people.
+Phase 2 (not now): OpenTelemetry tracing with trace context carried in SQS message attributes; Terraform for SQS, ECS Fargate, and RDS; IAM Roles Anywhere for edge credentials; sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11.)
 
 ## 9. Decisions (write these up as ADRs)
 
@@ -341,6 +362,10 @@ A token bucket per site in each ingest-api instance, rather than a shared limite
 ### 9.10 Device keys at the edge, checked locally
 
 Each scanner sends its own key to the edge-agent, which checks it against its own list, rather than mutual TLS or asking the cloud. It works offline, scanners can send a header easily, and every scan records its device. **Cost:** keys are long-lived shared secrets in the agent's config, and rotating one means restarting the agent with the new list. Mutual TLS would avoid shared secrets, but it needs certificates issued to every scanner, which comes with fleet management.
+
+### 9.11 A static dashboard served by the processor
+
+One HTML page with plain JavaScript, served by event-processor next to a JSON endpoint over the reporting views, rather than a React/TypeScript app or Grafana. It adds no toolchain (no Node, no npm, no frontend build in Gradle) and no container, and the status rules live in Kotlin where they're tested. **Cost:** no components, routing, or charts. If the page grows past a few tables, move to a real frontend; the JSON endpoint stays.
 
 ## 10. Out of scope
 

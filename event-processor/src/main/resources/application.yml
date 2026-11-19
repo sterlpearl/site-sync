@@ -18,6 +18,10 @@ alerts:
   offline-after: ${ALERTS_OFFLINE_AFTER:5m}
   gap-for: ${ALERTS_GAP_FOR:5m}
 
+# SPEC 6.6
+dashboard:
+  max-skus: 500
+
 datasources:
   default:
     url: ${DATABASE_URL:`jdbc:postgresql://localhost:5432/sitesync`}

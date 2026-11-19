@@ -73,6 +73,8 @@ services:
       ALERTS_CHECK_INTERVAL: 5s
       ALERTS_OFFLINE_AFTER: 45s
       ALERTS_GAP_FOR: 30s
+    ports:
+      - "127.0.0.1:8080:8080" # the dashboard: http://localhost:8080/dashboard (SPEC 6.6)
     depends_on:
       postgres: { condition: service_healthy }
       localstack: { condition: service_healthy }
