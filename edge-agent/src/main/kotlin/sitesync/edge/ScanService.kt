@@ -3,6 +3,9 @@ package sitesync.edge
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Property
 import io.micronaut.transaction.annotation.Transactional
+import io.opentelemetry.api.trace.Span
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
+import io.opentelemetry.context.Context
 import jakarta.inject.Singleton
 import sitesync.common.EventType
 import sitesync.common.InventoryEvent
@@ -48,6 +51,7 @@ open class ScanService(
             quantity = quantity,
             occurredAt = now,
             deviceId = deviceId,
+            traceparent = currentTraceparent(),
         )
 
         val current = inventory.findBySku(sku.value)
@@ -57,6 +61,17 @@ open class ScanService(
         outbox.save(OutboxRow(event.eventId, siteSeq, event, createdAt = now))
         return event
     }
+}
+
+/**
+ * The current span's W3C `traceparent` (SPEC 6.7): inside `POST /scans`, the request's server span.
+ * Null when there's no valid span, e.g. when called outside a traced request.
+ */
+fun currentTraceparent(): String? {
+    if (!Span.current().spanContext.isValid) return null
+    val carrier = mutableMapOf<String, String>()
+    W3CTraceContextPropagator.getInstance().inject(Context.current(), carrier) { map, key, value -> map!![key] = value }
+    return carrier["traceparent"]
 }
 
 /** SPEC section 5: RECEIVED adds, SOLD subtracts (on-hand may go negative), COUNTED sets. */

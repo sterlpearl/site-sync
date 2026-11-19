@@ -6,10 +6,13 @@ import io.micronaut.core.type.Argument
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.annotation.Client
+import io.micronaut.json.JsonMapper
+import io.micronaut.serde.annotation.Serdeable
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
 import jakarta.inject.Inject
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -24,6 +27,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.toxiproxy.ToxiproxyContainer
 import org.testcontainers.utility.MountableFile
 import sitesync.common.EventType
+import sitesync.common.InventoryEvent
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
 import software.amazon.awssdk.regions.Region
@@ -49,6 +53,9 @@ class SyncEndToEndTest : TestPropertyProvider {
         .withServices("sqs").withNetwork(network).withNetworkAliases("localstack")
     private val toxiproxy = ToxiproxyContainer("ghcr.io/shopify/toxiproxy:2.13.0")
         .withNetwork(network).withExposedPorts(8474, PROXY_PORT)
+    private val jaeger = GenericContainer("jaegertracing/jaeger:2.22.0")
+        .withNetwork(network).withNetworkAliases("jaeger").withExposedPorts(JAEGER_UI, 4318)
+        .waitingFor(Wait.forHttp("/").forPort(JAEGER_UI))
     private lateinit var ingestApi: GenericContainer<*>
     private lateinit var eventProcessor: GenericContainer<*>
     private lateinit var ingestLink: Proxy
@@ -61,10 +68,14 @@ class SyncEndToEndTest : TestPropertyProvider {
     @Inject
     lateinit var sequences: SiteSequenceRepository
 
+    @Inject
+    lateinit var json: JsonMapper
+
     override fun getProperties(): Map<String, String> {
         postgres.start()
         localstack.start()
         toxiproxy.start()
+        jaeger.start()
         createQueues()
 
         val aws = mapOf(
@@ -98,17 +109,45 @@ class SyncEndToEndTest : TestPropertyProvider {
             "edge.sync.idle-interval" to "200ms",
             "edge.heartbeat.enabled" to "true",
             "edge.heartbeat.interval" to "300ms",
+            // SPEC 6.7: this edge exports to the same Jaeger as the containers.
+            "otel.traces.exporter" to "otlp",
+            "otel.exporter.otlp.protocol" to "http/protobuf",
+            "otel.exporter.otlp.endpoint" to "http://${jaeger.host}:${jaeger.getMappedPort(4318)}",
+            "otel.bsp.schedule.delay" to "200",
         )
+    }
+
+    /** A test that fails mid-outage mustn't leave the next one cut off. */
+    @AfterEach
+    fun reconnect() {
+        ingestLink.enable()
     }
 
     @AfterAll
     fun stopContainers() {
-        listOf(ingestApi, eventProcessor, toxiproxy, localstack, postgres).forEach { it.stop() }
+        listOf(ingestApi, eventProcessor, toxiproxy, jaeger, localstack, postgres).forEach { it.stop() }
         network.close()
     }
 
     @Test
+    fun `one scan is one connected trace across edge-agent, ingest-api, and event-processor`() {
+        val event = client.toBlocking().retrieve(HttpRequest.POST("/scans", ScanRequest("SKU-TRACE", EventType.RECEIVED, 1)), InventoryEvent::class.java)
+        val traceId = event.traceparent!!.split("-")[1]
+        awaitTrue("scan synced") { status().unsent == 0L }
+        awaitCloudCaughtUp()
+
+        val expected = setOf(
+            "edge-agent" to "POST /scans",
+            "ingest-api" to "inventory-events publish",
+            "event-processor" to "inventory-events process",
+            "event-processor" to "postgres apply",
+        )
+        awaitTrue("trace $traceId in Jaeger with $expected", timeoutSeconds = 60) { jaegerSpans(traceId).toSet().containsAll(expected) }
+    }
+
+    @Test
     fun `events pile up while ingest is cut off, then drain, and cloud levels match local`() {
+        val start = sequences.nextSeq() - 1 // other tests in this class may have scanned already
         val random = Random(2026)
 
         // Online: scans flow straight through to the cloud.
@@ -126,7 +165,7 @@ class SyncEndToEndTest : TestPropertyProvider {
         val during = status()
         assertEquals(250L, during.unsent, "every scan since the cut is waiting in the outbox")
         assertEquals(lastSyncBeforeOutage, during.lastSuccessfulSync)
-        assertEquals(50L, cloudCompleteThrough(), "cloud unchanged during the outage")
+        assertEquals(start + 50, cloudCompleteThrough(), "cloud unchanged during the outage")
 
         // Reconnect: the backlog drains and the cloud catches up.
         ingestLink.enable()
@@ -135,11 +174,11 @@ class SyncEndToEndTest : TestPropertyProvider {
         assertEquals(0L, after.currentBackoffMillis)
         assertTrue(after.lastSuccessfulSync!! > lastSyncBeforeOutage, "lastSuccessfulSync moved forward")
         awaitCloudCaughtUp()
-        assertEquals(300L, cloudCompleteThrough())
+        assertEquals(start + 300, cloudCompleteThrough())
         assertCloudMatchesLocal()
         assertEquals(
             listOf("scanner-1" to 300),
-            query("SELECT device_id, count(*) FROM inventory_event WHERE site_id = 'site-a' GROUP BY device_id") { it.getString(1) to it.getInt(2) },
+            query("SELECT device_id, count(*) FROM inventory_event WHERE site_id = 'site-a' AND site_seq > $start GROUP BY device_id") { it.getString(1) to it.getInt(2) },
             "every event in the cloud records the scanner that sent it",
         )
     }
@@ -188,6 +227,10 @@ class SyncEndToEndTest : TestPropertyProvider {
             .withNetworkAliases(name)
             .withCopyFileToContainer(MountableFile.forHostPath(jar), "/app/app.jar")
             .withCommand("java", "-jar", "/app/app.jar")
+            .withEnv("OTEL_TRACES_EXPORTER", "otlp")
+            .withEnv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+            .withEnv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://jaeger:4318")
+            .withEnv("OTEL_BSP_SCHEDULE_DELAY", "200")
             .withLogConsumer(Slf4jLogConsumer(LoggerFactory.getLogger(name)).withPrefix(name))
             .waitingFor(Wait.forLogMessage(".*Startup completed.*", 1).withStartupTimeout(Duration.ofMinutes(2)))
 
@@ -216,6 +259,17 @@ class SyncEndToEndTest : TestPropertyProvider {
         }
         val request = ScanRequest("SKU-${random.nextInt(8)}", type, random.nextInt(0, 30))
         client.toBlocking().exchange(HttpRequest.POST("/scans", request), String::class.java)
+    }
+
+    /** (service, span name) for every span Jaeger holds for [traceId]; empty until it has any. */
+    private fun jaegerSpans(traceId: String): List<Pair<String, String>> {
+        val request = java.net.http.HttpRequest.newBuilder(
+            java.net.URI.create("http://${jaeger.host}:${jaeger.getMappedPort(JAEGER_UI)}/api/traces/$traceId"),
+        ).build()
+        val response = java.net.http.HttpClient.newHttpClient().send(request, java.net.http.HttpResponse.BodyHandlers.ofString())
+        if (response.statusCode() != 200) return emptyList()
+        val traces = json.readValue(response.body(), JaegerTraces::class.java)?.data.orEmpty()
+        return traces.flatMap { trace -> trace.spans.map { trace.processes.getValue(it.processID).serviceName to it.operationName } }
     }
 
     private fun status(): SyncStatus = client.toBlocking().retrieve("/sync/status", SyncStatus::class.java)
@@ -258,5 +312,19 @@ class SyncEndToEndTest : TestPropertyProvider {
 
     private companion object {
         const val PROXY_PORT = 8666
+        const val JAEGER_UI = 16686
     }
 }
+
+/** The parts of Jaeger's `GET /api/traces/{id}` response the test reads. */
+@Serdeable
+data class JaegerTraces(val data: List<JaegerTrace>? = null)
+
+@Serdeable
+data class JaegerTrace(val spans: List<JaegerSpan>, val processes: Map<String, JaegerProcess>)
+
+@Serdeable
+data class JaegerSpan(val operationName: String, val processID: String)
+
+@Serdeable
+data class JaegerProcess(val serviceName: String)

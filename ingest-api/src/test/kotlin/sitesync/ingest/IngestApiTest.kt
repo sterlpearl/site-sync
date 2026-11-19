@@ -12,6 +12,9 @@ import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.json.JsonMapper
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
+import io.opentelemetry.api.common.AttributeKey
+import io.opentelemetry.api.trace.SpanKind
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import jakarta.inject.Inject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
@@ -66,6 +69,9 @@ class IngestApiTest : TestPropertyProvider {
 
     @Inject
     lateinit var json: JsonMapper
+
+    @Inject
+    lateinit var spans: InMemorySpanExporter
 
     /** Called before the application context starts, so the containers and the queue exist first. */
     override fun getProperties(): Map<String, String> {
@@ -122,9 +128,42 @@ class IngestApiTest : TestPropertyProvider {
             val attributes = message.messageAttributes().mapValues { it.value.stringValue() }
             assertEquals(
                 mapOf("kind" to "event", "siteId" to "site-a", "eventId" to event.eventId.toString(), "batchId" to batch.batchId.toString()),
-                attributes,
+                attributes - "traceparent",
             )
+            assertTrue(TRACEPARENT.matches(attributes.getValue("traceparent")), attributes.getValue("traceparent"))
         }
+    }
+
+    @Test
+    fun `each event continues its scan's trace in a publish span, linked to the batch request, and the context moves to an attribute`() {
+        spans.reset()
+        val scanTrace = "4bf92f3577b34da6a3ce929d0e0e4736"
+        val scanSpan = "00f067aa0ba902b7"
+        val traced = batchOf(2).let { b ->
+            b.copy(events = listOf(b.events[0].copy(traceparent = "00-$scanTrace-$scanSpan-01"), b.events[1].copy(traceparent = "garbage")))
+        }
+
+        assertEquals(HttpStatus.ACCEPTED, post("site-a", TOKEN_A, traced).status)
+        val messages = drain(expected = 2).associateBy { it.messageAttributes().getValue("eventId").stringValue() }
+
+        val publishes = spans.finishedSpanItems.filter { it.name == "inventory-events publish" }
+        assertEquals(2, publishes.size)
+        val server = spans.finishedSpanItems.single { it.kind == SpanKind.SERVER }
+        for (publish in publishes) {
+            assertEquals(SpanKind.PRODUCER, publish.kind)
+            assertEquals(listOf(server.spanContext), publish.links.map { it.spanContext }, "linked to the batch request")
+        }
+
+        val first = traced.events[0]
+        val continued = publishes.single { it.attributes.get(AttributeKey.stringKey("event.id")) == first.eventId.toString() }
+        assertEquals(scanTrace, continued.traceId, "same trace as the scan")
+        assertEquals(scanSpan, continued.parentSpanId)
+        assertEquals("00-$scanTrace-${continued.spanId}-01", messages.getValue(first.eventId.toString()).messageAttributes().getValue("traceparent").stringValue())
+        assertEquals(null, json.readValue(messages.getValue(first.eventId.toString()).body(), InventoryEvent::class.java)!!.traceparent, "not in the body")
+
+        val second = traced.events[1]
+        val fresh = publishes.single { it.attributes.get(AttributeKey.stringKey("event.id")) == second.eventId.toString() }
+        assertTrue(fresh.traceId != scanTrace && !fresh.parentSpanContext.isValid, "a malformed traceparent starts a new trace")
     }
 
     @Test
@@ -324,5 +363,6 @@ class IngestApiTest : TestPropertyProvider {
         const val PROXY_PORT = 8666
         const val TOKEN_A = "test-token-site-a"
         const val TOKEN_B = "test-token-site-b"
+        val TRACEPARENT = Regex("00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}")
     }
 }

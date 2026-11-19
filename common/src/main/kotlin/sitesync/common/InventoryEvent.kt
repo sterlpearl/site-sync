@@ -43,6 +43,11 @@ data class InventoryEvent(
     val occurredAt: Instant,
     /** The scanner that sent it, for auditing (SPEC 6.1). Null for events from before device keys. */
     val deviceId: String? = null,
+    /**
+     * W3C trace context of the scan (SPEC 6.7), carried through the outbox to ingest-api. Only for
+     * tracing: it never changes how the event is validated, stored, or counted.
+     */
+    val traceparent: String? = null,
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
 ) {
     companion object {

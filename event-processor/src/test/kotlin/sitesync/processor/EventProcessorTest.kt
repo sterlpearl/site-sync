@@ -4,6 +4,9 @@ import io.micronaut.json.JsonMapper
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
 import io.micronaut.transaction.TransactionOperations
+import io.opentelemetry.api.common.AttributeKey
+import io.opentelemetry.api.trace.SpanKind
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import jakarta.inject.Inject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -63,6 +66,9 @@ class EventProcessorTest : TestPropertyProvider {
 
     @Inject
     lateinit var store: EventStore
+
+    @Inject
+    lateinit var spans: InMemorySpanExporter
 
     @Inject
     lateinit var tx: TransactionOperations<Connection>
@@ -327,6 +333,35 @@ class EventProcessorTest : TestPropertyProvider {
         assertEquals(9, query("SELECT on_hand FROM v_on_hand_by_sku WHERE sku = ?", sku) { it.getInt(1) }.single())
     }
 
+    @Test
+    fun `an event message continues the trace in its traceparent attribute, with the Postgres write as a child`() {
+        val trace = "0af7651916cd43dd8448eb211c80319c"
+        val publish = "b7ad6b7169203331"
+        val traced = event("trace-site", 1, "SKU-T", RECEIVED, 1)
+        val untraced = event("trace-site", 2, "SKU-T", RECEIVED, 1)
+        sqs.sendMessage {
+            it.queueUrl(queueUrl).messageBody(json.writeValueAsString(traced)).messageAttributes(
+                mapOf(MessageKind.ATTRIBUTE to attribute(MessageKind.EVENT), "traceparent" to attribute("00-$trace-$publish-01")),
+            )
+        }
+        sendRaw(json.writeValueAsString(untraced), kind = MessageKind.EVENT)
+        awaitComplete("trace-site", 2)
+
+        fun spansOf(event: InventoryEvent) = spans.finishedSpanItems.filter { it.attributes.get(EVENT_ID) == event.eventId.toString() }
+        awaitTrue("spans exported") { spansOf(traced).size == 2 && spansOf(untraced).size == 2 }
+
+        val process = spansOf(traced).single { it.name == "inventory-events process" }
+        assertEquals(SpanKind.CONSUMER, process.kind)
+        assertEquals(trace, process.traceId, "same trace as the publish span")
+        assertEquals(publish, process.parentSpanId)
+        assertEquals("trace-site", process.attributes.get(AttributeKey.stringKey("site.id")))
+        val apply = spansOf(traced).single { it.name == "postgres apply" }
+        assertEquals(process.spanContext, apply.parentSpanContext, "the Postgres write is a child of the consumer span")
+
+        val fresh = spansOf(untraced).single { it.name == "inventory-events process" }
+        assertTrue(fresh.traceId != trace && !fresh.parentSpanContext.isValid, "no attribute starts a new trace")
+    }
+
     // --- helpers --------------------------------------------------------------------------------
 
     data class Level(val onHand: Int, val asOfSeq: Long, val updatedAt: Instant? = null)
@@ -470,4 +505,8 @@ class EventProcessorTest : TestPropertyProvider {
                 st.executeQuery().use { rs -> buildList { while (rs.next()) add(row(rs)) } }
             }
         }
+
+    private companion object {
+        val EVENT_ID: AttributeKey<String> = AttributeKey.stringKey("event.id")
+    }
 }

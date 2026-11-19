@@ -123,6 +123,19 @@ With the stack up, open <http://localhost:8080/dashboard>. It refreshes every 5 
 
 The same data is JSON at `GET /api/dashboard` ([ADR 0011](docs/adr/0011-static-dashboard-served-by-the-processor.md)). The dashboard is read-only, has no login, and compose publishes it on `127.0.0.1` only.
 
+## Traces
+
+Open <http://localhost:16686> (Jaeger). One scan is one trace across all three services ([ADR 0012](docs/adr/0012-one-trace-per-scan.md)):
+
+```
+edge-agent       POST /scans                  the scan; its context waits in the outbox with the event
+ingest-api       inventory-events publish     one per event; links to the batch request that carried it
+event-processor  inventory-events process     continues from the SQS message's traceparent attribute
+event-processor  postgres apply               the transaction
+```
+
+Each scan's response includes its `traceparent`; the middle part is the trace ID to search for. Compose sends every span to Jaeger. Outside compose nothing is exported unless `OTEL_TRACES_EXPORTER` is set, so an edge with no collector stays quiet.
+
 ## Alerts
 
 event-processor checks for three problems every 30 seconds ([ADR 0008](docs/adr/0008-alerts-evaluated-in-the-processor.md)):
@@ -204,6 +217,7 @@ Each service reads `application.yml`; these environment variables override it. I
 | | `ALERTS_CHECK_INTERVAL`, `ALERTS_OFFLINE_AFTER`, `ALERTS_GAP_FOR` | `30s`, `5m`, `5m` |
 | | `SQS_DLQ_NAME` | `inventory-events-dlq` |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | as ingest-api |
+| all three | `OTEL_TRACES_EXPORTER`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL` | `none` (nothing exported); compose: `otlp`, `http://jaeger:4318`, `http/protobuf` |
 
 Sync timings (batch size, backoff base and cap, the longest `Retry-After` honoured, startup delay, outbox retention) are under `edge.sync` in `edge-agent/src/main/resources/application.yml`. The heartbeat interval (60s) is under `edge.heartbeat`.
 
@@ -233,9 +247,10 @@ docs/adr/          architecture decisions
 9. [Per-site rate limit, counted in events](docs/adr/0009-per-site-rate-limit-counted-in-events.md)
 10. [Device keys at the edge, checked locally](docs/adr/0010-device-keys-at-the-edge.md)
 11. [A static dashboard served by the processor](docs/adr/0011-static-dashboard-served-by-the-processor.md)
+12. [One trace per scan, with the batch as a link](docs/adr/0012-one-trace-per-scan.md)
 
 ## Versions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
-Phase 2, not built yet: OpenTelemetry tracing across SQS, Terraform for SQS, ECS Fargate and RDS, and IAM Roles Anywhere for edge credentials.
+Phase 2, not built yet: Terraform for SQS, ECS Fargate and RDS, and IAM Roles Anywhere for edge credentials.
