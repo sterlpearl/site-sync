@@ -38,6 +38,7 @@ data class ProcessorConfig @ConfigurationInject constructor(
     val waitTimeSeconds: Int,
     val maxMessages: Int,
     val errorDelay: Duration,
+    val dlqName: String,
 )
 
 /**

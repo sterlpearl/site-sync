@@ -9,6 +9,14 @@ processor:
   max-messages: 10
   # Pause before polling again after SQS itself fails (not a message failure).
   error-delay: 1s
+  dlq-name: ${SQS_DLQ_NAME:inventory-events-dlq}
+
+# SPEC 6.5. offline-after must be longer than the edge's heartbeat interval (60s).
+alerts:
+  enabled: true
+  check-interval: ${ALERTS_CHECK_INTERVAL:30s}
+  offline-after: ${ALERTS_OFFLINE_AFTER:5m}
+  gap-for: ${ALERTS_GAP_FOR:5m}
 
 datasources:
   default:

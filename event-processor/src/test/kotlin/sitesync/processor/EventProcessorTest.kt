@@ -5,15 +5,6 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
 import io.micronaut.transaction.TransactionOperations
 import jakarta.inject.Inject
-import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.ResultSet
-import java.time.Instant
-import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import kotlin.random.Random
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -39,6 +30,15 @@ import software.amazon.awssdk.services.sqs.SqsClient
 import software.amazon.awssdk.services.sqs.model.MessageAttributeValue
 import software.amazon.awssdk.services.sqs.model.QueueAttributeName
 import software.amazon.awssdk.services.sqs.model.SendMessageBatchRequestEntry
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 /**
  * The processor running for real: pollers consume LocalStack SQS and write to Postgres.
@@ -97,6 +97,8 @@ class EventProcessorTest : TestPropertyProvider {
             "aws.region" to localstack.region,
             "aws.access-key-id" to localstack.accessKey,
             "aws.secret-key" to localstack.secretKey,
+            // AlertMonitorTest covers alerts; here they'd only add noise.
+            "alerts.enabled" to "false",
         )
     }
 

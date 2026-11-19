@@ -227,6 +227,28 @@ Reporting views:
   - backlog at the edge: `not_yet_received > 0`;
   - events lost in the cloud pipeline: `gap > 0`.
 
+### 6.5 Alerts (event-processor)
+
+An alert monitor runs inside event-processor every `alerts.check-interval` (default 30s). Each check runs in one Postgres transaction and starts by taking a transaction-scoped advisory lock (`pg_try_advisory_xact_lock`). With several processors running, only one evaluates at a time and the others skip that round.
+
+| Alert | Condition | Fires after it has held for |
+|---|---|---|
+| `SITE_OFFLINE` | The site's latest heartbeat is older than `alerts.offline-after` (default 5m). A site that has never sent a heartbeat is judged by its latest event. | immediately (the condition already includes the wait) |
+| `SITE_GAP` | The site's `gap` in `v_site_freshness` is above 0. | `alerts.gap-for` (default 5m), so a gap that fills itself (out-of-order delivery) doesn't alert |
+| `DLQ_NOT_EMPTY` | The DLQ (`processor.dlq-name`) holds at least one message, visible or in flight. | immediately |
+
+`alerts.offline-after` must be longer than the edge's heartbeat interval, or a healthy site looks offline between heartbeats.
+
+State lives in an `alert` table: `id`, `kind`, `site_id` (null for `DLQ_NOT_EMPTY`), `detail`, `condition_since`, `fired_at`, `resolved_at`. Each check:
+
+- A condition seen for the first time is inserted as pending (`fired_at` null), or as fired straight away if its wait is zero.
+- A pending alert fires once it has held for its wait: set `fired_at` and log at WARN `ALERT FIRING <kind> <site>: <detail>`.
+- When a condition clears, a pending alert is deleted (it never fired), and a fired one gets `resolved_at` and logs `ALERT RESOLVED`.
+- If SQS can't be reached, the DLQ isn't checked that round and its alert is left as it was. An unreachable SQS doesn't resolve the alert.
+- A kind and site have at most one open (unresolved) alert, enforced by a partial unique index.
+
+`v_active_alerts` lists fired, unresolved alerts. Sending alerts to people (email, chat, paging) is Phase 2. For now the outputs are the log line and the view.
+
 ## 7. Local environment
 
 `docker-compose.yml` runs:
@@ -243,6 +265,7 @@ Scripts:
 - `scripts/load.sh`: sends random scans to both sites.
 - `scripts/drill-outage.sh`: cuts Site A through Toxiproxy for 2 minutes while scanning continues, restores it, waits, then checks that Site A's local on-hand matches the cloud's `inventory_level` for every SKU. Prints pass or fail.
 - `scripts/drill-crash.sh`: scans continuously at Site A while force-killing its edge-agent (SIGKILL) at random moments and restarting it, 20 times by default. Then it checks that every scan Site A acknowledged reached the cloud, no `siteSeq` was handed out twice, Site A's local on-hand matches the cloud's for every SKU, and the cloud has no gap. Prints pass or fail.
+- `scripts/drill-alerts.sh`: makes each alert fire and then resolve on the running stack. It cuts Site A off (`SITE_OFFLINE`), sends a drill site's events with a missing sequence number straight to SQS (`SITE_GAP`), and sends a poison message that gets dead-lettered (`DLQ_NOT_EMPTY`). It removes the drill site's rows and its dead-lettered message afterwards. Compose runs the processor with short thresholds (`ALERTS_OFFLINE_AFTER` 45s, `ALERTS_GAP_FOR` 30s, check every 5s) and the edge with a 10s heartbeat, so the drill takes minutes.
 - `scripts/replay-dlq.sh`: moves DLQ messages back.
 
 ## 8. Milestones
@@ -272,7 +295,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 **M7. Docs.** README with the diagram, how to run it, and how to run the drill. One ADR per decision in section 9.
 
-Phase 2 (not now): OpenTelemetry tracing with trace context carried in SQS message attributes; Terraform for SQS, ECS Fargate, and RDS; IAM Roles Anywhere for edge credentials; a small React/TypeScript dashboard over the reporting views.
+Phase 2 (not now): OpenTelemetry tracing with trace context carried in SQS message attributes; Terraform for SQS, ECS Fargate, and RDS; IAM Roles Anywhere for edge credentials; a small React/TypeScript dashboard over the reporting views and `v_active_alerts`; sending alerts to people.
 
 ## 9. Decisions (write these up as ADRs)
 
@@ -303,6 +326,10 @@ After a regional outage, every site reconnects at once. Jitter spreads the retri
 ### 9.7 Heartbeats go through the queue
 
 The heartbeat takes the same path as events (ingest-api, SQS, event-processor) rather than ingest-api writing to Postgres. ingest-api stays stateless, and only the processor writes to Postgres. **Cost:** a heartbeat is late by however far the processor is behind, so a stalled processor makes every site look offline. That's acceptable: a stalled processor is an outage worth an alert too.
+
+### 9.8 Alerts are evaluated in the processor and kept in Postgres
+
+Three SQL checks on a timer, with state in an `alert` table and an advisory lock, rather than a separate alerting service. Alerts fire once and resolve once, survive restarts, and don't repeat across processors. **Cost:** nothing alerts on the processor itself being down. That needs a check from outside, which comes with a real alerting service in Phase 2.
 
 ## 10. Out of scope
 

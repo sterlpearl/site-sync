@@ -65,6 +65,10 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/sitesync
       DATABASE_USER: sitesync
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      # Short alert thresholds so scripts/drill-alerts.sh takes minutes (defaults: 30s, 5m, 5m).
+      ALERTS_CHECK_INTERVAL: 5s
+      ALERTS_OFFLINE_AFTER: 45s
+      ALERTS_GAP_FOR: 30s
     depends_on:
       postgres: { condition: service_healthy }
       localstack: { condition: service_healthy }
@@ -77,6 +81,7 @@ services:
       SITE_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
       INGEST_URL: http://toxiproxy:8666
       EDGE_DATA_DIR: /data
+      HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
     volumes:
       - edge-site-a-data:/data
     ports:
@@ -91,6 +96,7 @@ services:
       SITE_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
       INGEST_URL: http://toxiproxy:8667
       EDGE_DATA_DIR: /data
+      HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
     volumes:
       - edge-site-b-data:/data
     ports:
