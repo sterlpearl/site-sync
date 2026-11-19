@@ -22,7 +22,7 @@ Requirements:
 
 ```
 Site A / Site B (one edge-agent per site)
-  POST /scans ──► edge-agent ──► local H2 (inventory + outbox)
+  POST /scans ──► edge-agent ──► local SQLite (inventory + outbox)
                      │
                      │ sync worker: batches, retries with backoff + jitter
                      ▼
@@ -42,7 +42,7 @@ Mapping from the GCP version:
 
 | GCP version | This version |
 |---|---|
-| K3s cluster per site + Inventory API + SQLite | One edge-agent container per site with embedded H2 |
+| K3s cluster per site + Inventory API + SQLite | One edge-agent container per site with embedded SQLite |
 | Edge sync agent (gRPC) | Sync worker inside edge-agent (HTTPS + JSON) |
 | Cloud Run ingest | ingest-api (later: ECS Fargate) |
 | Pub/Sub | SQS standard queue + DLQ |
@@ -55,7 +55,7 @@ Mapping from the GCP version:
 - Kotlin 2.x on JDK 25, Micronaut 5.x. Use the latest stable versions; generate the project with Micronaut Launch rather than hand-writing the build. (Launch only generates Micronaut 5 on JDK 25. The Gradle daemon runs on JDK 25, provisioned automatically via `gradle/gradle-daemon-jvm.properties`.)
 - Gradle multi-module, Kotlin DSL.
 - Micronaut Data JDBC, Flyway migrations.
-- Postgres 16 in the cloud. H2 in file mode at the edge. (Micronaut Data JDBC supports H2 as a dialect; SQLite isn't a supported dialect.)
+- Postgres 16 in the cloud. SQLite at the edge: Micronaut Data JDBC's `SQLITE` dialect, with `io.micronaut.sql:micronaut-jdbc-sqlite` for the driver. (The edge used H2 until it was found to lose acknowledged scans when the process was killed; see ADR 0005.)
 - AWS SDK v2 for SQS, pointed at LocalStack. Pinned to `localstack/localstack:4.14.0`, the last image that runs without a LocalStack auth token (2026.x images refuse to start without one).
 - Kotlin coroutines for the sync worker and the queue consumer.
 - Micronaut Serde for JSON.
@@ -66,7 +66,7 @@ Mapping from the GCP version:
 ```
 site-sync/
 ├── common/            event schema, value classes, shared serialization
-├── edge-agent/        local scan API, H2 store, outbox, sync worker
+├── edge-agent/        local scan API, SQLite store, outbox, sync worker
 ├── ingest-api/        authenticated batch ingest, publishes to SQS
 ├── event-processor/   SQS consumer, Postgres writes, level recompute
 ├── docker-compose.yml
@@ -110,11 +110,11 @@ Rules:
 
 Local API (no auth; it's on the site's network):
 
-- `POST /scans` with `{ sku, type, quantity }`. In one local transaction: assign the next `siteSeq`, update local on-hand, and write the event to the outbox. Returns the event. `quantity < 0` gets `400` (the same rule ingest-api enforces, so the outbox never holds an event the cloud will refuse). `SOLD` may take on-hand below zero, as the cloud's recompute does. A scan that got a response must never be lost, even if the agent process dies straight afterwards (a crash or a forced kill). The H2 URL sets `WRITE_DELAY=0` so the transaction is written to the file before `POST /scans` returns. **Known issue:** H2 can still lose a few acknowledged scans when the process is killed on Linux (`scripts/drill-crash.sh`: 16 of 12,454 over 20 kills; see ADR 0005). Replacing the edge store is planned.
+- `POST /scans` with `{ sku, type, quantity }`. In one local transaction: assign the next `siteSeq`, update local on-hand, and write the event to the outbox. Returns the event. `quantity < 0` gets `400` (the same rule ingest-api enforces, so the outbox never holds an event the cloud will refuse). `SOLD` may take on-hand below zero, as the cloud's recompute does. A scan that got a response must never be lost, even if the agent process dies straight afterwards (a crash or a forced kill). The store runs SQLite in WAL mode with `synchronous=FULL`, so the transaction is synced to disk before `POST /scans` returns (`scripts/drill-crash.sh` checks this; see ADR 0005).
 - `GET /inventory` and `GET /inventory/{sku}`: local on-hand. Works offline. A SKU never scanned at this site gets `404`.
 - `GET /sync/status`: unsent count, last successful sync, current backoff.
 
-Tables (H2):
+Tables (SQLite):
 
 - `local_inventory(sku PK, on_hand, updated_at)`
 - `outbox(event_id PK, site_seq UNIQUE, payload JSON, created_at, sent_at NULL)`
@@ -207,13 +207,13 @@ Reporting views:
 - `toxiproxy`, sitting between each edge-agent and ingest-api
 - `ingest-api`
 - `event-processor`
-- `edge-site-a` and `edge-site-b`, each with its own H2 volume and token
+- `edge-site-a` and `edge-site-b`, each with its own SQLite volume and token
 
 Scripts:
 
 - `scripts/load.sh`: sends random scans to both sites.
 - `scripts/drill-outage.sh`: cuts Site A through Toxiproxy for 2 minutes while scanning continues, restores it, waits, then checks that Site A's local on-hand matches the cloud's `inventory_level` for every SKU. Prints pass or fail.
-- `scripts/drill-crash.sh`: scans continuously at Site A while force-killing its edge-agent (SIGKILL) at random moments and restarting it, 20 times by default. Then it checks that every scan Site A acknowledged reached the cloud, no `siteSeq` was handed out twice, Site A's local on-hand matches the cloud's for every SKU, and the cloud has no gap. Prints pass or fail. It fails today because of the known issue in 6.1.
+- `scripts/drill-crash.sh`: scans continuously at Site A while force-killing its edge-agent (SIGKILL) at random moments and restarting it, 20 times by default. Then it checks that every scan Site A acknowledged reached the cloud, no `siteSeq` was handed out twice, Site A's local on-hand matches the cloud's for every SKU, and the cloud has no gap. Prints pass or fail.
 - `scripts/replay-dlq.sh`: moves DLQ messages back.
 
 ## 8. Milestones

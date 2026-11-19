@@ -37,7 +37,7 @@ class ScanController(private val scans: ScanService) {
     }
 }
 
-/** Local on-hand. Reads only the local H2 store, so it works offline. */
+/** Local on-hand. Reads only the local SQLite store, so it works offline. */
 @Controller("/inventory")
 @ExecuteOn(TaskExecutors.BLOCKING)
 class InventoryController(private val inventory: LocalInventoryRepository) {

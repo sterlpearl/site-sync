@@ -27,14 +27,13 @@ edge:
 
 datasources:
   default:
-    # H2 in file mode, so on-hand counts and the outbox survive restarts and outages.
-    # WRITE_DELAY=0 writes each commit to the file before POST /scans returns. H2's default (500 ms)
-    # lets a crash lose scans that were already acknowledged. A few can still be lost; see ADR 0005.
-    url: jdbc:h2:file:${EDGE_DATA_DIR:./data}/edge;LOCK_TIMEOUT=10000;WRITE_DELAY=0
-    username: sa
-    password: ''
-    driver-class-name: org.h2.Driver
-    dialect: H2
+    # SQLite file, so on-hand counts and the outbox survive restarts and outages (ADR 0005).
+    # WAL with synchronous=FULL fsyncs each commit before POST /scans returns, so an
+    # acknowledged scan survives a crash. busy_timeout makes a writer wait for SQLite's single
+    # write lock instead of failing.
+    url: jdbc:sqlite:${EDGE_DATA_DIR:./data}/edge.db?journal_mode=WAL&synchronous=FULL&busy_timeout=10000
+    driver-class-name: org.sqlite.JDBC
+    dialect: SQLITE
 
 flyway:
   datasources:

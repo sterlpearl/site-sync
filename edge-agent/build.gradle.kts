@@ -34,7 +34,7 @@ dependencies {
     runtimeOnly("ch.qos.logback:logback-classic")
     runtimeOnly("tools.jackson.module:jackson-module-kotlin")
     runtimeOnly("org.yaml:snakeyaml")
-    runtimeOnly("com.h2database:h2")
+    runtimeOnly("io.micronaut.sql:micronaut-jdbc-sqlite")
     testImplementation("org.apache.commons:commons-compress:1.28.0")
     testImplementation("org.testcontainers:testcontainers")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
@@ -96,7 +96,14 @@ tasks.withType<AbstractTestTask>().configureEach {
     failOnNoDiscoveredTests = false
 }
 
+// The SQLite driver loads its native library. JDK 25 warns about that, and later JDKs will block it
+// unless it's allowed. The manifest entry covers `java -jar` (the Docker image).
+tasks.named<Jar>("shadowJar") {
+    manifest.attributes("Enable-Native-Access" to "ALL-UNNAMED")
+}
+
 tasks.test {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
     inputs.files(ingestApiJar, eventProcessorJar)
     val ingest = ingestApiJar.elements.map { it.single().asFile.absolutePath }
     val processor = eventProcessorJar.elements.map { it.single().asFile.absolutePath }

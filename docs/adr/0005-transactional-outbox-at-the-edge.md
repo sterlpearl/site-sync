@@ -1,6 +1,6 @@
 # ADR 0005: Transactional outbox at the edge
 
-- **Status:** Accepted (amended 2026-11-17: crash durability; a known issue remains)
+- **Status:** Accepted (amended 2026-11-17: crash durability; amended 2026-11-18: edge store moved to SQLite)
 - **Date:** 2026-11-15
 - **Spec:** section 9.5
 
@@ -10,7 +10,7 @@ A scan has to do two things: update the site's local on-hand (so the site keeps 
 
 ## Decision
 
-`POST /scans` does everything in one local H2 transaction (H2 in file mode, so it survives restarts):
+`POST /scans` does everything in one local transaction, in a database file that survives restarts (SQLite since 2026-11-18; see the second amendment):
 
 1. claim the next `siteSeq` from `site_sequence`;
 2. update `local_inventory`;
@@ -39,14 +39,28 @@ When a scan is lost, the damage goes past that one scan. The site's sequence rol
 - Turning off H2's reuse of free space in the file (`REUSE_SPACE=FALSE`) removed the loss in every run. That points at crash recovery missing commits written into reused space, but the exact mechanism isn't proven.
 - `REUSE_SPACE=FALSE` isn't usable here: H2 then never reclaims space while running. Site A's file reached 348 MB after about 15,700 scans (about 22 KB per scan, against 49 MB for 16,000 with reuse on), and only closing the database can shrink it.
 
-The fix is a different embedded store at the edge, chosen for documented crash durability. That's planned, not built.
+The fix is a different embedded store at the edge, chosen for documented crash durability (see the next amendment).
+
+## Amendment (2026-11-18): the edge store is SQLite
+
+The edge store is now SQLite, through Micronaut Data's `SQLITE` dialect and `micronaut-jdbc-sqlite`. It runs in WAL mode with `synchronous=FULL`: SQLite documents that a transaction committed in that mode is durable, because the log is synced to disk before the commit returns. `busy_timeout` makes a scan wait for SQLite's single write lock instead of failing, and that lock is what serializes scans now ([ADR 0002](0002-per-site-sequence-numbers-not-timestamps.md)).
+
+The same drill against the same Docker stack, 20 kills per run:
+
+| SQLite settings | Runs | Acknowledged | Lost | Reused `siteSeq` |
+|---|---|---|---|---|
+| WAL, `synchronous=FULL`, 4 scanners | 3 | 37,290 | 0 | 0 |
+| WAL, `synchronous=FULL`, 1 scanner | 3 | 9,925 | 0 | 0 |
+
+The cloud had no gap after any run, and Site A's local on-hand matched the cloud's for every SKU. Throughput was about the same as H2 with `WRITE_DELAY=0` (around 12,000 scans per 4-scanner run). The file held about 47,000 scans in 17 MB plus a 4 MB write-ahead log, against H2's 49 MB for 16,000.
+
+Upgrading a site that ran H2 isn't supported: the new store starts `siteSeq` at 1, and the cloud rejects numbers it has already seen for that site. No site runs this in production yet, so the local stack is simply wiped (`docker compose down -v`).
 
 ## Consequences
 
 - **Cost:** the outbox grows during long outages and keeps sent rows afterwards. Sent rows older than 7 days are pruned (`edge.sync.retention`, checked hourly); unsent rows are never deleted, however old.
 - An event recorded locally can't be lost before it's sent, and an event can't be sent without being recorded locally.
 - `GET /sync/status` shows the unsent count, so a backlog is visible at the site.
-- **Cost of `WRITE_DELAY=0`:** one file write per scan. That's well within a single site's scan rate.
-- **Known issue:** a crash can still lose a few acknowledged scans (see the amendment), and `scripts/drill-crash.sh` fails until the edge store is replaced.
-- **Not covered:** a power cut to the whole machine. The drill kills the process, and data already handed to the operating system survives that. Whether the operating system has flushed it to disk when the power goes is a further step the drill doesn't test.
-- Verified by `ScanApiTest` (the outbox row matches the returned event, unsent), `OutboxSyncTest` (pruning keeps recent and unsent rows), and `SyncEndToEndTest`, where 250 scans pile up in the outbox while the link is cut and drain once it's restored, and by `scripts/drill-crash.sh` (see the amendment).
+- **Cost of `synchronous=FULL`:** one disk sync per scan. That's well within a single site's scan rate.
+- **Not covered:** a power cut to the whole machine. The drill kills the process, and data already handed to the operating system survives that. `synchronous=FULL` asks the disk to keep each commit, but the drill doesn't test a power cut, and some disks acknowledge a sync before the data is safe.
+- Verified by `ScanApiTest` (the outbox row matches the returned event, unsent), `OutboxSyncTest` (pruning keeps recent and unsent rows), and `SyncEndToEndTest`, where 250 scans pile up in the outbox while the link is cut and drain once it's restored, and by `scripts/drill-crash.sh` (see the amendments).

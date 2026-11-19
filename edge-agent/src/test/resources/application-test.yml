@@ -7,5 +7,5 @@ edge:
 
 datasources:
   default:
-    # Real H2 in file mode, as in production; a fresh database per test context.
-    url: jdbc:h2:file:./build/h2-test/${random.uuid}/edge;LOCK_TIMEOUT=10000;WRITE_DELAY=0
+    # A real SQLite file with the production settings; a fresh database per test context.
+    url: jdbc:sqlite:./build/sqlite-test/${random.uuid}.db?journal_mode=WAL&synchronous=FULL&busy_timeout=10000
