@@ -148,6 +148,7 @@ Compose shortens the thresholds (offline after 45s, gap after 30s, checks every 
 | `400` | Unreadable body, wrong batch size, unsupported `schemaVersion`, or `quantity < 0`; every problem is listed. |
 | `401` | Missing, malformed, or unknown token. |
 | `403` | The token belongs to another site, or an event is for another site. |
+| `429` | This site is over its rate limit (100 events a second, bursts up to 2,000; [ADR 0009](docs/adr/0009-per-site-rate-limit-counted-in-events.md)). Comes with `Retry-After`. |
 | `503` | SQS failed after the SDK's retries. Comes with `Retry-After` (10s); the edge waits that long plus its jittered backoff, then retries the whole batch. Duplicates are harmless. |
 
 `POST /v1/sites/{siteId}/heartbeat` with the same token and a `Heartbeat` body (`siteId`, `highestSiteSeq`, `unsent`, `sentAt`). The edge sends one every 60 seconds. `202` puts one `kind=heartbeat` message on the queue, stamped with ingest-api's clock. `400`, `401`, `403`, and `503` mean the same as for batches ([ADR 0007](docs/adr/0007-heartbeats-go-through-the-queue.md)).
@@ -180,6 +181,7 @@ Each service reads `application.yml`; these environment variables override it. I
 | | `EDGE_DATA_DIR` (SQLite files) | `./data` |
 | | `HEARTBEAT_INTERVAL` | `60s` |
 | ingest-api | `SITE_A_TOKEN`, `SITE_B_TOKEN` | required |
+| | `RATE_LIMIT_EVENTS_PER_SECOND`, `RATE_LIMIT_BURST` (per site) | `100`, `2000` (compose: `2000`, `10000`) |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | `http://localhost:4566`, `inventory-events`, `us-east-1` |
 | event-processor | `DATABASE_PASSWORD` | required |
 | | `DATABASE_URL`, `DATABASE_USER` | `jdbc:postgresql://localhost:5432/sitesync`, `sitesync` |
@@ -213,6 +215,7 @@ docs/adr/          architecture decisions
 6. [Backoff with full jitter and a startup delay](docs/adr/0006-backoff-with-full-jitter-and-startup-delay.md)
 7. [Heartbeats go through the queue](docs/adr/0007-heartbeats-go-through-the-queue.md)
 8. [Alerts are evaluated in the processor and kept in Postgres](docs/adr/0008-alerts-evaluated-in-the-processor.md)
+9. [Per-site rate limit, counted in events](docs/adr/0009-per-site-rate-limit-counted-in-events.md)
 
 ## Versions
 

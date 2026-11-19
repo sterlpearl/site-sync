@@ -85,6 +85,9 @@ class IngestApiTest : TestPropertyProvider {
             "aws.region" to localstack.region,
             "aws.access-key-id" to localstack.accessKey,
             "aws.secret-key" to localstack.secretKey,
+            // IngestRateLimitTest covers the limit; keep it out of the way here.
+            "ingest.rate-limit.events-per-second" to "1000000",
+            "ingest.rate-limit.burst" to "1000000",
         )
     }
 
