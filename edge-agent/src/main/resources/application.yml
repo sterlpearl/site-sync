@@ -11,6 +11,9 @@ micronaut:
 edge:
   # Required. Each edge-agent runs for exactly one site.
   site-id: ${SITE_ID}
+  # Required. One key per scanner, `scanner-1=<key>,scanner-2=<key>` (SPEC 6.1). Every request to
+  # this agent needs `Authorization: Bearer <key>`; the device's ID is recorded on its scans.
+  device-keys: ${EDGE_DEVICE_KEYS}
   sync:
     enabled: true
     # Required. This site's bearer token for ingest-api.

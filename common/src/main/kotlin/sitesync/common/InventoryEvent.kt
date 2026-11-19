@@ -41,6 +41,8 @@ data class InventoryEvent(
     val quantity: Int,
     /** Site clock; for display only, never for ordering. */
     val occurredAt: Instant,
+    /** The scanner that sent it, for auditing (SPEC 6.1). Null for events from before device keys. */
+    val deviceId: String? = null,
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
 ) {
     companion object {

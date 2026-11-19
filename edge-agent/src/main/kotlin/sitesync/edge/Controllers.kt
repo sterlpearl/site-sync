@@ -5,6 +5,7 @@ import io.micronaut.http.annotation.Body
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.Post
+import io.micronaut.http.annotation.RequestAttribute
 import io.micronaut.http.exceptions.HttpStatusException
 import io.micronaut.scheduling.TaskExecutors
 import io.micronaut.scheduling.annotation.ExecuteOn
@@ -24,16 +25,16 @@ data class OnHand(val sku: String, val onHand: Int, val updatedAt: Instant)
 
 private fun LocalInventory.toOnHand() = OnHand(sku, onHand, updatedAt)
 
-/** Local scan API. No auth: it's only reachable on the site's network. */
+/** Local scan API. [DeviceAuthFilter] has already checked the device key and set [DEVICE_ID]. */
 @Controller("/scans")
 @ExecuteOn(TaskExecutors.BLOCKING)
 class ScanController(private val scans: ScanService) {
 
     @Post
-    fun scan(@Body request: ScanRequest): InventoryEvent {
+    fun scan(@Body request: ScanRequest, @RequestAttribute(DEVICE_ID) deviceId: String): InventoryEvent {
         // Same rule ingest-api enforces, so the outbox never holds an event the cloud will refuse.
         if (request.quantity < 0) throw HttpStatusException(HttpStatus.BAD_REQUEST, "quantity must be >= 0")
-        return scans.scan(Sku(request.sku), request.type, request.quantity)
+        return scans.scan(Sku(request.sku), request.type, request.quantity, deviceId)
     }
 }
 

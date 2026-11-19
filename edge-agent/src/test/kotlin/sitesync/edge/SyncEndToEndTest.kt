@@ -137,6 +137,11 @@ class SyncEndToEndTest : TestPropertyProvider {
         awaitCloudCaughtUp()
         assertEquals(300L, cloudCompleteThrough())
         assertCloudMatchesLocal()
+        assertEquals(
+            listOf("scanner-1" to 300),
+            query("SELECT device_id, count(*) FROM inventory_event WHERE site_id = 'site-a' GROUP BY device_id") { it.getString(1) to it.getInt(2) },
+            "every event in the cloud records the scanner that sent it",
+        )
     }
 
     @Test

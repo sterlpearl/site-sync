@@ -92,6 +92,7 @@ data class InventoryEvent(
     val type: EventType,
     val quantity: Int,        // RECEIVED/SOLD: positive amount; COUNTED: absolute on-hand
     val occurredAt: Instant,  // site clock; for display only, never for ordering
+    val deviceId: String? = null, // the scanner that sent it (6.1); null for events from before device keys
     val schemaVersion: Int = 1,
 )
 
@@ -121,7 +122,7 @@ Rules:
 
 ### 6.1 edge-agent
 
-Local API (no auth; it's on the site's network):
+Local API. Every route needs a device key: `Authorization: Bearer <key>`, else `401`. Each scanner has its own key, from `edge.device-keys` (`scanner-1=<key>,scanner-2=<key>`, set by `EDGE_DEVICE_KEYS`). Keys are checked locally, so this works while the site is offline. Startup fails if the keys are missing, malformed, or if two devices share one. The device's ID goes into each event it scans (`deviceId`), for auditing. Keep the agent on the scanners' network segment too: a key protects the API, but it isn't a reason to expose it more widely. Handing out and rotating keys belongs with fleet management (section 10).
 
 - `POST /scans` with `{ sku, type, quantity }`. In one local transaction: assign the next `siteSeq`, update local on-hand, and write the event to the outbox. Returns the event. `quantity < 0` gets `400` (the same rule ingest-api enforces, so the outbox never holds an event the cloud will refuse). `SOLD` may take on-hand below zero, as the cloud's recompute does. A scan that got a response must never be lost, even if the agent process dies straight afterwards (a crash or a forced kill). The store runs SQLite in WAL mode with `synchronous=FULL`, so the transaction is synced to disk before `POST /scans` returns (`scripts/drill-crash.sh` checks this; see ADR 0005).
 - `GET /inventory` and `GET /inventory/{sku}`: local on-hand. Works offline. A SKU never scanned at this site gets `404`.
@@ -187,6 +188,7 @@ inventory_event (
   quantity      int  NOT NULL,
   occurred_at   timestamptz NOT NULL,
   received_at   timestamptz NOT NULL DEFAULT now(),
+  device_id     text,       -- the scanner that sent it; null for events from before device keys
   UNIQUE (site_id, site_seq)
 );
 CREATE INDEX ON inventory_event (site_id, sku, site_seq);
@@ -336,9 +338,13 @@ Three SQL checks on a timer, with state in an `alert` table and an advisory lock
 
 A token bucket per site in each ingest-api instance, rather than a shared limiter (Redis, or an API gateway's usage plans). Counting events rather than requests means a 500-event batch costs 500 times a single scan, which is what it costs downstream. **Cost:** with N instances, a site can send N times its limit. A global limit across the fleet belongs in front of ingest-api (an API gateway or load balancer), which comes with the AWS deployment.
 
+### 9.10 Device keys at the edge, checked locally
+
+Each scanner sends its own key to the edge-agent, which checks it against its own list, rather than mutual TLS or asking the cloud. It works offline, scanners can send a header easily, and every scan records its device. **Cost:** keys are long-lived shared secrets in the agent's config, and rotating one means restarting the agent with the new list. Mutual TLS would avoid shared secrets, but it needs certificates issued to every scanner, which comes with fleet management.
+
 ## 10. Out of scope
 
 - Real scanner hardware (the `POST /scans` endpoint stands in for it)
 - Multi-tenancy
-- Edge fleet management and rollouts
+- Edge fleet management and rollouts, including handing out and rotating device keys
 - Cloud deployment (Phase 2)

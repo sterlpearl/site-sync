@@ -37,6 +37,7 @@ open class EventStore(private val jdbc: JdbcOperations) {
             st.setString(5, event.type.name)
             st.setInt(6, event.quantity)
             st.setTimestamp(7, Timestamp.from(event.occurredAt))
+            st.setString(8, event.deviceId)
             st.executeUpdate()
         } == 1
 
@@ -91,8 +92,8 @@ open class EventStore(private val jdbc: JdbcOperations) {
 
     private companion object {
         const val INSERT_EVENT = """
-            INSERT INTO inventory_event (event_id, site_id, site_seq, sku, type, quantity, occurred_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO inventory_event (event_id, site_id, site_seq, sku, type, quantity, occurred_at, device_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (event_id) DO NOTHING
         """
 

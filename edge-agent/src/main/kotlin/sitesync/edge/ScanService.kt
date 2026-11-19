@@ -32,7 +32,7 @@ open class ScanService(
      * so the sequence stays gapless and no event is lost or recorded twice.
      */
     @Transactional
-    open fun scan(sku: Sku, type: EventType, quantity: Int): InventoryEvent {
+    open fun scan(sku: Sku, type: EventType, quantity: Int, deviceId: String? = null): InventoryEvent {
         require(quantity >= 0) { "quantity must be >= 0" }
 
         // Lock the sequence row first. Everything below runs one scan at a time, in siteSeq order.
@@ -47,6 +47,7 @@ open class ScanService(
             type = type,
             quantity = quantity,
             occurredAt = now,
+            deviceId = deviceId,
         )
 
         val current = inventory.findBySku(sku.value)
