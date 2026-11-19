@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>site-sync dashboard</title>
+<!-- SPEC 6.6: one static page, no build step, nothing loaded from other hosts. -->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e2e2dc;
+    --ok: #1f7a4d; --ok-bg: #e3f3ea;
+    --idle: #4b5563; --idle-bg: #eceef1;
+    --warn: #8a5a00; --warn-bg: #fdf0d5;
+    --bad: #b42318; --bad-bg: #fde7e4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --text: #ececea; --muted: #a0a09a; --line: #34342f;
+      --ok: #6fd3a0; --ok-bg: #173527;
+      --idle: #c2c7cf; --idle-bg: #2a2d31;
+      --warn: #f2c26b; --warn-bg: #3a2d12;
+      --bad: #ff8a7d; --bad-bg: #431d19;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 28px 0 8px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .meta.stale { color: var(--bad); font-weight: 600; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; }
+  td.wrap { white-space: normal; }
+  .empty { padding: 14px 12px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .s-OK { color: var(--ok); background: var(--ok-bg); }
+  .s-IDLE { color: var(--idle); background: var(--idle-bg); }
+  .s-BACKLOG, .s-GAP { color: var(--warn); background: var(--warn-bg); }
+  .s-OFFLINE, .s-ALERT { color: var(--bad); background: var(--bad-bg); }
+  .legend { color: var(--muted); font-size: 12px; margin: 6px 2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>site-sync</h1>
+    <span id="updated" class="meta" role="status">Loading…</span>
+  </header>
+
+  <h2>Sites</h2>
+  <section>
+    <table>
+      <thead><tr>
+        <th>Site</th><th>Status</th><th>Last heard from</th><th>Last event</th>
+        <th class="num">Complete through</th><th class="num">Highest received</th>
+        <th class="num">Gap</th><th class="num">Not yet received</th>
+      </tr></thead>
+      <tbody id="sites"></tbody>
+    </table>
+  </section>
+  <p class="legend">OFFLINE: not heard from recently. GAP: events missing in the cloud. BACKLOG: the site holds events the cloud hasn't received. IDLE: online but no recent scans.</p>
+
+  <h2>Firing alerts</h2>
+  <section>
+    <table>
+      <thead><tr><th>Alert</th><th>Site</th><th>Detail</th><th>Firing since</th></tr></thead>
+      <tbody id="alerts"></tbody>
+    </table>
+  </section>
+
+  <h2>On hand by SKU <span id="truncated" class="meta"></span></h2>
+  <section>
+    <table>
+      <thead><tr><th>SKU</th><th class="num">On hand (all sites)</th></tr></thead>
+      <tbody id="onhand"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+  "use strict";
+  const REFRESH_MS = 5000;
+  let lastOk = null;
+
+  // Ages are measured against the server's clock (generatedAt), so a wrong browser clock doesn't matter.
+  function age(at, now) {
+    if (!at) return "never";
+    const s = Math.max(0, Math.round((now - new Date(at)) / 1000));
+    if (s < 60) return s + "s ago";
+    if (s < 3600) return Math.floor(s / 60) + "m " + (s % 60) + "s ago";
+    if (s < 86400) return Math.floor(s / 3600) + "h " + Math.floor((s % 3600) / 60) + "m ago";
+    return Math.floor(s / 86400) + "d ago";
+  }
+
+  function cell(text, cls) {
+    const td = document.createElement("td");
+    if (cls) td.className = cls;
+    td.textContent = text;
+    return td;
+  }
+
+  function badge(text, cls) {
+    const td = document.createElement("td");
+    const span = document.createElement("span");
+    span.className = "badge " + cls;
+    span.textContent = text;
+    td.appendChild(span);
+    return td;
+  }
+
+  function fill(id, rows, columns, emptyText) {
+    const body = document.getElementById(id);
+    body.replaceChildren();
+    if (rows.length === 0) {
+      const tr = document.createElement("tr");
+      const td = cell(emptyText, "empty");
+      td.colSpan = columns;
+      tr.appendChild(td);
+      body.appendChild(tr);
+      return;
+    }
+    for (const cells of rows) {
+      const tr = document.createElement("tr");
+      cells.forEach(c => tr.appendChild(c));
+      body.appendChild(tr);
+    }
+  }
+
+  const n = v => (v ?? 0).toLocaleString();
+
+  function render(d) {
+    const now = new Date(d.generatedAt);
+    fill("sites", d.sites.map(s => [
+      cell(s.siteId),
+      badge(s.status, "s-" + s.status),
+      cell(age(s.lastSeenAt, now)),
+      cell(age(s.lastEventAt, now)),
+      cell(n(s.completeThroughSeq), "num"),
+      cell(n(s.highestSeqReceived), "num"),
+      cell(n(s.gap), "num"),
+      cell(n(s.notYetReceived), "num"),
+    ]), 8, "No site has sent anything yet.");
+    fill("alerts", d.alerts.map(a => [
+      badge(a.kind, "s-ALERT"),
+      cell(a.siteId ?? "—"),
+      cell(a.detail, "wrap"),
+      cell(age(a.firedAt, now)),
+    ]), 4, "Nothing firing.");
+    fill("onhand", d.onHand.map(k => [cell(k.sku), cell(n(k.onHand), "num")]), 2, "No inventory yet.");
+    document.getElementById("truncated").textContent =
+      d.onHandTruncated ? "(first " + d.onHand.length.toLocaleString() + " SKUs)" : "";
+  }
+
+  async function refresh() {
+    const updated = document.getElementById("updated");
+    try {
+      const res = await fetch("/api/dashboard", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      render(await res.json());
+      lastOk = new Date();
+      updated.className = "meta";
+      updated.textContent = "Updated " + lastOk.toLocaleTimeString() + " · refreshes every " + REFRESH_MS / 1000 + "s";
+    } catch (e) {
+      updated.className = "meta stale";
+      updated.textContent = "Can't reach event-processor (" + e.message + ")" +
+        (lastOk ? "; showing data from " + lastOk.toLocaleTimeString() : "");
+    } finally {
+      setTimeout(refresh, REFRESH_MS);
+    }
+  }
+  refresh();
+</script>
+</body>
+</html>

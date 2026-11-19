@@ -114,6 +114,15 @@ The other scripts:
 - `scripts/drill-crash.sh` force-kills Site A's edge-agent (SIGKILL, like pulling the plug) 20 times while it's scanning, then checks that every scan it acknowledged reached the cloud and no `siteSeq` was handed out twice. `CRASHES` and `SCANNERS` (default 4) change the run. See [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) for why the edge store is SQLite.
 - `scripts/replay-dlq.sh` moves every dead-lettered message back to `inventory-events`, after you've fixed whatever made them fail.
 
+## Dashboard
+
+With the stack up, open <http://localhost:8080/dashboard>. It refreshes every 5 seconds and shows:
+- each site's status (`OK`, `IDLE`, `BACKLOG`, `GAP` or `OFFLINE`) and when it was last heard from;
+- the alerts firing now;
+- on-hand by SKU across all sites.
+
+The same data is JSON at `GET /api/dashboard` ([ADR 0011](docs/adr/0011-static-dashboard-served-by-the-processor.md)). The dashboard is read-only, has no login, and compose publishes it on `127.0.0.1` only.
+
 ## Alerts
 
 event-processor checks for three problems every 30 seconds ([ADR 0008](docs/adr/0008-alerts-evaluated-in-the-processor.md)):
@@ -124,7 +133,7 @@ event-processor checks for three problems every 30 seconds ([ADR 0008](docs/adr/
 | `SITE_GAP` | A site has had missing sequence numbers for `alerts.gap-for` (5m) |
 | `DLQ_NOT_EMPTY` | The dead-letter queue holds a message |
 
-Each alert is logged once when it fires (`ALERT FIRING`, at WARN) and once when it clears (`ALERT RESOLVED`). To see what's firing now:
+Each alert is logged once when it fires (`ALERT FIRING`, at WARN) and once when it clears (`ALERT RESOLVED`). Firing alerts show on the [dashboard](#dashboard), or query them:
 
 ```bash
 docker compose exec postgres psql -U sitesync -d sitesync -c 'SELECT * FROM v_active_alerts'
@@ -223,9 +232,10 @@ docs/adr/          architecture decisions
 8. [Alerts are evaluated in the processor and kept in Postgres](docs/adr/0008-alerts-evaluated-in-the-processor.md)
 9. [Per-site rate limit, counted in events](docs/adr/0009-per-site-rate-limit-counted-in-events.md)
 10. [Device keys at the edge, checked locally](docs/adr/0010-device-keys-at-the-edge.md)
+11. [A static dashboard served by the processor](docs/adr/0011-static-dashboard-served-by-the-processor.md)
 
 ## Versions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
-Phase 2, not built yet: OpenTelemetry tracing across SQS, Terraform for SQS, ECS Fargate and RDS, IAM Roles Anywhere for edge credentials, and a dashboard over the reporting views.
+Phase 2, not built yet: OpenTelemetry tracing across SQS, Terraform for SQS, ECS Fargate and RDS, and IAM Roles Anywhere for edge credentials.
