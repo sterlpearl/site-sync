@@ -48,7 +48,7 @@ Mapping from the GCP version:
 | Pub/Sub | SQS standard queue + DLQ |
 | Dataflow | event-processor |
 | BigQuery | Postgres with reporting views |
-| Workload Identity Federation | Per-site bearer tokens locally (later: IAM Roles Anywhere) |
+| Workload Identity Federation | Per-site bearer tokens (planned: 24-hour per-site client certificates over mutual TLS, ADR 0013) |
 
 ## 3. Tech stack
 
@@ -338,7 +338,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 **M7. Docs.** README with the diagram, how to run it, and how to run the drill. One ADR per decision in section 9.
 
-Phase 2 (not now): Terraform for SQS, ECS Fargate, and RDS; IAM Roles Anywhere for edge credentials; sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
+Phase 2 (not now): Terraform for SQS, ECS Fargate, and RDS; short-lived per-site client certificates over mutual TLS instead of bearer tokens (designed in ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 
 ## 9. Decisions (write these up as ADRs)
 
