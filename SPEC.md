@@ -138,7 +138,7 @@ Sync worker (coroutine on a loop):
 1. Read up to 100 unsent outbox rows ordered by `site_seq`.
 2. `POST` them as one `EventBatch` to ingest-api with the site's bearer token.
 3. On `202`, mark those rows sent. On any failure, leave them unsent.
-4. Back off on failure: exponential with full jitter, base 1s, cap 60s. Reset on success.
+4. Back off on failure: exponential with full jitter, base 1s, cap 60s. Reset on success. If the failure is a `503` or `429` with a `Retry-After` header (seconds or an HTTP date), wait that long **plus** the jittered backoff, so the site waits at least as long as the cloud asked and sites still spread out. A hint above `edge.sync.retry-after-max` (default 5m) is capped there, so a bad header can't stall a site for hours. An unreadable `Retry-After` is ignored.
 5. Add a random startup delay (0-10s) so sites restarting together don't sync in lockstep.
 
 Resending is always safe because the cloud dedupes on `eventId`.
@@ -156,7 +156,7 @@ Heartbeat (a second coroutine, independent of the sync loop, so a backlog can't 
 - Auth: bearer token per site, from config. The token's site must match `{siteId}` and every event's `siteId`; otherwise `403`. A missing, malformed, or unknown token gets `401`.
 - Validate: 1-500 events, known `schemaVersion`, `quantity >= 0`. Invalid batch: `400` with details.
 - Publish with `SendMessageBatch` in chunks of 10. One SQS message per event. Message attributes: `siteId`, `eventId`, `batchId`.
-- If SQS fails after SDK retries, return `503`. The edge will retry the whole batch, and duplicates are harmless.
+- If SQS fails after SDK retries, return `503` with `Retry-After: <seconds>` (`ingest.retry-after`, default 10s). The edge will retry the whole batch, and duplicates are harmless.
 - Success: `202 { batchId, accepted: <count> }`.
 - `POST /v1/sites/{siteId}/heartbeat` with a `Heartbeat`. Same auth as the batch endpoint; the heartbeat's `siteId` must match too (`403`). `400` for an unknown `schemaVersion` or a negative `highestSiteSeq` or `unsent`. Publishes one `HeartbeatReceived` message with `receivedAt` set to ingest-api's clock, and the message attribute `kind=heartbeat`. `503` if SQS fails. Success: `202`.
 - Event messages carry `kind=event`. The processor treats a message without `kind` as an event.

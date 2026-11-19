@@ -24,6 +24,8 @@ edge:
     # Sent outbox rows are deleted once they're this old (SPEC 9.5).
     retention: 7d
     prune-every: 1h
+    # A Retry-After from ingest-api is honoured up to this long (SPEC 6.1).
+    retry-after-max: 5m
   # Tells the cloud this site is up even when nothing is scanned (SPEC 6.1). Uses the sync token.
   heartbeat:
     enabled: true

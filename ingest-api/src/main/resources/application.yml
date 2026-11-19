@@ -4,6 +4,8 @@ micronaut:
 
 ingest:
   queue-name: ${SQS_QUEUE_NAME:inventory-events}
+  # Sent as Retry-After on 503, in whole seconds (SPEC 6.2).
+  retry-after: 10s
   # Bearer token per site. Tokens come from the environment (.env locally); never commit them.
   site-tokens:
     site-a: ${SITE_A_TOKEN}

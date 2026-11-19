@@ -5,6 +5,7 @@ import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Property
 import io.micronaut.context.event.StartupEvent
 import io.micronaut.data.model.Pageable
+import io.micronaut.http.HttpHeaders
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.annotation.Controller
@@ -49,6 +50,8 @@ data class SyncConfig @ConfigurationInject constructor(
     val idleInterval: Duration,
     val retention: Duration,
     val pruneEvery: Duration,
+    /** The longest `Retry-After` the worker will honour; a longer hint is capped here. */
+    val retryAfterMax: Duration,
 )
 
 @Serdeable
@@ -107,7 +110,7 @@ class SyncWorker(
                 throw e
             } catch (e: Exception) {
                 consecutiveFailures++
-                currentBackoff = backoff.delayAfterFailure(consecutiveFailures)
+                currentBackoff = backoff.delayAfterFailure(consecutiveFailures, retryAfterOf(e))
                 log.warn("Sync failed ({} in a row), retrying in {}: {}", consecutiveFailures, currentBackoff, e.describe())
                 delay(currentBackoff.toKotlinDuration())
                 continue
@@ -154,6 +157,13 @@ class SyncWorker(
         } catch (e: Exception) {
             log.warn("Pruning the outbox failed: {}", e.message)
         }
+    }
+
+    /** The server's `Retry-After` on a 503 or 429, if it sent a readable one (SPEC 6.1). */
+    private fun retryAfterOf(e: Exception): Duration? {
+        if (e !is HttpClientResponseException) return null
+        if (e.status != HttpStatus.SERVICE_UNAVAILABLE && e.status != HttpStatus.TOO_MANY_REQUESTS) return null
+        return parseRetryAfter(e.response.headers.get(HttpHeaders.RETRY_AFTER), clock.instant(), config.retryAfterMax)
     }
 
     private fun Exception.describe(): String = when (this) {

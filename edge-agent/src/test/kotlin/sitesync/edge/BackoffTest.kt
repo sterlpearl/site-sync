@@ -1,9 +1,11 @@
 package sitesync.edge
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
+import java.time.Instant
 import kotlin.random.Random
 
 class BackoffTest {
@@ -38,5 +40,27 @@ class BackoffTest {
         assertTrue(delays.all { it in 0..10_000 })
         assertEquals(5_000.0, delays.average(), 500.0)
         assertEquals(Duration.ZERO, randomDelayUpTo(Duration.ZERO))
+    }
+
+    @Test
+    fun `with a Retry-After hint, every delay is at least the hint, plus jitter spread over the ceiling`() {
+        val hint = Duration.ofSeconds(10)
+        val delays = (1..10_000).map { backoff.delayAfterFailure(3, hint).toMillis() } // ceiling 4s
+        assertTrue(delays.all { it in 10_000..14_000 }, "between the hint and hint + ceiling")
+        assertEquals(12_000.0, delays.average(), 200.0)
+        assertTrue(delays.distinct().size > 1_000, "spread out, not all the same")
+    }
+
+    @Test
+    fun `Retry-After is read as seconds or an HTTP date, capped, and ignored when unreadable`() {
+        val now = Instant.parse("2026-11-19T12:00:00Z")
+        val max = Duration.ofMinutes(5)
+        assertEquals(Duration.ofSeconds(10), parseRetryAfter("10", now, max))
+        assertEquals(Duration.ofSeconds(10), parseRetryAfter(" 10 ", now, max))
+        assertEquals(Duration.ofSeconds(90), parseRetryAfter("Thu, 19 Nov 2026 12:01:30 GMT", now, max))
+        assertEquals(Duration.ZERO, parseRetryAfter("Thu, 19 Nov 2026 11:00:00 GMT", now, max), "a date already past")
+        assertEquals(Duration.ZERO, parseRetryAfter("-5", now, max))
+        assertEquals(max, parseRetryAfter("86400", now, max), "capped at the maximum")
+        for (bad in listOf(null, "", "soon", "1.5", "Thursday")) assertNull(parseRetryAfter(bad, now, max), "'$bad'")
     }
 }

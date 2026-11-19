@@ -201,7 +201,9 @@ class IngestApiTest : TestPropertyProvider {
         val batch = batchOf(12)
 
         sqsProxy.disable()
-        assertRejected(HttpStatus.SERVICE_UNAVAILABLE) { post("site-a", TOKEN_A, batch) }
+        val error = assertThrows<HttpClientResponseException> { post("site-a", TOKEN_A, batch) }
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.status)
+        assertEquals("10", error.response.headers.get("Retry-After"), "the configured ingest.retry-after, in seconds")
 
         sqsProxy.enable()
         assertEquals(HttpStatus.ACCEPTED, post("site-a", TOKEN_A, batch).status)
@@ -245,9 +247,11 @@ class IngestApiTest : TestPropertyProvider {
     @Test
     fun `heartbeat 503 while SQS is unreachable`() {
         sqsProxy.disable()
-        assertRejected(HttpStatus.SERVICE_UNAVAILABLE) {
+        val error = assertThrows<HttpClientResponseException> {
             postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(Heartbeat(SiteId("site-a"), 1, 0, Instant.now())))
         }
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.status)
+        assertEquals("10", error.response.headers.get("Retry-After"))
     }
 
     // --- helpers -----------------------------------------------------------------------------
