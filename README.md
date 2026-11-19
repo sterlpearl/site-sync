@@ -100,8 +100,32 @@ PASS
 The other scripts:
 
 - `scripts/load.sh [seconds]` sends random scans to both sites (default 60s; `0` runs until interrupted).
+- `scripts/drill-alerts.sh` makes each alert fire and then resolve:
+  - `SITE_OFFLINE`, by cutting Site A off;
+  - `SITE_GAP`, by sending a drill site's events with a missing sequence number;
+  - `DLQ_NOT_EMPTY`, with a poison message.
+
+  It needs an empty DLQ to start, and it takes about 5 minutes with compose's short thresholds. See [Alerts](#alerts).
 - `scripts/drill-crash.sh` force-kills Site A's edge-agent (SIGKILL, like pulling the plug) 20 times while it's scanning, then checks that every scan it acknowledged reached the cloud and no `siteSeq` was handed out twice. `CRASHES` and `SCANNERS` (default 4) change the run. See [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) for why the edge store is SQLite.
 - `scripts/replay-dlq.sh` moves every dead-lettered message back to `inventory-events`, after you've fixed whatever made them fail.
+
+## Alerts
+
+event-processor checks for three problems every 30 seconds ([ADR 0008](docs/adr/0008-alerts-evaluated-in-the-processor.md)):
+
+| Alert | Fires when |
+|---|---|
+| `SITE_OFFLINE` | A site's latest heartbeat is older than `alerts.offline-after` (5m) |
+| `SITE_GAP` | A site has had missing sequence numbers for `alerts.gap-for` (5m) |
+| `DLQ_NOT_EMPTY` | The dead-letter queue holds a message |
+
+Each alert is logged once when it fires (`ALERT FIRING`, at WARN) and once when it clears (`ALERT RESOLVED`). To see what's firing now:
+
+```bash
+docker compose exec postgres psql -U sitesync -d sitesync -c 'SELECT * FROM v_active_alerts'
+```
+
+Compose shortens the thresholds (offline after 45s, gap after 30s, checks every 5s, heartbeats every 10s), so the drill finishes quickly.
 
 ## APIs
 
@@ -154,11 +178,14 @@ Each service reads `application.yml`; these environment variables override it. I
 | edge-agent | `SITE_ID`, `SITE_TOKEN` | required |
 | | `INGEST_URL` | `http://localhost:8080` |
 | | `EDGE_DATA_DIR` (SQLite files) | `./data` |
+| | `HEARTBEAT_INTERVAL` | `60s` |
 | ingest-api | `SITE_A_TOKEN`, `SITE_B_TOKEN` | required |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | `http://localhost:4566`, `inventory-events`, `us-east-1` |
 | event-processor | `DATABASE_PASSWORD` | required |
 | | `DATABASE_URL`, `DATABASE_USER` | `jdbc:postgresql://localhost:5432/sitesync`, `sitesync` |
 | | `PROCESSOR_POLLERS` | `2` |
+| | `ALERTS_CHECK_INTERVAL`, `ALERTS_OFFLINE_AFTER`, `ALERTS_GAP_FOR` | `30s`, `5m`, `5m` |
+| | `SQS_DLQ_NAME` | `inventory-events-dlq` |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | as ingest-api |
 
 Sync timings (batch size, backoff base and cap, startup delay, outbox retention) are under `edge.sync` in `edge-agent/src/main/resources/application.yml`. The heartbeat interval (60s) is under `edge.heartbeat`.
@@ -185,6 +212,7 @@ docs/adr/          architecture decisions
 5. [Transactional outbox at the edge](docs/adr/0005-transactional-outbox-at-the-edge.md)
 6. [Backoff with full jitter and a startup delay](docs/adr/0006-backoff-with-full-jitter-and-startup-delay.md)
 7. [Heartbeats go through the queue](docs/adr/0007-heartbeats-go-through-the-queue.md)
+8. [Alerts are evaluated in the processor and kept in Postgres](docs/adr/0008-alerts-evaluated-in-the-processor.md)
 
 ## Versions
 

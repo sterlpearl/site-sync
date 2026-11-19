@@ -27,7 +27,7 @@ edge:
   # Tells the cloud this site is up even when nothing is scanned (SPEC 6.1). Uses the sync token.
   heartbeat:
     enabled: true
-    interval: 60s
+    interval: ${HEARTBEAT_INTERVAL:60s}
 
 datasources:
   default:
