@@ -5,6 +5,15 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
 import io.micronaut.transaction.TransactionOperations
 import jakarta.inject.Inject
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -17,7 +26,10 @@ import sitesync.common.EventType
 import sitesync.common.EventType.COUNTED
 import sitesync.common.EventType.RECEIVED
 import sitesync.common.EventType.SOLD
+import sitesync.common.Heartbeat
+import sitesync.common.HeartbeatReceived
 import sitesync.common.InventoryEvent
+import sitesync.common.MessageKind
 import sitesync.common.SiteId
 import sitesync.common.Sku
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
@@ -27,15 +39,6 @@ import software.amazon.awssdk.services.sqs.SqsClient
 import software.amazon.awssdk.services.sqs.model.MessageAttributeValue
 import software.amazon.awssdk.services.sqs.model.QueueAttributeName
 import software.amazon.awssdk.services.sqs.model.SendMessageBatchRequestEntry
-import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.ResultSet
-import java.time.Instant
-import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import kotlin.random.Random
 
 /**
  * The processor running for real: pollers consume LocalStack SQS and write to Postgres.
@@ -223,14 +226,15 @@ class EventProcessorTest : TestPropertyProvider {
         val unknownVersion = json.writeValueAsString(event("poison-site", 1, "SKU-P", RECEIVED, 1).copy(schemaVersion = 99))
         sendRaw("this is not json")
         sendRaw(unknownVersion)
+        sendRaw("a message of an unknown kind", kind = "bogus")
         val good = event("poison-site", 2, "SKU-P", RECEIVED, 3)
         send(listOf(good))
 
         // The good message right behind them is processed straight away.
         awaitTrue("good event stored") { eventCount("poison-site") == 1 }
 
-        val deadLettered = receiveFromDlq(expected = 2)
-        assertEquals(setOf("this is not json", unknownVersion), deadLettered.toSet())
+        val deadLettered = receiveFromDlq(expected = 3)
+        assertEquals(setOf("this is not json", unknownVersion, "a message of an unknown kind"), deadLettered.toSet())
         assertEquals(1, eventCount("poison-site"), "poison never reached Postgres")
     }
 
@@ -284,6 +288,34 @@ class EventProcessorTest : TestPropertyProvider {
     }
 
     @Test
+    fun `a heartbeat makes a site visible before its first event, and late or repeated heartbeats never move it back`() {
+        val site = "heartbeat-site"
+        val t0 = Instant.parse("2026-03-01T12:00:00Z")
+
+        sendHeartbeat(site, highestSiteSeq = 5, receivedAt = t0)
+        awaitTrue("heartbeat recorded") { heartbeatOf(site) != null }
+        assertEquals(HeartbeatView(t0, 5, notYetReceived = 5, lastEventAt = null), heartbeatOf(site))
+        assertEquals(Freshness(complete = 0, highest = 0, gap = 0), freshness(site))
+
+        // Delivered late (older receive time, lower seq) and twice: nothing moves back.
+        sendHeartbeat(site, highestSiteSeq = 3, receivedAt = t0.minusSeconds(60))
+        sendHeartbeat(site, highestSiteSeq = 5, receivedAt = t0)
+        awaitQueueDrained()
+        assertEquals(HeartbeatView(t0, 5, notYetReceived = 5, lastEventAt = null), heartbeatOf(site))
+
+        // Events arrive: the backlog shrinks. A newer heartbeat moves both columns forward.
+        send((1L..5).map { event(site, it, "SKU-H", RECEIVED, 1) })
+        awaitComplete(site, 5)
+        sendHeartbeat(site, highestSiteSeq = 7, receivedAt = t0.plusSeconds(60))
+        awaitTrue("newer heartbeat recorded") { heartbeatOf(site)?.lastHeartbeatAt == t0.plusSeconds(60) }
+        val view = requireNotNull(heartbeatOf(site))
+        assertEquals(7, view.edgeHighestSeq)
+        assertEquals(2, view.notYetReceived)
+        assertNotNull(view.lastEventAt)
+        assertEquals(Freshness(complete = 5, highest = 5, gap = 0), freshness(site).copy(lastEventAt = null))
+    }
+
+    @Test
     fun `v_on_hand_by_sku sums a SKU across sites`() {
         val sku = "SKU-SUM-${UUID.randomUUID()}"
         send(listOf(event("sum-site-a", 1, sku, RECEIVED, 4), event("sum-site-b", 1, sku, RECEIVED, 6), event("sum-site-b", 2, sku, SOLD, 1)))
@@ -298,6 +330,8 @@ class EventProcessorTest : TestPropertyProvider {
     data class Level(val onHand: Int, val asOfSeq: Long, val updatedAt: Instant? = null)
 
     data class Freshness(val complete: Long, val highest: Long, val gap: Long, val lastEventAt: Instant? = null)
+
+    data class HeartbeatView(val lastHeartbeatAt: Instant, val edgeHighestSeq: Long, val notYetReceived: Long, val lastEventAt: Instant?)
 
     private fun event(site: String, seq: Long, sku: String, type: EventType, quantity: Int) = InventoryEvent(
         eventId = UUID.randomUUID(),
@@ -357,9 +391,23 @@ class EventProcessorTest : TestPropertyProvider {
         }
     }
 
-    private fun sendRaw(body: String) {
-        sqs.sendMessage { it.queueUrl(queueUrl).messageBody(body) }
+    private fun sendRaw(body: String, kind: String? = null) {
+        sqs.sendMessage { m ->
+            m.queueUrl(queueUrl).messageBody(body)
+            kind?.let { m.messageAttributes(mapOf(MessageKind.ATTRIBUTE to attribute(it))) }
+        }
     }
+
+    /** Publishes like ingest-api's heartbeat endpoint. */
+    private fun sendHeartbeat(site: String, highestSiteSeq: Long, receivedAt: Instant) {
+        val heartbeat = Heartbeat(SiteId(site), highestSiteSeq, unsent = 0, sentAt = Instant.parse("2001-01-01T00:00:00Z"))
+        sendRaw(json.writeValueAsString(HeartbeatReceived(heartbeat, receivedAt)), kind = MessageKind.HEARTBEAT)
+    }
+
+    private fun heartbeatOf(site: String): HeartbeatView? =
+        query("SELECT last_heartbeat_at, edge_highest_seq, not_yet_received, last_event_at FROM v_site_freshness WHERE site_id = ?", site) {
+            HeartbeatView(it.getTimestamp(1).toInstant(), it.getLong(2), it.getLong(3), it.getTimestamp(4)?.toInstant())
+        }.singleOrNull()
 
     private fun attribute(value: String) = MessageAttributeValue.builder().dataType("String").stringValue(value).build()
 

@@ -13,6 +13,8 @@ import io.micronaut.json.JsonMapper
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
 import jakarta.inject.Inject
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,6 +27,8 @@ import org.testcontainers.localstack.LocalStackContainer
 import org.testcontainers.toxiproxy.ToxiproxyContainer
 import sitesync.common.EventBatch
 import sitesync.common.EventType
+import sitesync.common.Heartbeat
+import sitesync.common.HeartbeatReceived
 import sitesync.common.InventoryEvent
 import sitesync.common.SiteId
 import sitesync.common.Sku
@@ -33,8 +37,6 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.sqs.SqsClient
 import software.amazon.awssdk.services.sqs.model.Message
-import java.time.Instant
-import java.util.UUID
 
 /**
  * ingest-api against real SQS (LocalStack), reached through Toxiproxy so a test can cut the connection.
@@ -116,7 +118,7 @@ class IngestApiTest : TestPropertyProvider {
             val event = json.readValue(message.body(), InventoryEvent::class.java)!!
             val attributes = message.messageAttributes().mapValues { it.value.stringValue() }
             assertEquals(
-                mapOf("siteId" to "site-a", "eventId" to event.eventId.toString(), "batchId" to batch.batchId.toString()),
+                mapOf("kind" to "event", "siteId" to "site-a", "eventId" to event.eventId.toString(), "batchId" to batch.batchId.toString()),
                 attributes,
             )
         }
@@ -206,7 +208,55 @@ class IngestApiTest : TestPropertyProvider {
         assertEquals(batch.events.map { it.eventId }.toSet(), drain(expected = 12).map { it.messageAttributes()["eventId"]!!.stringValue() }.map(UUID::fromString).toSet())
     }
 
+    // --- heartbeat ---------------------------------------------------------------------------
+
+    @Test
+    fun `heartbeat 202 publishes one kind=heartbeat message stamped with the server's receive time`() {
+        val heartbeat = Heartbeat(SiteId("site-a"), highestSiteSeq = 41, unsent = 2, sentAt = Instant.parse("2001-01-01T00:00:00Z"))
+        val before = Instant.now()
+
+        val response = postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(heartbeat))
+
+        assertEquals(HttpStatus.ACCEPTED, response.status)
+        val message = drain(expected = 1).single()
+        assertEquals(mapOf("kind" to "heartbeat", "siteId" to "site-a"), message.messageAttributes().mapValues { it.value.stringValue() })
+        val received = json.readValue(message.body(), HeartbeatReceived::class.java)!!
+        assertEquals(heartbeat, received.heartbeat)
+        assertTrue(received.receivedAt >= before && received.receivedAt <= Instant.now(), "receivedAt ${received.receivedAt} is the server's clock, not the site's")
+    }
+
+    @Test
+    fun `heartbeat is refused for a bad token, another site, or negative counts`() {
+        val good = Heartbeat(SiteId("site-a"), 1, 0, Instant.now())
+        val body = json.writeValueAsString(good)
+
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows<HttpClientResponseException> { postHeartbeat("site-a", null, body) }.status)
+        assertRejected(HttpStatus.FORBIDDEN, "token is not valid for site site-a") { postHeartbeat("site-a", "Bearer $TOKEN_B", body) }
+        assertRejected(HttpStatus.FORBIDDEN, "heartbeat for another site: siteId=site-b") {
+            postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(good.copy(siteId = SiteId("site-b"))))
+        }
+        val rejected = assertRejected(HttpStatus.BAD_REQUEST) {
+            postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(good.copy(highestSiteSeq = -1, unsent = -2)))
+        }
+        assertEquals(listOf("highestSiteSeq: must be >= 0, got -1", "unsent: must be >= 0, got -2"), rejected.errors)
+        assertRejected(HttpStatus.BAD_REQUEST) { postHeartbeat("site-a", "Bearer $TOKEN_A", "{\"not\":\"a heartbeat\"}") }
+    }
+
+    @Test
+    fun `heartbeat 503 while SQS is unreachable`() {
+        sqsProxy.disable()
+        assertRejected(HttpStatus.SERVICE_UNAVAILABLE) {
+            postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(Heartbeat(SiteId("site-a"), 1, 0, Instant.now())))
+        }
+    }
+
     // --- helpers -----------------------------------------------------------------------------
+
+    private fun postHeartbeat(site: String, authorization: String?, body: String): HttpResponse<String> {
+        val request = HttpRequest.POST("/v1/sites/$site/heartbeat", body).contentType(MediaType.APPLICATION_JSON_TYPE)
+        authorization?.let { request.header("Authorization", it) }
+        return client.toBlocking().exchange(request, String::class.java)
+    }
 
     private fun batchOf(count: Int, site: String = "site-a") = EventBatch(
         batchId = UUID.randomUUID(),

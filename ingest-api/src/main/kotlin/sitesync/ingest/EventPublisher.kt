@@ -5,6 +5,8 @@ import io.micronaut.json.JsonMapper
 import jakarta.inject.Singleton
 import org.slf4j.LoggerFactory
 import sitesync.common.EventBatch
+import sitesync.common.HeartbeatReceived
+import sitesync.common.MessageKind
 import software.amazon.awssdk.core.exception.SdkException
 import software.amazon.awssdk.services.sqs.SqsClient
 import software.amazon.awssdk.services.sqs.model.MessageAttributeValue
@@ -39,6 +41,7 @@ class EventPublisher(
                         .messageBody(json.writeValueAsString(event))
                         .messageAttributes(
                             mapOf(
+                                MessageKind.ATTRIBUTE to stringAttribute(MessageKind.EVENT),
                                 "siteId" to stringAttribute(event.siteId.value),
                                 "eventId" to stringAttribute(event.eventId.toString()),
                                 "batchId" to stringAttribute(batch.batchId.toString()),
@@ -54,6 +57,25 @@ class EventPublisher(
             }
         } catch (e: SdkException) {
             log.warn("Publishing batch {} to SQS failed: {}", batch.batchId, e.message)
+            throw PublishFailedException("SQS unavailable", e)
+        }
+    }
+
+    /** One message with `kind=heartbeat`. Throws [PublishFailedException] if SQS doesn't take it. */
+    fun publish(heartbeat: HeartbeatReceived) {
+        try {
+            sqs.sendMessage {
+                it.queueUrl(queueUrl)
+                    .messageBody(json.writeValueAsString(heartbeat))
+                    .messageAttributes(
+                        mapOf(
+                            MessageKind.ATTRIBUTE to stringAttribute(MessageKind.HEARTBEAT),
+                            "siteId" to stringAttribute(heartbeat.heartbeat.siteId.value),
+                        ),
+                    )
+            }
+        } catch (e: SdkException) {
+            log.warn("Publishing a heartbeat for {} to SQS failed: {}", heartbeat.heartbeat.siteId.value, e.message)
             throw PublishFailedException("SQS unavailable", e)
         }
     }

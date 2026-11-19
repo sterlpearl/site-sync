@@ -13,8 +13,11 @@ import io.micronaut.scheduling.TaskExecutors
 import io.micronaut.scheduling.annotation.ExecuteOn
 import io.micronaut.serde.annotation.Serdeable
 import sitesync.common.EventBatch
+import sitesync.common.Heartbeat
+import sitesync.common.HeartbeatReceived
 import sitesync.common.InventoryEvent
 import sitesync.common.SiteId
+import java.time.Instant
 import java.util.UUID
 
 @Serdeable
@@ -72,11 +75,42 @@ class IngestController(
         }
     }
 
+    /** SPEC 6.2: same auth as batches; publishes one `kind=heartbeat` message stamped with this server's clock. */
+    @Post("/heartbeat")
+    fun heartbeat(
+        @PathVariable siteId: String,
+        @Header(HttpHeaders.AUTHORIZATION) authorization: String?,
+        @Body body: String,
+    ): HttpResponse<*> {
+        val site = SiteId(siteId)
+        val tokenSite = auth.siteFor(authorization)
+            ?: return HttpResponse.unauthorized<Any>().header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+        if (tokenSite != site) return forbidden("token is not valid for site $siteId")
+
+        val heartbeat = try {
+            json.readValue(body, Heartbeat::class.java) ?: return rejected(listOf("body is empty"), "invalid heartbeat")
+        } catch (e: Exception) {
+            return rejected(listOf("body is not a valid Heartbeat: ${e.message}"), "invalid heartbeat")
+        }
+        if (heartbeat.siteId != site) return forbidden("heartbeat for another site: siteId=${heartbeat.siteId.value}")
+
+        val errors = validate(heartbeat)
+        if (errors.isNotEmpty()) return rejected(errors, "invalid heartbeat")
+
+        return try {
+            publisher.publish(HeartbeatReceived(heartbeat, Instant.now()))
+            HttpResponse.accepted<Any>()
+        } catch (e: PublishFailedException) {
+            HttpResponse.status<BatchRejected>(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(BatchRejected("queue unavailable, retry later", listOf(e.message.orEmpty())))
+        }
+    }
+
     private fun forbidden(reason: String): HttpResponse<BatchRejected> =
         HttpResponse.status<BatchRejected>(HttpStatus.FORBIDDEN).body(BatchRejected("forbidden", listOf(reason)))
 
-    private fun rejected(errors: List<String>): HttpResponse<BatchRejected> =
-        HttpResponse.badRequest(BatchRejected("invalid batch", errors))
+    private fun rejected(errors: List<String>, message: String = "invalid batch"): HttpResponse<BatchRejected> =
+        HttpResponse.badRequest(BatchRejected(message, errors))
 }
 
 const val MAX_BATCH_EVENTS = 500
@@ -92,4 +126,13 @@ fun validate(batch: EventBatch): List<String> = buildList {
         }
         if (event.quantity < 0) add("events[$i].quantity: must be >= 0, got ${event.quantity}")
     }
+}
+
+/** SPEC 6.2: known schemaVersion; counts can't be negative. */
+fun validate(heartbeat: Heartbeat): List<String> = buildList {
+    if (heartbeat.schemaVersion !in Heartbeat.SUPPORTED_SCHEMA_VERSIONS) {
+        add("schemaVersion: unsupported version ${heartbeat.schemaVersion}, supported ${Heartbeat.SUPPORTED_SCHEMA_VERSIONS}")
+    }
+    if (heartbeat.highestSiteSeq < 0) add("highestSiteSeq: must be >= 0, got ${heartbeat.highestSiteSeq}")
+    if (heartbeat.unsent < 0) add("unsent: must be >= 0, got ${heartbeat.unsent}")
 }
