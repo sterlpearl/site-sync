@@ -93,6 +93,7 @@ data class InventoryEvent(
     val quantity: Int,        // RECEIVED/SOLD: positive amount; COUNTED: absolute on-hand
     val occurredAt: Instant,  // site clock; for display only, never for ordering
     val deviceId: String? = null, // the scanner that sent it (6.1); null for events from before device keys
+    val traceparent: String? = null, // W3C trace context of the scan (6.7); never stored in Postgres
     val schemaVersion: Int = 1,
 )
 
@@ -117,6 +118,7 @@ Rules:
 - Ordering uses `siteSeq`, never `occurredAt`. Site clocks drift; a sequence number doesn't.
 - `eventId` is the dedupe key everywhere.
 - A heartbeat says the site is up and reachable. It is never an inventory event and never changes on-hand.
+- `traceparent` is optional and only for tracing (6.7). It never affects how an event is validated, stored, or counted, and a missing or malformed value just starts a new trace.
 
 ## 6. Components
 
@@ -271,6 +273,21 @@ A read-only status page, served by event-processor, so nobody has to query the v
 - `GET /dashboard` (or `/dashboard/`) serves one static HTML page (plain HTML, CSS, and JavaScript, no build step and nothing loaded from other hosts) that fetches `/api/dashboard` every 5 seconds and shows the sites, the firing alerts, and on-hand by SKU.
 - No authentication. It's read-only, and compose publishes it on `127.0.0.1` only. A deployment must not route it to the internet; adding auth is part of exposing it.
 
+### 6.7 Tracing (all services)
+
+OpenTelemetry through Micronaut's tracing module (`micronaut-tracing-opentelemetry-http`), exporting OTLP. Export is off unless `otel.traces.exporter` is set (default `none`), so an edge with no collector sends nothing and logs nothing about it.
+
+One scan is one trace:
+
+1. **edge-agent, `POST /scans`:** the HTTP server span is the trace's root. The scan stores that span's context in the event's `traceparent`, so it waits in the outbox with the event.
+2. **edge-agent, sync:** each batch `POST` is its own trace (it carries up to 500 scans).
+3. **ingest-api:** for each event, a `PRODUCER` span `inventory-events publish`, whose parent is the event's `traceparent` and which links to the batch request's span. Its context goes on the SQS message as a `traceparent` attribute, and the event is published without its `traceparent` field. Heartbeats aren't traced past the HTTP request.
+4. **event-processor:** for each event message, a `CONSUMER` span `inventory-events process` whose parent is the `traceparent` attribute, with a child span `postgres apply` around the transaction. A message without the attribute starts a new trace.
+
+Span attributes: `site.id`, `event.id`, and `site.seq` on the producer and consumer spans, and `messaging.system=aws_sqs` and `messaging.destination.name` on both.
+
+In compose, every service exports to a Jaeger container (`jaegertracing/jaeger:2.22.0`, UI on `127.0.0.1:16686`). Every span is kept (no sampling), which is fine locally; a deployment should sample.
+
 ## 7. Local environment
 
 `docker-compose.yml` runs:
@@ -281,8 +298,9 @@ A read-only status page, served by event-processor, so nobody has to query the v
 - `ingest-api`
 - `event-processor`
 - `edge-site-a` and `edge-site-b`, each with its own SQLite volume and token
+- `jaeger`, receiving traces from every service (6.7)
 
-The dashboard (6.6) is at `http://localhost:8080/dashboard`.
+The dashboard (6.6) is at `http://localhost:8080/dashboard`, and traces (6.7) at `http://localhost:16686`.
 
 Scripts:
 
@@ -319,7 +337,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 **M7. Docs.** README with the diagram, how to run it, and how to run the drill. One ADR per decision in section 9.
 
-Phase 2 (not now): OpenTelemetry tracing with trace context carried in SQS message attributes; Terraform for SQS, ECS Fargate, and RDS; IAM Roles Anywhere for edge credentials; sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11.)
+Phase 2 (not now): Terraform for SQS, ECS Fargate, and RDS; IAM Roles Anywhere for edge credentials; sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 
 ## 9. Decisions (write these up as ADRs)
 
@@ -366,6 +384,10 @@ Each scanner sends its own key to the edge-agent, which checks it against its ow
 ### 9.11 A static dashboard served by the processor
 
 One HTML page with plain JavaScript, served by event-processor next to a JSON endpoint over the reporting views, rather than a React/TypeScript app or Grafana. It adds no toolchain (no Node, no npm, no frontend build in Gradle) and no container, and the status rules live in Kotlin where they're tested. **Cost:** no components, routing, or charts. If the page grows past a few tables, move to a real frontend; the JSON endpoint stays.
+
+### 9.12 One trace per scan, with the batch as a link
+
+A scan's trace starts at the edge's `POST /scans` and is carried in the event itself (`traceparent`), through the outbox and the batch, to ingest-api. There each event gets its own producer span, and the context continues in an SQS message attribute to the processor. The batch request is a link, not a parent. The alternative, one trace per batch, would put up to 500 scans in one trace, and following one scan would mean searching for it. **Cost:** a field in the event contract that only exists for tracing, and a producer span per event at ingest, which is up to 500 spans per batch. A deployment should sample.
 
 ## 10. Out of scope
 

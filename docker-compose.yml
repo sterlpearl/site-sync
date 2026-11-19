@@ -10,7 +10,19 @@ x-aws-local: &aws-local
   AWS_ACCESS_KEY_ID: test
   AWS_SECRET_ACCESS_KEY: test
 
+# SPEC 6.7: every service sends its traces to Jaeger.
+x-tracing: &tracing
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+
 services:
+  # Traces from every service. UI: http://localhost:16686
+  jaeger:
+    image: jaegertracing/jaeger:2.22.0
+    ports:
+      - "127.0.0.1:16686:16686"
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -51,7 +63,7 @@ services:
   ingest-api:
     build: { context: ., target: ingest-api }
     environment:
-      <<: *aws-local
+      <<: [*aws-local, *tracing]
       SITE_A_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
       SITE_B_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
       # The drills scan far faster than a real site (about 120 a second), so the per-site
@@ -65,7 +77,7 @@ services:
   event-processor:
     build: { context: ., target: event-processor }
     environment:
-      <<: *aws-local
+      <<: [*aws-local, *tracing]
       DATABASE_URL: jdbc:postgresql://postgres:5432/sitesync
       DATABASE_USER: sitesync
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
@@ -83,6 +95,7 @@ services:
   edge-site-a:
     build: { context: ., target: edge-agent }
     environment:
+      <<: *tracing
       SITE_ID: site-a
       SITE_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
       EDGE_DEVICE_KEYS: ${SITE_A_DEVICE_KEYS:?set SITE_A_DEVICE_KEYS in .env}
@@ -99,6 +112,7 @@ services:
   edge-site-b:
     build: { context: ., target: edge-agent }
     environment:
+      <<: *tracing
       SITE_ID: site-b
       SITE_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
       EDGE_DEVICE_KEYS: ${SITE_B_DEVICE_KEYS:?set SITE_B_DEVICE_KEYS in .env}

@@ -23,6 +23,8 @@ dependencies {
     ksp("io.micronaut.serde:micronaut-serde-processor")
     ksp("io.micronaut.data:micronaut-data-processor")
     implementation("io.micronaut.kotlin:micronaut-kotlin-runtime")
+    implementation("io.micronaut.tracing:micronaut-tracing-opentelemetry-http")
+    implementation("io.opentelemetry:opentelemetry-exporter-otlp")
     implementation("io.micronaut.serde:micronaut-serde-jackson")
     implementation("io.micronaut.data:micronaut-data-jdbc")
     implementation("io.micronaut.flyway:micronaut-flyway")
@@ -43,6 +45,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-toxiproxy")
     testImplementation("software.amazon.awssdk:sqs")
     testRuntimeOnly("org.postgresql:postgresql")
+    testImplementation("io.opentelemetry:opentelemetry-sdk-testing")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // The end-to-end sync test runs the real cloud services in containers, from their shadow jars.

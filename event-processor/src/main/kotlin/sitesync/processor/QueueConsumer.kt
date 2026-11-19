@@ -53,6 +53,7 @@ class QueueConsumer(
     private val store: EventStore,
     private val json: JsonMapper,
     private val config: ProcessorConfig,
+    private val tracing: ProcessorTracing,
 ) {
     private val log = LoggerFactory.getLogger(QueueConsumer::class.java)
 
@@ -74,7 +75,7 @@ class QueueConsumer(
             val messages = try {
                 sqs.receiveMessage {
                     it.queueUrl(queueUrl).maxNumberOfMessages(config.maxMessages).waitTimeSeconds(config.waitTimeSeconds)
-                        .messageAttributeNames(MessageKind.ATTRIBUTE)
+                        .messageAttributeNames(MessageKind.ATTRIBUTE, ProcessorTracing.TRACEPARENT)
                 }.await().messages()
             } catch (e: CancellationException) {
                 throw e
@@ -122,10 +123,15 @@ class QueueConsumer(
     }
 
     /** True once the event is committed; false leaves the message for redelivery or the DLQ. */
-    private fun applyEvent(message: Message): Boolean {
-        val event = decode(message) ?: return false
+    private fun applyEvent(message: Message): Boolean = tracing.consume(message) { span ->
+        val event = decode(message) ?: return@consume false
+        with(ProcessorTracing) { event.tag(span) }
+        applyEvent(message, event)
+    }
+
+    private fun applyEvent(message: Message, event: InventoryEvent): Boolean {
         try {
-            store.apply(event)
+            tracing.apply(event) { store.apply(event) }
         } catch (e: Exception) {
             if (e.isUniqueViolation()) {
                 log.error("Message {}: site {} reused siteSeq {} with a different eventId {}; leaving it for the DLQ",

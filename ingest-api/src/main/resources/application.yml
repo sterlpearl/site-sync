@@ -21,3 +21,9 @@ aws:
   services:
     sqs:
       endpoint-override: ${SQS_ENDPOINT:`http://localhost:4566`}
+
+# SPEC 6.7. Nothing is exported unless OTEL_TRACES_EXPORTER is set (compose sets otlp and
+# OTEL_EXPORTER_OTLP_ENDPOINT).
+otel:
+  traces:
+    exporter: ${OTEL_TRACES_EXPORTER:none}
