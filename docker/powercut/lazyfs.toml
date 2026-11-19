@@ -1,0 +1,17 @@
+# LazyFS for scripts/drill-powercut.sh. Writes stay in LazyFS's cache until fsynced;
+# "lazyfs::clear-cache" on the FIFO drops whatever hasn't been, like a power cut.
+[faults]
+fifo_path="/tmp/faults.fifo"
+# Not fifo_path_completed: in 0.3.1 it only works once (later writes fail once the first reader
+# has closed it). The drill waits for "cache is cleared." in the log instead.
+
+[cache]
+apply_eviction=false
+
+[cache.simple]
+custom_size="512mb"
+blocks_per_page=1
+
+[filesystem]
+log_all_operations=false
+logfile="/tmp/lazyfs.log"

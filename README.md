@@ -112,6 +112,7 @@ The other scripts:
 
   It needs an empty DLQ to start, and it takes about 5 minutes with compose's short thresholds. See [Alerts](#alerts).
 - `scripts/drill-crash.sh` force-kills Site A's edge-agent (SIGKILL, like pulling the plug) 20 times while it's scanning, then checks that every scan it acknowledged reached the cloud and no `siteSeq` was handed out twice. `CRASHES` and `SCANNERS` (default 4) change the run. See [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) for why the edge store is SQLite.
+- `scripts/drill-powercut.sh` simulates a power cut at the edge, which loses whatever the operating system hadn't written to disk yet. It doesn't need the stack. It builds an edge-agent image whose data directory is on [LazyFS](https://github.com/dsrhaslab/lazyfs), cuts the power 10 times while scanning, and checks that every acknowledged scan survived. A control run with `synchronous=OFF` goes first and must lose scans, which shows the drill can tell. It needs Docker with FUSE (`--device /dev/fuse --cap-add SYS_ADMIN`; Docker Desktop has it) and takes about 2 minutes. `ROUNDS`, `CONTROL_ROUNDS`, and `SCANNERS` change the run.
 - `scripts/replay-dlq.sh` moves every dead-lettered message back to `inventory-events`, after you've fixed whatever made them fail.
 
 ## Dashboard
@@ -188,7 +189,7 @@ In `v_site_freshness`, an idle site has a recent `last_heartbeat_at` and an old 
 ./gradlew build
 ```
 
-The build needs Docker running: the tests use Testcontainers (Postgres, LocalStack, Toxiproxy), with no mocks for either store. Gradle runs on JDK 25 and downloads it if it isn't installed, so any JDK 17+ can launch `./gradlew`. CI runs the same build on every push.
+The build needs Docker running: the tests use Testcontainers (Postgres, LocalStack, Toxiproxy, Jaeger), with no mocks for either store. Gradle runs on JDK 25 and downloads it if it isn't installed, so any JDK 17+ can launch `./gradlew`. CI runs the same build on every push.
 
 | Module | Tests |
 |---|---|
@@ -229,7 +230,7 @@ edge-agent/        scan API, SQLite store, outbox, sync worker
 ingest-api/        authenticated batch ingest, publishes to SQS
 event-processor/   SQS consumer, Postgres writes, level recompute, reporting views
 docker-compose.yml local stack; Dockerfile builds every service
-docker/            LocalStack queue init script, Toxiproxy config
+docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
 scripts/           outage drill, load generator, DLQ replay
 docs/adr/          architecture decisions
 ```
