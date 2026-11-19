@@ -2,7 +2,7 @@
 
 Multi-site inventory sync, rebuilt on Kotlin, Micronaut, SQS, and Postgres.
 
-This rebuilds an earlier GCP proof of concept on AWS-style infrastructure, and fixes the gaps that version left open: offline conflict handling, duplicate events, and the reconnect surge. Everything runs locally with Docker Compose. Cloud deployment comes later.
+This rebuilds an earlier GCP proof of concept on AWS-style infrastructure, and fixes the gaps that version left open: offline conflict handling, duplicate events, and the reconnect surge. Everything runs locally with Docker Compose. Terraform for an AWS test environment is in 7.1.
 
 Keep it generic. Sites are "Site A" and "Site B." No client names, cities, volumes, or systems anywhere in code, docs, or commit messages.
 
@@ -72,6 +72,7 @@ site-sync/
 ├── docker-compose.yml
 ├── Dockerfile         one build stage, a runtime target per service
 ├── docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
+├── infra/terraform/   AWS test environment (7.1)
 ├── scripts/           outage drill, DLQ replay, load generator
 └── docs/adr/          one ADR per decision in section 9
 ```
@@ -164,6 +165,7 @@ Heartbeat (a second coroutine, independent of the sync loop, so a backlog can't 
 - Success: `202 { batchId, accepted: <count> }`.
 - `POST /v1/sites/{siteId}/heartbeat` with a `Heartbeat`. Same auth as the batch endpoint; the heartbeat's `siteId` must match too (`403`). `400` for an unknown `schemaVersion` or a negative `highestSiteSeq` or `unsent`. Publishes one `HeartbeatReceived` message with `receivedAt` set to ingest-api's clock, and the message attribute `kind=heartbeat`. `503` if SQS fails. Success: `202`.
 - Event messages carry `kind=event`. The processor treats a message without `kind` as an event.
+- `GET /health`: `200` with no auth, for the load balancer. It says only that the process is up; it doesn't check SQS.
 - Stateless. No database.
 
 ### 6.3 event-processor
@@ -311,6 +313,17 @@ Scripts:
 - `scripts/drill-powercut.sh`: runs its own edge-agent, outside the stack, with its data directory on LazyFS, a FUSE file system that drops writes that weren't fsynced. It scans continuously, then cuts the power (SIGKILL, then LazyFS drops its unsynced data) and restarts, 10 times by default. Then it checks that no `siteSeq` was acknowledged twice, a new scan's `siteSeq` is above every acknowledged one, the outbox holds exactly that many events, and on-hand per SKU covers the acknowledged scans. It first runs a control with `synchronous=OFF`, which must fail those checks, or the drill can't detect loss. Sync is off, so the cloud isn't touched. Prints pass or fail.
 - `scripts/replay-dlq.sh`: moves DLQ messages back.
 
+### 7.1 AWS test environment (`infra/terraform`)
+
+Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It hasn't been applied yet, and applying it needs the owner's approval each time because it costs money.
+
+- **SQS:** `inventory-events`, and `inventory-events-dlq` after 5 receives, as locally.
+- **RDS:** Postgres 16, `db.t4g.micro`, single-AZ, in private subnets. The password is managed by RDS in Secrets Manager.
+- **ECS Fargate (ARM64, 0.25 vCPU / 0.5 GB):** ingest-api behind an ALB, and event-processor with no inbound traffic, so the dashboard (6.6) isn't reachable from the internet.
+- **ALB:** health checks `GET /health` (6.2). It accepts traffic only from `allowed_cidrs`, uses HTTPS when given a certificate, and plain HTTP otherwise, for a short test only.
+- **No NAT gateway:** tasks run in public subnets with public IPs, and their security groups admit nothing from the internet (the ALB is the only way into ingest-api).
+- **Site tokens:** SSM SecureString parameters created outside Terraform, so no secret is in its state.
+
 ## 8. Milestones
 
 Build in this order. Don't start a milestone until the previous one builds and its tests pass. One commit (or PR) per milestone.
@@ -338,7 +351,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 **M7. Docs.** README with the diagram, how to run it, and how to run the drill. One ADR per decision in section 9.
 
-Phase 2 (not now): Terraform for SQS, ECS Fargate, and RDS; short-lived per-site client certificates over mutual TLS instead of bearer tokens (designed in ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
+Phase 2 (not now): applying the Terraform (7.1) and running the drills against it; short-lived per-site client certificates over mutual TLS instead of bearer tokens (designed in ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 
 ## 9. Decisions (write these up as ADRs)
 
@@ -390,9 +403,13 @@ One HTML page with plain JavaScript, served by event-processor next to a JSON en
 
 A scan's trace starts at the edge's `POST /scans` and is carried in the event itself (`traceparent`), through the outbox and the batch, to ingest-api. There each event gets its own producer span, and the context continues in an SQS message attribute to the processor. The batch request is a link, not a parent. The alternative, one trace per batch, would put up to 500 scans in one trace, and following one scan would mean searching for it. **Cost:** a field in the event contract that only exists for tracing, and a producer span per event at ingest, which is up to 500 spans per batch. A deployment should sample.
 
+### 9.13 The cheapest AWS test environment
+
+No NAT gateway (tasks get public IPs, with security groups that admit nothing), single-AZ RDS at the smallest class, ARM64 Fargate at the smallest size, and site tokens in SSM Parameter Store rather than Secrets Manager. About $50/month left up, and under $1 for an apply, test, and destroy. **Cost:** not production. One AZ for the database, tasks with public IPs, and plain HTTP without a certificate.
+
 ## 10. Out of scope
 
 - Real scanner hardware (the `POST /scans` endpoint stands in for it)
 - Multi-tenancy
 - Edge fleet management and rollouts, including handing out and rotating device keys
-- Cloud deployment (Phase 2)
+- A production cloud deployment. 7.1 is a test environment only.

@@ -23,6 +23,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: Build
         run: ./gradlew build
+      # Same image as infra/terraform/README.md. No AWS credentials: format and validate only.
+      - name: Terraform fmt and validate
+        working-directory: infra/terraform
+        run: |
+          tf() { docker run --rm -v "$PWD":/w -w /w hashicorp/terraform:1.17.1 "$@"; }
+          tf fmt -check -recursive
+          tf init -backend=false -input=false
+          tf validate
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
