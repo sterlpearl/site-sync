@@ -3,6 +3,7 @@ package sitesync.processor
 import io.micronaut.data.jdbc.runtime.JdbcOperations
 import io.micronaut.transaction.annotation.Transactional
 import jakarta.inject.Singleton
+import sitesync.common.HeartbeatReceived
 import sitesync.common.InventoryEvent
 import java.sql.Timestamp
 
@@ -42,6 +43,20 @@ open class EventStore(private val jdbc: JdbcOperations) {
         if (inserted) recomputeLevel(site, sku)
         advanceSyncState(site, newEvent = inserted)
         return inserted
+    }
+
+    /**
+     * Records a heartbeat (SPEC 6.3). Both columns only move forward, so a heartbeat that arrives
+     * late, out of order, or twice changes nothing. Touches only the site's sync-state row.
+     */
+    @Transactional
+    open fun apply(heartbeat: HeartbeatReceived) {
+        jdbc.prepareStatement(UPSERT_HEARTBEAT) { st ->
+            st.setString(1, heartbeat.heartbeat.siteId.value)
+            st.setTimestamp(2, Timestamp.from(heartbeat.receivedAt))
+            st.setLong(3, heartbeat.heartbeat.highestSiteSeq)
+            st.executeUpdate()
+        }
     }
 
     private fun recomputeLevel(site: String, sku: String) {
@@ -109,6 +124,14 @@ open class EventStore(private val jdbc: JdbcOperations) {
             SET on_hand = since.on_hand, as_of_seq = since.as_of_seq, updated_at = now()
             FROM since
             WHERE inventory_level.site_id = ? AND inventory_level.sku = ?
+        """
+
+        const val UPSERT_HEARTBEAT = """
+            INSERT INTO site_sync_state (site_id, last_heartbeat_at, edge_highest_seq)
+            VALUES (?, ?, ?)
+            ON CONFLICT (site_id) DO UPDATE SET
+                last_heartbeat_at = GREATEST(site_sync_state.last_heartbeat_at, EXCLUDED.last_heartbeat_at),
+                edge_highest_seq  = GREATEST(site_sync_state.edge_highest_seq, EXCLUDED.edge_highest_seq)
         """
 
         const val LOCK_SYNC_INSERT = "INSERT INTO site_sync_state (site_id) VALUES (?) ON CONFLICT (site_id) DO NOTHING"

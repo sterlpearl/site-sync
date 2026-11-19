@@ -31,6 +31,7 @@ import software.amazon.awssdk.services.sqs.SqsClient
 import software.amazon.awssdk.services.sqs.model.QueueAttributeName
 import java.sql.DriverManager
 import java.time.Duration
+import java.time.Instant
 import kotlin.random.Random
 
 /**
@@ -95,6 +96,8 @@ class SyncEndToEndTest : TestPropertyProvider {
             "edge.sync.backoff-cap" to "2s",
             "edge.sync.startup-delay-max" to "500ms",
             "edge.sync.idle-interval" to "200ms",
+            "edge.heartbeat.enabled" to "true",
+            "edge.heartbeat.interval" to "300ms",
         )
     }
 
@@ -136,7 +139,43 @@ class SyncEndToEndTest : TestPropertyProvider {
         assertCloudMatchesLocal()
     }
 
+    @Test
+    fun `an idle site keeps a fresh heartbeat, and a cut-off site goes stale on both counts`() {
+        awaitTrue("first heartbeat") { lastHeartbeatAt() != null }
+
+        // Idle: nothing is scanned, but heartbeats keep arriving.
+        val lastEvent = lastEventAt()
+        val firstBeat = lastHeartbeatAt()!!
+        awaitTrue("heartbeat moves while idle") { lastHeartbeatAt()!! > firstBeat }
+        assertEquals(lastEvent, lastEventAt(), "no scans, so last_event_at stays put")
+        awaitTrue("cloud knows the edge's highest siteSeq") { edgeHighestSeq() == sequences.nextSeq() - 1 }
+
+        // Offline: once the link is cut, neither moves.
+        ingestLink.disable()
+        val frozen = try {
+            Thread.sleep(1_500) // let a heartbeat already on the queue land
+            val frozen = lastHeartbeatAt()!!
+            Thread.sleep(2_000) // several intervals
+            assertEquals(frozen, lastHeartbeatAt(), "no heartbeat gets through while cut off")
+            assertEquals(lastEvent, lastEventAt())
+            frozen
+        } finally {
+            ingestLink.enable()
+        }
+        awaitTrue("heartbeat resumes after reconnect") { lastHeartbeatAt()!! > frozen }
+    }
+
     // --- helpers --------------------------------------------------------------------------------
+
+    private fun freshnessColumn(column: String): java.sql.Timestamp? =
+        query("SELECT $column FROM v_site_freshness WHERE site_id = 'site-a'") { it.getTimestamp(1) }.singleOrNull()
+
+    private fun lastHeartbeatAt(): Instant? = freshnessColumn("last_heartbeat_at")?.toInstant()
+
+    private fun lastEventAt(): Instant? = freshnessColumn("last_event_at")?.toInstant()
+
+    private fun edgeHighestSeq(): Long? =
+        query("SELECT edge_highest_seq FROM v_site_freshness WHERE site_id = 'site-a'") { it.getLong(1) }.singleOrNull()
 
     private fun service(name: String, jar: String): GenericContainer<*> =
         GenericContainer("eclipse-temurin:25-jre")

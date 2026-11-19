@@ -47,6 +47,15 @@ class InventoryEventSerdeTest {
     }
 
     @Test
+    fun `heartbeat round-trips, alone and wrapped with the receive time`() {
+        val heartbeat = Heartbeat(SiteId("site-a"), highestSiteSeq = 42, unsent = 3, sentAt = Instant.parse("2026-01-02T03:04:05.123Z"))
+        assertEquals(heartbeat, roundTrip(heartbeat))
+        val received = HeartbeatReceived(heartbeat, Instant.parse("2026-01-02T03:04:06Z"))
+        assertEquals(received, roundTrip(received))
+        assertEquals("site-a", mapper.writeValueToTree(heartbeat).field("siteId").stringValue)
+    }
+
+    @Test
     fun `value classes serialize as plain strings`() {
         val tree = mapper.writeValueToTree(event())
         assertEquals("site-a", tree.field("siteId").stringValue)

@@ -96,6 +96,18 @@ data class InventoryEvent(
 )
 
 data class EventBatch(val batchId: UUID, val events: List<InventoryEvent>)
+
+// Sent by the edge every minute, whether or not anything was scanned.
+data class Heartbeat(
+    val siteId: SiteId,
+    val highestSiteSeq: Long, // the last siteSeq this site has handed out (0 before its first scan)
+    val unsent: Long,         // outbox rows not yet sent
+    val sentAt: Instant,      // site clock; for display only
+    val schemaVersion: Int = 1,
+)
+
+// What ingest-api puts on the queue for a heartbeat: the heartbeat plus the cloud's receive time.
+data class HeartbeatReceived(val heartbeat: Heartbeat, val receivedAt: Instant)
 ```
 
 Rules:
@@ -103,6 +115,7 @@ Rules:
 - `RECEIVED` adds `quantity`. `SOLD` subtracts it. `COUNTED` sets on-hand to `quantity` (a physical cycle count).
 - Ordering uses `siteSeq`, never `occurredAt`. Site clocks drift; a sequence number doesn't.
 - `eventId` is the dedupe key everywhere.
+- A heartbeat says the site is up and reachable. It is never an inventory event and never changes on-hand.
 
 ## 6. Components
 
@@ -130,6 +143,13 @@ Sync worker (coroutine on a loop):
 
 Resending is always safe because the cloud dedupes on `eventId`.
 
+Heartbeat (a second coroutine, independent of the sync loop, so a backlog can't delay it):
+
+1. After the same random startup delay as the sync worker, then every `edge.heartbeat.interval` (default 60s), `POST` a `Heartbeat` to ingest-api with the site's bearer token.
+2. `highestSiteSeq` is `next_seq - 1` from `site_sequence`; `unsent` is the outbox's unsent count.
+3. On failure, log it and wait for the next interval. No backoff and no retry: the next heartbeat replaces this one.
+4. `edge.heartbeat.enabled` (default true) turns it off.
+
 ### 6.2 ingest-api
 
 - `POST /v1/sites/{siteId}/events:batch`
@@ -138,6 +158,8 @@ Resending is always safe because the cloud dedupes on `eventId`.
 - Publish with `SendMessageBatch` in chunks of 10. One SQS message per event. Message attributes: `siteId`, `eventId`, `batchId`.
 - If SQS fails after SDK retries, return `503`. The edge will retry the whole batch, and duplicates are harmless.
 - Success: `202 { batchId, accepted: <count> }`.
+- `POST /v1/sites/{siteId}/heartbeat` with a `Heartbeat`. Same auth as the batch endpoint; the heartbeat's `siteId` must match too (`403`). `400` for an unknown `schemaVersion` or a negative `highestSiteSeq` or `unsent`. Publishes one `HeartbeatReceived` message with `receivedAt` set to ingest-api's clock, and the message attribute `kind=heartbeat`. `503` if SQS fails. Success: `202`.
+- Event messages carry `kind=event`. The processor treats a message without `kind` as an event.
 - Stateless. No database.
 
 ### 6.3 event-processor
@@ -147,6 +169,7 @@ Resending is always safe because the cloud dedupes on `eventId`.
   1. `INSERT ... ON CONFLICT (event_id) DO NOTHING` into `inventory_event`.
   2. If the row was new, recompute `inventory_level` for that `(site_id, sku)` (see 6.4).
   3. Advance `site_sync_state.complete_through_seq` while the next sequence number exists.
+- A `kind=heartbeat` message upserts the site's `site_sync_state` row: `last_heartbeat_at` and `edge_highest_seq` only move forward (`GREATEST`), so a heartbeat delivered late or twice changes nothing.
 - Delete the message only after the transaction commits.
 - Poison messages (bad JSON, unknown version): log and leave them. After 5 receives, the redrive policy moves them to the DLQ.
 - `scripts/replay-dlq.sh` moves DLQ messages back to the main queue.
@@ -179,7 +202,9 @@ inventory_level (
 site_sync_state (
   site_id               text PRIMARY KEY,
   complete_through_seq  bigint NOT NULL DEFAULT 0,
-  last_event_at         timestamptz  -- cloud clock (now()) when the processor last stored a new event for the site
+  last_event_at         timestamptz, -- cloud clock (now()) when the processor last stored a new event for the site
+  last_heartbeat_at     timestamptz, -- ingest-api's clock when it received the site's latest heartbeat
+  edge_highest_seq      bigint       -- the highest siteSeq the site has reported handing out
 );
 ```
 
@@ -196,7 +221,11 @@ A `UNIQUE (site_id, site_seq)` violation with a different `event_id` means a sit
 Reporting views:
 
 - `v_on_hand_by_sku`: on-hand per SKU across all sites.
-- `v_site_freshness`: per site, `complete_through_seq`, highest seq received, the gap between them, and `last_event_at`. This is how you see that a site is offline or missing events.
+- `v_site_freshness`: per site, `complete_through_seq`, highest seq received, the gap between them, `last_event_at`, `last_heartbeat_at`, `edge_highest_seq`, and `not_yet_received` (`edge_highest_seq` minus the highest seq received, never below 0). This is how you see that a site is offline or missing events:
+  - idle: recent `last_heartbeat_at`, old `last_event_at`;
+  - offline: both old;
+  - backlog at the edge: `not_yet_received > 0`;
+  - events lost in the cloud pipeline: `gap > 0`.
 
 ## 7. Local environment
 
@@ -270,6 +299,10 @@ Scan and outbox write share one local transaction, so an event can't be recorded
 ### 9.6 Backoff with full jitter and a startup delay
 
 After a regional outage, every site reconnects at once. Jitter spreads the retries out so ingest-api isn't hit in waves. **Cost:** slower recovery for any one site, by up to the cap.
+
+### 9.7 Heartbeats go through the queue
+
+The heartbeat takes the same path as events (ingest-api, SQS, event-processor) rather than ingest-api writing to Postgres. ingest-api stays stateless, and only the processor writes to Postgres. **Cost:** a heartbeat is late by however far the processor is behind, so a stalled processor makes every site look offline. That's acceptable: a stalled processor is an outage worth an alert too.
 
 ## 10. Out of scope
 

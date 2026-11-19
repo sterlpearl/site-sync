@@ -53,3 +53,33 @@ data class InventoryEvent(
 
 @Serdeable
 data class EventBatch(val batchId: UUID, val events: List<InventoryEvent>)
+
+/** Sent by the edge every minute, whether or not anything was scanned (SPEC 6.1). Never changes on-hand. */
+@Serdeable
+data class Heartbeat(
+    val siteId: SiteId,
+    /** The last siteSeq this site has handed out; 0 before its first scan. */
+    val highestSiteSeq: Long,
+    /** Outbox rows not yet sent. */
+    val unsent: Long,
+    /** Site clock; for display only. */
+    val sentAt: Instant,
+    /** Versioned like events. (A default here also keeps the constructor reachable for Serde, given the value class.) */
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+) {
+    companion object {
+        const val CURRENT_SCHEMA_VERSION = 1
+        val SUPPORTED_SCHEMA_VERSIONS: Set<Int> = setOf(CURRENT_SCHEMA_VERSION)
+    }
+}
+
+/** What ingest-api puts on the queue for a heartbeat: the heartbeat plus ingest-api's receive time. */
+@Serdeable
+data class HeartbeatReceived(val heartbeat: Heartbeat, val receivedAt: Instant)
+
+/** SQS message attribute that tells events and heartbeats apart. A message without it is an event. */
+object MessageKind {
+    const val ATTRIBUTE = "kind"
+    const val EVENT = "event"
+    const val HEARTBEAT = "heartbeat"
+}

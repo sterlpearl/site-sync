@@ -126,6 +126,10 @@ The other scripts:
 | `403` | The token belongs to another site, or an event is for another site. |
 | `503` | SQS failed after the SDK's retries. Retry the whole batch; duplicates are harmless. |
 
+`POST /v1/sites/{siteId}/heartbeat` with the same token and a `Heartbeat` body (`siteId`, `highestSiteSeq`, `unsent`, `sentAt`). The edge sends one every 60 seconds. `202` puts one `kind=heartbeat` message on the queue, stamped with ingest-api's clock. `400`, `401`, `403`, and `503` mean the same as for batches ([ADR 0007](docs/adr/0007-heartbeats-go-through-the-queue.md)).
+
+In `v_site_freshness`, an idle site has a recent `last_heartbeat_at` and an old `last_event_at`. An offline site has both old. `not_yet_received` counts events the site has recorded that the cloud hasn't received yet.
+
 ## Build and test
 
 ```sh
@@ -157,7 +161,7 @@ Each service reads `application.yml`; these environment variables override it. I
 | | `PROCESSOR_POLLERS` | `2` |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | as ingest-api |
 
-Sync timings (batch size, backoff base and cap, startup delay, outbox retention) are under `edge.sync` in `edge-agent/src/main/resources/application.yml`.
+Sync timings (batch size, backoff base and cap, startup delay, outbox retention) are under `edge.sync` in `edge-agent/src/main/resources/application.yml`. The heartbeat interval (60s) is under `edge.heartbeat`.
 
 ## Layout
 
@@ -180,6 +184,7 @@ docs/adr/          architecture decisions
 4. [Recompute instead of incremental update](docs/adr/0004-recompute-instead-of-incremental-update.md)
 5. [Transactional outbox at the edge](docs/adr/0005-transactional-outbox-at-the-edge.md)
 6. [Backoff with full jitter and a startup delay](docs/adr/0006-backoff-with-full-jitter-and-startup-delay.md)
+7. [Heartbeats go through the queue](docs/adr/0007-heartbeats-go-through-the-queue.md)
 
 ## Versions
 

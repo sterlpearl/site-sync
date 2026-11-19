@@ -24,6 +24,10 @@ edge:
     # Sent outbox rows are deleted once they're this old (SPEC 9.5).
     retention: 7d
     prune-every: 1h
+  # Tells the cloud this site is up even when nothing is scanned (SPEC 6.1). Uses the sync token.
+  heartbeat:
+    enabled: true
+    interval: 60s
 
 datasources:
   default:

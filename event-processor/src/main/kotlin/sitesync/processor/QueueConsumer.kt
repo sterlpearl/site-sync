@@ -21,7 +21,10 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
+import sitesync.common.Heartbeat
+import sitesync.common.HeartbeatReceived
 import sitesync.common.InventoryEvent
+import sitesync.common.MessageKind
 import software.amazon.awssdk.services.sqs.SqsAsyncClient
 import software.amazon.awssdk.services.sqs.model.Message
 import java.sql.SQLException
@@ -70,6 +73,7 @@ class QueueConsumer(
             val messages = try {
                 sqs.receiveMessage {
                     it.queueUrl(queueUrl).maxNumberOfMessages(config.maxMessages).waitTimeSeconds(config.waitTimeSeconds)
+                        .messageAttributeNames(MessageKind.ATTRIBUTE)
                 }.await().messages()
             } catch (e: CancellationException) {
                 throw e
@@ -97,7 +101,28 @@ class QueueConsumer(
     }
 
     private suspend fun handle(queueUrl: String, message: Message) {
-        val event = decode(message) ?: return
+        val applied = when (val kind = message.messageAttributes()[MessageKind.ATTRIBUTE]?.stringValue() ?: MessageKind.EVENT) {
+            MessageKind.EVENT -> applyEvent(message)
+            MessageKind.HEARTBEAT -> applyHeartbeat(message)
+            else -> {
+                log.warn("Poison message {}: unknown kind {}", message.messageId(), kind)
+                false
+            }
+        }
+        if (!applied) return
+        try {
+            sqs.deleteMessage { it.queueUrl(queueUrl).receiptHandle(message.receiptHandle()) }.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Already committed; the redelivered copy is deduped on eventId.
+            log.warn("Message {}: delete failed, it will be redelivered and ignored: {}", message.messageId(), e.message)
+        }
+    }
+
+    /** True once the event is committed; false leaves the message for redelivery or the DLQ. */
+    private fun applyEvent(message: Message): Boolean {
+        val event = decode(message) ?: return false
         try {
             store.apply(event)
         } catch (e: Exception) {
@@ -107,16 +132,30 @@ class QueueConsumer(
             } else {
                 log.error("Message {}: applying event {} failed; it will be redelivered", message.messageId(), event.eventId, e)
             }
-            return
+            return false
+        }
+        return true
+    }
+
+    /** A redelivered heartbeat is harmless: the store only moves its columns forward. */
+    private fun applyHeartbeat(message: Message): Boolean {
+        val received = try {
+            json.readValue(message.body(), HeartbeatReceived::class.java)
+        } catch (e: Exception) {
+            log.warn("Poison message {}: body is not a valid HeartbeatReceived: {}", message.messageId(), e.message)
+            return false
+        }
+        if (received == null || received.heartbeat.schemaVersion !in Heartbeat.SUPPORTED_SCHEMA_VERSIONS) {
+            log.warn("Poison message {}: empty heartbeat or unsupported schemaVersion", message.messageId())
+            return false
         }
         try {
-            sqs.deleteMessage { it.queueUrl(queueUrl).receiptHandle(message.receiptHandle()) }.await()
-        } catch (e: CancellationException) {
-            throw e
+            store.apply(received)
         } catch (e: Exception) {
-            // Already committed; the redelivered copy is deduped on eventId.
-            log.warn("Message {}: delete failed, it will be redelivered and ignored: {}", message.messageId(), e.message)
+            log.error("Message {}: applying a heartbeat for {} failed; it will be redelivered", message.messageId(), received.heartbeat.siteId.value, e)
+            return false
         }
+        return true
     }
 
     /** The event in this message, or null for a poison message (logged and left on the queue). */
