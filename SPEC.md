@@ -156,6 +156,7 @@ Heartbeat (a second coroutine, independent of the sync loop, so a backlog can't 
 - Auth: bearer token per site, from config. The token's site must match `{siteId}` and every event's `siteId`; otherwise `403`. A missing, malformed, or unknown token gets `401`.
 - Validate: 1-500 events, known `schemaVersion`, `quantity >= 0`. Invalid batch: `400` with details.
 - Publish with `SendMessageBatch` in chunks of 10. One SQS message per event. Message attributes: `siteId`, `eventId`, `batchId`.
+- Rate limit per site (the token's site), counted in events: a token bucket refilling at `ingest.rate-limit.events-per-second` (default 100) and holding up to `ingest.rate-limit.burst` (default 2000, and at least one full batch of 500). A batch costs its event count and a heartbeat costs 1. Over the limit: `429` with `Retry-After` set to the seconds until the request would fit, rounded up. A refused request costs nothing. The check comes after validation and before publishing, so a bad batch gets `400`, not `429`. The buckets live in memory, so each ingest-api instance limits on its own.
 - If SQS fails after SDK retries, return `503` with `Retry-After: <seconds>` (`ingest.retry-after`, default 10s). The edge will retry the whole batch, and duplicates are harmless.
 - Success: `202 { batchId, accepted: <count> }`.
 - `POST /v1/sites/{siteId}/heartbeat` with a `Heartbeat`. Same auth as the batch endpoint; the heartbeat's `siteId` must match too (`403`). `400` for an unknown `schemaVersion` or a negative `highestSiteSeq` or `unsent`. Publishes one `HeartbeatReceived` message with `receivedAt` set to ingest-api's clock, and the message attribute `kind=heartbeat`. `503` if SQS fails. Success: `202`.
@@ -330,6 +331,10 @@ The heartbeat takes the same path as events (ingest-api, SQS, event-processor) r
 ### 9.8 Alerts are evaluated in the processor and kept in Postgres
 
 Three SQL checks on a timer, with state in an `alert` table and an advisory lock, rather than a separate alerting service. Alerts fire once and resolve once, survive restarts, and don't repeat across processors. **Cost:** nothing alerts on the processor itself being down. That needs a check from outside, which comes with a real alerting service in Phase 2.
+
+### 9.9 Per-site rate limit, counted in events
+
+A token bucket per site in each ingest-api instance, rather than a shared limiter (Redis, or an API gateway's usage plans). Counting events rather than requests means a 500-event batch costs 500 times a single scan, which is what it costs downstream. **Cost:** with N instances, a site can send N times its limit. A global limit across the fleet belongs in front of ingest-api (an API gateway or load balancer), which comes with the AWS deployment.
 
 ## 10. Out of scope
 

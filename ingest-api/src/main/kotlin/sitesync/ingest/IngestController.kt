@@ -33,13 +33,15 @@ data class BatchRejected(val message: String, val errors: List<String>)
  *
  * Checks run in this order, and the first failure decides the response:
  * 401 no valid token, 403 token for another site, 400 unreadable body,
- * 403 an event for another site, 400 invalid batch, 503 SQS unavailable, else 202.
+ * 403 an event for another site, 400 invalid batch, 429 over the site's rate limit,
+ * 503 SQS unavailable, else 202.
  */
 @Controller("/v1/sites/{siteId}")
 @ExecuteOn(TaskExecutors.BLOCKING)
 class IngestController(
     private val auth: SiteAuthenticator,
     private val publisher: EventPublisher,
+    private val limiter: SiteRateLimiter,
     private val json: JsonMapper,
     @param:Property(name = "ingest.retry-after") private val retryAfter: Duration,
 ) {
@@ -68,6 +70,7 @@ class IngestController(
 
         val errors = validate(batch)
         if (errors.isNotEmpty()) return rejected(errors)
+        limiter.tryAcquire(site, batch.events.size)?.let { return tooManyRequests(it) }
 
         return try {
             publisher.publish(batch)
@@ -98,6 +101,7 @@ class IngestController(
 
         val errors = validate(heartbeat)
         if (errors.isNotEmpty()) return rejected(errors, "invalid heartbeat")
+        limiter.tryAcquire(site, 1)?.let { return tooManyRequests(it) }
 
         return try {
             publisher.publish(HeartbeatReceived(heartbeat, Instant.now()))
@@ -112,6 +116,14 @@ class IngestController(
         HttpResponse.status<BatchRejected>(HttpStatus.SERVICE_UNAVAILABLE)
             .header(HttpHeaders.RETRY_AFTER, retryAfter.toSeconds().toString())
             .body(BatchRejected(message, listOf(e.message.orEmpty())))
+
+    /** SPEC 6.2: Retry-After in whole seconds, rounded up, so a client that waits it gets through. */
+    private fun tooManyRequests(wait: Duration): HttpResponse<BatchRejected> {
+        val seconds = (wait.toMillis() + 999) / 1000
+        return HttpResponse.status<BatchRejected>(HttpStatus.TOO_MANY_REQUESTS)
+            .header(HttpHeaders.RETRY_AFTER, seconds.toString())
+            .body(BatchRejected("rate limit exceeded", listOf("this site is over its rate limit; retry in ${seconds}s")))
+    }
 
     private fun forbidden(reason: String): HttpResponse<BatchRejected> =
         HttpResponse.status<BatchRejected>(HttpStatus.FORBIDDEN).body(BatchRejected("forbidden", listOf(reason)))

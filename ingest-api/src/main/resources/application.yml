@@ -6,6 +6,11 @@ ingest:
   queue-name: ${SQS_QUEUE_NAME:inventory-events}
   # Sent as Retry-After on 503, in whole seconds (SPEC 6.2).
   retry-after: 10s
+  # Per site, counted in events (SPEC 6.2). A site draining a backlog after an outage sends
+  # back-to-back batches of 100, so this mostly decides how fast that drain can go.
+  rate-limit:
+    events-per-second: ${RATE_LIMIT_EVENTS_PER_SECOND:100}
+    burst: ${RATE_LIMIT_BURST:2000}
   # Bearer token per site. Tokens come from the environment (.env locally); never commit them.
   site-tokens:
     site-a: ${SITE_A_TOKEN}
