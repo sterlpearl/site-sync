@@ -88,3 +88,23 @@ resource "aws_iam_role_policy" "processor" {
   role   = aws_iam_role.processor.id
   policy = data.aws_iam_policy_document.processor.json
 }
+
+# ECS Exec: the SSM agent in the task opens its session channels with these. AWS documents them
+# with "*", since the channels have no ARN of their own.
+data "aws_iam_policy_document" "ecs_exec" {
+  statement {
+    actions = [
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "processor_ecs_exec" {
+  name   = "ecs-exec"
+  role   = aws_iam_role.processor.id
+  policy = data.aws_iam_policy_document.ecs_exec.json
+}

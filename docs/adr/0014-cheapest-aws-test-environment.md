@@ -27,6 +27,11 @@ Security, kept even though this is a test environment:
 - RDS sits in private subnets with no route out, and accepts only the processor.
 - Each service's IAM role allows only its own SQS actions.
 
+Operator access and cost guard (settled with the owner, 2026-11-19):
+- **ECS Exec on event-processor** is the way into RDS and the dashboard: an SSM port forward through the running task. Nothing extra runs, there's no SSH key, and no inbound port opens. The processor's role gains only the four `ssmmessages` channel actions ECS Exec needs.
+- **An AWS Budget** of $10/month (`budget_limit_usd`), emailing `budget_email` at 80% and 100% of actual spend. It's free (the first two budgets are), and `destroy` removes it with the rest.
+- **Plain HTTP without `certificate_arn`** is accepted for short sessions from `allowed_cidrs`, with tokens generated for the run.
+
 ingest-api gained `GET /health` for the load balancer, rather than adding Micronaut's management module, which would be a new dependency.
 
 ### Alternatives considered
@@ -38,4 +43,8 @@ ingest-api gained `GET /health` for the load balancer, rather than adding Micron
 - About $50/month left running, and under $1 for an apply, test, and destroy.
 - **Cost:** not production. One AZ for the database, public IPs on tasks, and plain HTTP unless `certificate_arn` is given (tokens are then unencrypted on the wire; only for a short test from known IPs).
 - **Cost:** local state. Fine for one operator; move to an S3 backend before more.
-- **Open:** running `drill-outage.sh` against it needs a way to read RDS for the drill's cloud check (ECS Exec or a temporary bastion). That's to be settled in the session that applies it.
+- **Cost:** ECS Exec needs the Session Manager plugin on the operator's machine, and the processor task's ID changes on every restart.
+- **Cost:** budget data lags by hours, so the alert catches a forgotten environment, not a runaway within minutes.
+
+### Alternatives considered for operator access
+- **A short-lived bastion host:** about $0.01/hour, but one more instance, an SSH key, and an inbound port to open and remember to remove.

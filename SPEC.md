@@ -323,6 +323,8 @@ Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It 
 - **ALB:** health checks `GET /health` (6.2). It accepts traffic only from `allowed_cidrs`, uses HTTPS when given a certificate, and plain HTTP otherwise, for a short test only.
 - **No NAT gateway:** tasks run in public subnets with public IPs, and their security groups admit nothing from the internet (the ALB is the only way into ingest-api).
 - **Site tokens:** SSM SecureString parameters created outside Terraform, so no secret is in its state.
+- **Operator access:** ECS Exec on event-processor, used as a port forward to RDS and to the dashboard. No bastion host, no SSH, and no inbound port.
+- **Budget:** an AWS Budget of $10/month, emailing at 80% and 100% of actual spend.
 
 ## 8. Milestones
 

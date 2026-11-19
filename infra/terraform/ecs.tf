@@ -123,6 +123,10 @@ resource "aws_ecs_service" "processor" {
   desired_count   = var.processor_desired_count
   launch_type     = "FARGATE"
 
+  # ECS Exec: the operator's way into the private database (a port forward through this task)
+  # and to the dashboard, without a bastion host or an SSH key. See README.md.
+  enable_execute_command = true
+
   network_configuration {
     subnets          = aws_subnet.public[*].id
     security_groups  = [aws_security_group.processor.id]

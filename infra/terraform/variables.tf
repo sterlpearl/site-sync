@@ -57,6 +57,17 @@ variable "processor_desired_count" {
   default     = 1
 }
 
+variable "budget_email" {
+  description = "Where the $budget_limit_usd budget alerts go (set it in terraform.tfvars, which is gitignored)."
+  type        = string
+}
+
+variable "budget_limit_usd" {
+  description = "Monthly cost budget for the whole account. Alerts at 80% and 100% of it, actual spend."
+  type        = number
+  default     = 10
+}
+
 variable "log_retention_days" {
   description = "CloudWatch Logs retention for both services."
   type        = number
