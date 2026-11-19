@@ -83,6 +83,7 @@ services:
     environment:
       SITE_ID: site-a
       SITE_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
+      EDGE_DEVICE_KEYS: ${SITE_A_DEVICE_KEYS:?set SITE_A_DEVICE_KEYS in .env}
       INGEST_URL: http://toxiproxy:8666
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
@@ -98,6 +99,7 @@ services:
     environment:
       SITE_ID: site-b
       SITE_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
+      EDGE_DEVICE_KEYS: ${SITE_B_DEVICE_KEYS:?set SITE_B_DEVICE_KEYS in .env}
       INGEST_URL: http://toxiproxy:8667
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be

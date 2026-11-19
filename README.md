@@ -59,17 +59,22 @@ The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and it
 
 Try a scan at Site A and watch it reach the cloud:
 
+Every request to an edge-agent needs a scanner's key from `.env` ([ADR 0010](docs/adr/0010-device-keys-at-the-edge.md)):
+
 ```sh
-curl -X POST localhost:8081/scans -H 'content-type: application/json' \
+KEY=$(sed -n 's/^SITE_A_DEVICE_KEYS=[^=]*=\([^,]*\).*/\1/p' .env)   # Site A's first scanner key
+curl -X POST localhost:8081/scans -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
   -d '{"sku":"SKU-1","type":"RECEIVED","quantity":5}'
-curl localhost:8081/inventory/SKU-1
-curl localhost:8081/sync/status
+curl -H "Authorization: Bearer $KEY" localhost:8081/inventory/SKU-1
+curl -H "Authorization: Bearer $KEY" localhost:8081/sync/status
 
 docker compose exec postgres psql -U sitesync -d sitesync \
   -c 'SELECT * FROM inventory_level' -c 'SELECT * FROM v_site_freshness'
 ```
 
 Stop it with `docker compose down`, or `docker compose down -v` to wipe all data too.
+
+If your `.env` predates device keys, add `SITE_A_DEVICE_KEYS` and `SITE_B_DEVICE_KEYS` (see `.env.example`); compose won't start without them.
 
 If you ran the stack before the edge store moved from H2 to SQLite, wipe it once with `docker compose down -v`. A new edge store starts `siteSeq` at 1, and the cloud rejects numbers it has already seen for that site.
 
@@ -129,7 +134,7 @@ Compose shortens the thresholds (offline after 45s, gap after 30s, checks every 
 
 ## APIs
 
-**edge-agent** (one per site, no auth: it's only reachable on the site's network)
+**edge-agent** (one per site). Every route needs `Authorization: Bearer <device key>`, else `401`. Each scanner has its own key (`EDGE_DEVICE_KEYS`), and its ID is recorded on every event it scans.
 
 | | |
 |---|---|
@@ -177,6 +182,7 @@ Each service reads `application.yml`; these environment variables override it. I
 | Service | Variable | Default |
 |---|---|---|
 | edge-agent | `SITE_ID`, `SITE_TOKEN` | required |
+| | `EDGE_DEVICE_KEYS` (`scanner-1=<key>,…`; compose takes them from `SITE_A_DEVICE_KEYS` / `SITE_B_DEVICE_KEYS` in `.env`) | required |
 | | `INGEST_URL` | `http://localhost:8080` |
 | | `EDGE_DATA_DIR` (SQLite files) | `./data` |
 | | `HEARTBEAT_INTERVAL` | `60s` |
@@ -216,6 +222,7 @@ docs/adr/          architecture decisions
 7. [Heartbeats go through the queue](docs/adr/0007-heartbeats-go-through-the-queue.md)
 8. [Alerts are evaluated in the processor and kept in Postgres](docs/adr/0008-alerts-evaluated-in-the-processor.md)
 9. [Per-site rate limit, counted in events](docs/adr/0009-per-site-rate-limit-counted-in-events.md)
+10. [Device keys at the edge, checked locally](docs/adr/0010-device-keys-at-the-edge.md)
 
 ## Versions
 

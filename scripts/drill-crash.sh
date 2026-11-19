@@ -29,11 +29,24 @@ work=$(mktemp -d)
 scanner_pids=()
 problems=()
 
+# The first device key for a site (SPEC 6.1), from the environment or .env:
+# SITE_A_DEVICE_KEYS=scanner-1=<key>,scanner-2=<key> gives <key>.
+device_key() {
+  local var=$1 value=${!1:-}
+  [[ -z $value && -f .env ]] && value=$(sed -n "s/^$var=//p" .env | tail -n 1)
+  value=${value%%,*}
+  value=${value#*=}
+  [[ -n $value ]] || { echo "$var isn't set (see .env.example)" >&2; return 1; }
+  printf '%s' "$value"
+}
+site_a_key=$(device_key SITE_A_DEVICE_KEYS)
+edge_curl() { curl -H "Authorization: Bearer $site_a_key" "$@"; }
+
 log()  { printf '[crash %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 fail() { log "$*"; echo "FAIL"; exit 1; }
 
 site_a_unsent() {
-  curl -sf "$site_a/sync/status" | sed -E 's/.*"unsent":([0-9]+).*/\1/'
+  edge_curl -sf "$site_a/sync/status" | sed -E 's/.*"unsent":([0-9]+).*/\1/'
 }
 queue_messages() { # visible + in flight on the main queue
   docker compose exec -T localstack awslocal sqs get-queue-attributes \
@@ -65,7 +78,7 @@ scanner() {
     else                      type=COUNTED
     fi
     body="{\"sku\":\"SKU-$((RANDOM % skus + 1))\",\"type\":\"$type\",\"quantity\":$((RANDOM % 30))}"
-    if response=$(curl -sf --max-time 5 -X POST "$site_a/scans" -H 'content-type: application/json' -d "$body"); then
+    if response=$(edge_curl -sf --max-time 5 -X POST "$site_a/scans" -H 'content-type: application/json' -d "$body"); then
       sed -E 's/.*"eventId":"([^"]+)".*"siteSeq":([0-9]+).*/\2 \1/' <<<"$response" >>"$acked"
     else
       sleep 0.2 # the agent is down or restarting
@@ -88,7 +101,7 @@ container=$(docker compose ps -q edge-site-a)
 trap cleanup EXIT
 
 log "Waiting for the stack"
-wait_until "Site A edge-agent" 180 curl -sf "$site_a/sync/status" || fail "Site A never came up"
+wait_until "Site A edge-agent" 180 edge_curl -sf "$site_a/sync/status" || fail "Site A never came up"
 wait_until "Site A synced before the drill" 120 is_zero site_a_unsent || fail "Site A has a backlog before the drill"
 started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
@@ -105,7 +118,7 @@ for n in $(seq "$crashes"); do
   docker kill -s KILL "$container" >/dev/null
   log "  crash $n/$crashes: killed Site A after $before acknowledged scans; restarting"
   docker start "$container" >/dev/null
-  wait_until "Site A to restart" 120 curl -sf "$site_a/sync/status" || fail "Site A didn't come back after crash $n"
+  wait_until "Site A to restart" 120 edge_curl -sf "$site_a/sync/status" || fail "Site A didn't come back after crash $n"
 done
 sleep 3
 
@@ -135,7 +148,7 @@ reuse_logged=$(docker compose logs --no-log-prefix --since "$started_at" event-p
 (( reuse_logged == 0 )) || problems+=("the processor rejected $reuse_logged messages for a reused siteSeq")
 
 # Local and cloud agree.
-local_json=$(curl -sf "$site_a/inventory")
+local_json=$(edge_curl -sf "$site_a/inventory")
 mismatches=$(psql_query -v local="$local_json" <<'SQL'
 WITH local AS (
     SELECT sku, "onHand" AS on_hand FROM json_to_recordset(:'local'::json) AS t(sku text, "onHand" int)

@@ -1,5 +1,7 @@
 edge:
   site-id: site-a
+  # TestDeviceKey adds scanner-1's key to every test request.
+  device-keys: scanner-1=test-key-scanner-1,scanner-2=test-key-scanner-2
   sync:
     # Off for the offline tests; SyncEndToEndTest turns it on.
     enabled: false

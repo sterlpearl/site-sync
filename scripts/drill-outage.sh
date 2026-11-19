@@ -18,6 +18,19 @@ site_a=${SITE_A_URL:-http://localhost:8081}
 toxiproxy=${TOXIPROXY_URL:-http://localhost:8474}
 load_pid=
 
+# The first device key for a site (SPEC 6.1), from the environment or .env:
+# SITE_A_DEVICE_KEYS=scanner-1=<key>,scanner-2=<key> gives <key>.
+device_key() {
+  local var=$1 value=${!1:-}
+  [[ -z $value && -f .env ]] && value=$(sed -n "s/^$var=//p" .env | tail -n 1)
+  value=${value%%,*}
+  value=${value#*=}
+  [[ -n $value ]] || { echo "$var isn't set (see .env.example)" >&2; return 1; }
+  printf '%s' "$value"
+}
+site_a_key=$(device_key SITE_A_DEVICE_KEYS)
+edge_curl() { curl -H "Authorization: Bearer $site_a_key" "$@"; }
+
 log()  { printf '[drill %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 fail() { log "$*"; echo "FAIL"; exit 1; }
 
@@ -25,7 +38,7 @@ site_a_link() {
   curl -sf -o /dev/null -X POST "$toxiproxy/proxies/site-a" -H 'content-type: application/json' -d "{\"enabled\":$1}"
 }
 site_a_unsent() {
-  curl -sf "$site_a/sync/status" | sed -E 's/.*"unsent":([0-9]+).*/\1/'
+  edge_curl -sf "$site_a/sync/status" | sed -E 's/.*"unsent":([0-9]+).*/\1/'
 }
 queue_messages() { # visible + in flight on the main queue
   docker compose exec -T localstack awslocal sqs get-queue-attributes \
@@ -54,7 +67,7 @@ trap cleanup EXIT
 is_zero() { [[ "$("$@")" == 0 ]]; }
 
 log "Waiting for the stack"
-wait_until "Site A edge-agent" 180 curl -sf "$site_a/sync/status"
+wait_until "Site A edge-agent" 180 edge_curl -sf "$site_a/sync/status"
 wait_until "Toxiproxy" 60 curl -sf "$toxiproxy/proxies/site-a"
 site_a_link true
 wait_until "Site A synced before the drill" 120 is_zero site_a_unsent
@@ -86,7 +99,7 @@ wait_until "event queue drained" "$catchup_timeout" is_zero queue_messages
 log "  caught up in $((SECONDS - started))s"
 
 log "Comparing Site A's local on-hand with the cloud, per SKU"
-local_json=$(curl -sf "$site_a/inventory")
+local_json=$(edge_curl -sf "$site_a/inventory")
 mismatches=$(psql_query -v local="$local_json" <<'SQL'
 WITH local AS (
     SELECT sku, "onHand" AS on_hand FROM json_to_recordset(:'local'::json) AS t(sku text, "onHand" int)
