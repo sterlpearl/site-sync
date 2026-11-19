@@ -1,0 +1,99 @@
+# AWS deployment (Terraform)
+
+SPEC section 7.1 and [ADR 0014](../../docs/adr/0014-cheapest-aws-test-environment.md). It creates:
+- SQS: the event queue, plus the DLQ after 5 receives;
+- RDS Postgres 16;
+- ECS Fargate services for ingest-api and event-processor;
+- a load balancer in front of ingest-api.
+
+This is a **test environment**: one availability zone for the database, the smallest sizes, and data that `destroy` deletes. The edges stay where they are and point `INGEST_URL` at the load balancer.
+
+Terraform runs from its Docker image, so nothing needs installing:
+
+```bash
+cd infra/terraform
+tf() { docker run --rm -it -v "$PWD":/w -w /w -v "$HOME/.aws":/root/.aws:ro hashicorp/terraform:1.17.1 "$@"; }
+```
+
+## Cost (us-east-1, while it's up)
+
+| | Choice | About |
+|---|---|---|
+| RDS | `db.t4g.micro`, single-AZ, 20 GB gp3 | $15/month (free tier if the account has it) |
+| Fargate | 2 tasks, 0.25 vCPU / 0.5 GB, ARM64 | $15/month |
+| Load balancer | 1 ALB | $17/month plus traffic |
+| Secrets | DB password in Secrets Manager (managed by RDS) | $0.40/month |
+| Site tokens | SSM Parameter Store, standard | $0 |
+| SQS, CloudWatch Logs (7 days), ECR | | cents |
+| Budget alert | $10/month across the account's resources (support fees excluded), emails at 80% and 100% of actual spend | $0 (the first two budgets are free) |
+| NAT gateway | **none**: tasks use public IPs, and their security groups admit nothing from the internet | $0 (saves about $33) |
+
+That's **about $50/month left running**, and **well under $1** for an apply, test, and destroy in one sitting.
+
+## Apply
+
+Nothing here has been applied yet. Each step below creates billable resources.
+
+You need the AWS CLI and its Session Manager plugin (`brew install --cask session-manager-plugin`), which ECS Exec uses.
+
+1. **Variables:** `cp example.tfvars terraform.tfvars`, then set:
+   - `allowed_cidrs` to the sites' public IPs. Without `certificate_arn`, the listener is plain HTTP and tokens cross the network unencrypted. The owner accepted that for short test sessions from those IPs only, with tokens generated for the run.
+   - `budget_email` to where the budget alerts should go. The budget is destroyed with everything else, so it guards the session, not the account afterwards.
+2. **Site tokens:** these are SSM SecureString parameters, created outside Terraform so they never enter its state. From the repo root, reading `.env`:
+   ```bash
+   for site in site-a site-b; do
+     var=$(echo "${site}_TOKEN" | tr 'a-z-' 'A-Z_')
+     aws ssm put-parameter --name "/site-sync/site-tokens/$site" --type SecureString \
+       --value "$(sed -n "s/^$var=//p" .env)" --overwrite >/dev/null
+   done
+   ```
+3. **Image repositories first,** so there's somewhere to push:
+   ```bash
+   tf init && tf apply -target='aws_ecr_repository.service'
+   ```
+4. **Push the images** (ARM64, which is what the task definitions ask for), from the repo root:
+   ```bash
+   registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com
+   aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+   for service in ingest-api event-processor; do
+     docker buildx build --platform linux/arm64 --target "$service" -t "$registry/site-sync/$service:latest" --push .
+   done
+   ```
+5. **Everything else:** `tf apply`. RDS takes about 5–10 minutes. The processor creates the schema (Flyway) when it first starts.
+6. **Point an edge at it:** set its `INGEST_URL` to the `ingest_url` output. Its `SITE_TOKEN` must match the SSM parameter for its site.
+
+## Reaching the database and the dashboard (ECS Exec)
+
+RDS and the processor accept nothing from the internet. Both are reached with a port forward through the running processor task, so there's no bastion host and no SSH key:
+
+```bash
+cluster=site-sync
+task=$(aws ecs list-tasks --cluster $cluster --service-name event-processor --query 'taskArns[0]' --output text)
+runtime=$(aws ecs describe-tasks --cluster $cluster --tasks "$task" \
+  --query 'tasks[0].containers[?name==`event-processor`].runtimeId | [0]' --output text)
+target="ecs:${cluster}_${task##*/}_${runtime}"
+db_host=$(aws rds describe-db-instances --db-instance-identifier site-sync --query 'DBInstances[0].Endpoint.Address' --output text)
+
+# Postgres on localhost:15432 (user and database "sitesync"; the password is in the database_secret_arn output's secret)
+aws ssm start-session --target "$target" --document-name AWS-StartPortForwardingSessionToRemoteHost \
+  --parameters "{\"host\":[\"$db_host\"],\"portNumber\":[\"5432\"],\"localPortNumber\":[\"15432\"]}"
+
+# The dashboard on localhost:18080/dashboard
+aws ssm start-session --target "$target" --document-name AWS-StartPortForwardingSession \
+  --parameters '{"portNumber":["8080"],"localPortNumber":["18080"]}'
+```
+
+The task gets a new ID each time it restarts, so look it up again after a deploy.
+
+## Destroy
+
+```bash
+tf destroy
+```
+
+This removes everything, including the database (no final snapshot) and the images. The SSM token parameters are left; delete them with `aws ssm delete-parameter`.
+
+## Not done yet
+- **Running `scripts/drill-outage.sh` against it** (#8's "done when"). The edge side works by pointing Toxiproxy's upstream at the load balancer. The drill's cloud check reads Postgres through `docker compose exec`; against AWS it will go through the ECS Exec port forward above instead. That script change is made in the session that applies this.
+- An S3 backend for state, before more than one person applies.
+- HTTPS needs a domain and an ACM certificate (`certificate_arn`). Mutual TLS for sites is designed in ADR 0013.

@@ -167,6 +167,13 @@ class IngestApiTest : TestPropertyProvider {
     }
 
     @Test
+    fun `health answers 200 without a token`() {
+        val response = client.toBlocking().exchange(HttpRequest.GET<Any>("/health"), String::class.java)
+        assertEquals(HttpStatus.OK, response.status)
+        assertEquals("ok", response.body())
+    }
+
+    @Test
     fun `202 at the 500-event limit`() {
         val response = post("site-a", TOKEN_A, batchOf(500))
 
