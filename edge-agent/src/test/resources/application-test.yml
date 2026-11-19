@@ -7,5 +7,6 @@ edge:
 
 datasources:
   default:
-    # A real SQLite file with the production settings; a fresh database per test context.
-    url: jdbc:sqlite:./build/sqlite-test/${random.uuid}.db?journal_mode=WAL&synchronous=FULL&busy_timeout=10000
+    # A real SQLite file with the production settings, in a new directory per test context
+    # (so every test also checks that a missing data directory gets created).
+    url: jdbc:sqlite:./build/sqlite-test/${random.uuid}/edge.db?journal_mode=WAL&synchronous=FULL&busy_timeout=10000
