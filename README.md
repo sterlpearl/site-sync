@@ -10,7 +10,7 @@ Everything runs locally with Docker Compose. The full design is in [SPEC.md](SPE
 
 ```
 Site A / Site B (one edge-agent per site)
-  POST /scans ──► edge-agent ──► local H2 (inventory + outbox)
+  POST /scans ──► edge-agent ──► local SQLite (inventory + outbox)
                      │
                      │ sync worker: batches, retries with backoff + jitter
                      ▼
@@ -30,7 +30,7 @@ In the local stack, Toxiproxy sits between each edge-agent and ingest-api so a d
 
 | Requirement | How |
 |---|---|
-| A site keeps scanning and showing its own counts offline | Each scan updates local on-hand and writes the event to an outbox in one H2 transaction ([ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md)) |
+| A site keeps scanning and showing its own counts offline | Each scan updates local on-hand and writes the event to an outbox in one SQLite transaction ([ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md)) |
 | None lost, none double-counted | The outbox is resent until ingest-api answers `202`; the cloud dedupes on `eventId` ([ADR 0001](docs/adr/0001-standard-sqs-queue-not-fifo.md)) |
 | Arrival order doesn't matter | Each site numbers its events with a gapless `siteSeq` ([ADR 0002](docs/adr/0002-per-site-sequence-numbers-not-timestamps.md)); the cloud recomputes each level from the latest count ([ADR 0003](docs/adr/0003-site-is-source-of-truth-counted-resets.md), [ADR 0004](docs/adr/0004-recompute-instead-of-incremental-update.md)) |
 | A failed message never blocks the queue | It goes to a dead-letter queue after 5 receives and can be replayed |
@@ -71,6 +71,8 @@ docker compose exec postgres psql -U sitesync -d sitesync \
 
 Stop it with `docker compose down`, or `docker compose down -v` to wipe all data too.
 
+If you ran the stack before the edge store moved from H2 to SQLite, wipe it once with `docker compose down -v`. A new edge store starts `siteSeq` at 1, and the cloud rejects numbers it has already seen for that site.
+
 ## Run the outage drill
 
 With the stack running:
@@ -98,7 +100,7 @@ PASS
 The other scripts:
 
 - `scripts/load.sh [seconds]` sends random scans to both sites (default 60s; `0` runs until interrupted).
-- `scripts/drill-crash.sh` force-kills Site A's edge-agent (SIGKILL, like pulling the plug) 20 times while it's scanning, then checks that every scan it acknowledged reached the cloud and no `siteSeq` was handed out twice. `CRASHES` and `SCANNERS` (default 4) change the run. **It fails today:** H2 still loses a few acknowledged scans when it's killed ([ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md)).
+- `scripts/drill-crash.sh` force-kills Site A's edge-agent (SIGKILL, like pulling the plug) 20 times while it's scanning, then checks that every scan it acknowledged reached the cloud and no `siteSeq` was handed out twice. `CRASHES` and `SCANNERS` (default 4) change the run. See [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) for why the edge store is SQLite.
 - `scripts/replay-dlq.sh` moves every dead-lettered message back to `inventory-events`, after you've fixed whatever made them fail.
 
 ## APIs
@@ -147,7 +149,7 @@ Each service reads `application.yml`; these environment variables override it. I
 |---|---|---|
 | edge-agent | `SITE_ID`, `SITE_TOKEN` | required |
 | | `INGEST_URL` | `http://localhost:8080` |
-| | `EDGE_DATA_DIR` (H2 files) | `./data` |
+| | `EDGE_DATA_DIR` (SQLite files) | `./data` |
 | ingest-api | `SITE_A_TOKEN`, `SITE_B_TOKEN` | required |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | `http://localhost:4566`, `inventory-events`, `us-east-1` |
 | event-processor | `DATABASE_PASSWORD` | required |
@@ -161,7 +163,7 @@ Sync timings (batch size, backoff base and cap, startup delay, outbox retention)
 
 ```
 common/            event contract: InventoryEvent, EventBatch, SiteId, Sku
-edge-agent/        scan API, H2 store, outbox, sync worker
+edge-agent/        scan API, SQLite store, outbox, sync worker
 ingest-api/        authenticated batch ingest, publishes to SQS
 event-processor/   SQS consumer, Postgres writes, level recompute, reporting views
 docker-compose.yml local stack; Dockerfile builds every service

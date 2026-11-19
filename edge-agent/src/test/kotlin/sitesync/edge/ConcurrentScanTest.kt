@@ -14,7 +14,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlin.random.Random
 
-/** Each test class gets its own context and therefore its own fresh H2 database. */
+/** Each test class gets its own context and therefore its own fresh SQLite database. */
 @MicronautTest(transactional = false)
 class ConcurrentScanTest(
     @param:Client("/") private val client: HttpClient,

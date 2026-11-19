@@ -33,14 +33,14 @@ data class OutboxRow(
 @MappedEntity("site_sequence")
 data class SiteSequence(@field:Id val id: Int, val nextSeq: Long)
 
-@JdbcRepository(dialect = Dialect.H2)
+@JdbcRepository(dialect = Dialect.SQLITE)
 interface LocalInventoryRepository : CrudRepository<LocalInventory, String> {
     fun findBySku(sku: String): LocalInventory?
 
     fun findAllOrderBySku(): List<LocalInventory>
 }
 
-@JdbcRepository(dialect = Dialect.H2)
+@JdbcRepository(dialect = Dialect.SQLITE)
 interface OutboxRepository : CrudRepository<OutboxRow, UUID> {
     fun findByEventId(eventId: UUID): OutboxRow?
 
@@ -58,7 +58,7 @@ interface OutboxRepository : CrudRepository<OutboxRow, UUID> {
     fun deleteBySentAtLessThan(cutoff: Instant): Long
 }
 
-@JdbcRepository(dialect = Dialect.H2)
+@JdbcRepository(dialect = Dialect.SQLITE)
 interface SiteSequenceRepository : GenericRepository<SiteSequence, Int> {
     /** Takes the row lock; concurrent scans wait here until this transaction ends. */
     @Query("UPDATE site_sequence SET next_seq = next_seq + 1 WHERE id = 1")
