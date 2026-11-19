@@ -1,0 +1,13 @@
+<configuration>
+    <!-- Selected in Fleet.kt's main. Hundreds of edge-agent contexts would bury the fleet's own
+         report under their startup and sync-retry lines, so only warnings get through. -->
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss} %-5level %logger{20} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <logger name="sitesync.fleet" level="info"/>
+    <root level="warn">
+        <appender-ref ref="STDOUT"/>
+    </root>
+</configuration>

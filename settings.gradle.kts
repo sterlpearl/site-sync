@@ -10,4 +10,5 @@ include(
     "edge-agent",
     "ingest-api",
     "event-processor",
+    "fleet-sim",
 )

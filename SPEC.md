@@ -69,6 +69,7 @@ site-sync/
 ├── edge-agent/        local scan API, SQLite store, outbox, sync worker
 ├── ingest-api/        authenticated batch ingest, publishes to SQS
 ├── event-processor/   SQS consumer, Postgres writes, level recompute
+├── fleet-sim/         scale-test load generator: many edge-agents in one JVM (docs/scale-test.md)
 ├── docker-compose.yml
 ├── Dockerfile         one build stage, a runtime target per service
 ├── docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
@@ -311,6 +312,7 @@ Scripts:
 - `scripts/drill-crash.sh`: scans continuously at Site A while force-killing its edge-agent (SIGKILL) at random moments and restarting it, 20 times by default. Then it checks that every scan Site A acknowledged reached the cloud, no `siteSeq` was handed out twice, Site A's local on-hand matches the cloud's for every SKU, and the cloud has no gap. Prints pass or fail.
 - `scripts/drill-alerts.sh`: makes each alert fire and then resolve on the running stack. It cuts Site A off (`SITE_OFFLINE`), sends a drill site's events with a missing sequence number straight to SQS (`SITE_GAP`), and sends a poison message that gets dead-lettered (`DLQ_NOT_EMPTY`). It removes the drill site's rows and its dead-lettered message afterwards. Compose runs the processor with short thresholds (`ALERTS_OFFLINE_AFTER` 45s, `ALERTS_GAP_FOR` 30s, check every 5s) and the edge with a 10s heartbeat, so the drill takes minutes.
 - `scripts/drill-powercut.sh`: runs its own edge-agent, outside the stack, with its data directory on LazyFS, a FUSE file system that drops writes that weren't fsynced. It scans continuously, then cuts the power (SIGKILL, then LazyFS drops its unsynced data) and restarts, 10 times by default. Then it checks that no `siteSeq` was acknowledged twice, a new scan's `siteSeq` is above every acknowledged one, the outbox holds exactly that many events, and on-hand per SKU covers the acknowledged scans. It first runs a control with `synchronous=OFF`, which must fail those checks, or the drill can't detect loss. Sync is off, so the cloud isn't touched. Prints pass or fail.
+- `scripts/fleet-rehearsal.sh`: the scale test's local rehearsal (docs/scale-test.md). It runs `fleet-sim`, one edge-agent context per simulated site (50 by default, each with its own token and SQLite file), through its own Toxiproxy proxy. It cuts that link mid-run, then checks that every site ends complete in the cloud and reports catch-up time, peak backlog, queue depth, and throughput. It generates the fleet's tokens for each run, and removes the fleet's rows from Postgres afterwards. Prints pass or fail.
 - `scripts/replay-dlq.sh`: moves DLQ messages back.
 
 ### 7.1 AWS test environment (`infra/terraform`)

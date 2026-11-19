@@ -1,0 +1,13 @@
+# Used only by scripts/fleet-rehearsal.sh, layered on docker-compose.yml:
+#   - ingest-api also accepts the simulated fleet's sites (tokens generated per run, never committed);
+#   - Toxiproxy publishes a port for the fleet, so the rehearsal can cut the fleet's link.
+services:
+  ingest-api:
+    environment:
+      MICRONAUT_CONFIG_FILES: /config/fleet-tokens.yml
+    volumes:
+      - ${FLEET_TOKENS_YML:?set by scripts/fleet-rehearsal.sh}:/config/fleet-tokens.yml:ro
+
+  toxiproxy:
+    ports:
+      - "127.0.0.1:8670:8670"
