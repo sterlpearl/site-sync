@@ -1,5 +1,6 @@
 package sitesync.ingest
 
+import io.micronaut.context.annotation.Property
 import io.micronaut.http.HttpHeaders
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
@@ -17,6 +18,7 @@ import sitesync.common.Heartbeat
 import sitesync.common.HeartbeatReceived
 import sitesync.common.InventoryEvent
 import sitesync.common.SiteId
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -39,6 +41,7 @@ class IngestController(
     private val auth: SiteAuthenticator,
     private val publisher: EventPublisher,
     private val json: JsonMapper,
+    @param:Property(name = "ingest.retry-after") private val retryAfter: Duration,
 ) {
     // The body is taken raw so the token is checked before anything parses it.
     @Post("/events:batch")
@@ -70,8 +73,7 @@ class IngestController(
             publisher.publish(batch)
             HttpResponse.accepted<BatchAccepted>().body(BatchAccepted(batch.batchId, batch.events.size))
         } catch (e: PublishFailedException) {
-            HttpResponse.status<BatchRejected>(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(BatchRejected("queue unavailable, retry the whole batch", listOf(e.message.orEmpty())))
+            unavailable("queue unavailable, retry the whole batch", e)
         }
     }
 
@@ -101,10 +103,15 @@ class IngestController(
             publisher.publish(HeartbeatReceived(heartbeat, Instant.now()))
             HttpResponse.accepted<Any>()
         } catch (e: PublishFailedException) {
-            HttpResponse.status<BatchRejected>(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(BatchRejected("queue unavailable, retry later", listOf(e.message.orEmpty())))
+            unavailable("queue unavailable, retry later", e)
         }
     }
+
+    /** SPEC 6.2: a 503 tells the edge how long to wait (it adds its own jitter on top). */
+    private fun unavailable(message: String, e: PublishFailedException): HttpResponse<BatchRejected> =
+        HttpResponse.status<BatchRejected>(HttpStatus.SERVICE_UNAVAILABLE)
+            .header(HttpHeaders.RETRY_AFTER, retryAfter.toSeconds().toString())
+            .body(BatchRejected(message, listOf(e.message.orEmpty())))
 
     private fun forbidden(reason: String): HttpResponse<BatchRejected> =
         HttpResponse.status<BatchRejected>(HttpStatus.FORBIDDEN).body(BatchRejected("forbidden", listOf(reason)))
