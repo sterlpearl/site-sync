@@ -71,7 +71,7 @@ site-sync/
 ├── event-processor/   SQS consumer, Postgres writes, level recompute
 ├── docker-compose.yml
 ├── Dockerfile         one build stage, a runtime target per service
-├── docker/            LocalStack queue init script, Toxiproxy config
+├── docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
 ├── scripts/           outage drill, DLQ replay, load generator
 └── docs/adr/          one ADR per decision in section 9
 ```
@@ -308,6 +308,7 @@ Scripts:
 - `scripts/drill-outage.sh`: cuts Site A through Toxiproxy for 2 minutes while scanning continues, restores it, waits, then checks that Site A's local on-hand matches the cloud's `inventory_level` for every SKU. Prints pass or fail.
 - `scripts/drill-crash.sh`: scans continuously at Site A while force-killing its edge-agent (SIGKILL) at random moments and restarting it, 20 times by default. Then it checks that every scan Site A acknowledged reached the cloud, no `siteSeq` was handed out twice, Site A's local on-hand matches the cloud's for every SKU, and the cloud has no gap. Prints pass or fail.
 - `scripts/drill-alerts.sh`: makes each alert fire and then resolve on the running stack. It cuts Site A off (`SITE_OFFLINE`), sends a drill site's events with a missing sequence number straight to SQS (`SITE_GAP`), and sends a poison message that gets dead-lettered (`DLQ_NOT_EMPTY`). It removes the drill site's rows and its dead-lettered message afterwards. Compose runs the processor with short thresholds (`ALERTS_OFFLINE_AFTER` 45s, `ALERTS_GAP_FOR` 30s, check every 5s) and the edge with a 10s heartbeat, so the drill takes minutes.
+- `scripts/drill-powercut.sh`: runs its own edge-agent, outside the stack, with its data directory on LazyFS, a FUSE file system that drops writes that weren't fsynced. It scans continuously, then cuts the power (SIGKILL, then LazyFS drops its unsynced data) and restarts, 10 times by default. Then it checks that no `siteSeq` was acknowledged twice, a new scan's `siteSeq` is above every acknowledged one, the outbox holds exactly that many events, and on-hand per SKU covers the acknowledged scans. It first runs a control with `synchronous=OFF`, which must fail those checks, or the drill can't detect loss. Sync is off, so the cloud isn't touched. Prints pass or fail.
 - `scripts/replay-dlq.sh`: moves DLQ messages back.
 
 ## 8. Milestones

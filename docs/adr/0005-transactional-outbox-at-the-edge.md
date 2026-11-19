@@ -62,5 +62,22 @@ Upgrading a site that ran H2 isn't supported: the new store starts `siteSeq` at 
 - An event recorded locally can't be lost before it's sent, and an event can't be sent without being recorded locally.
 - `GET /sync/status` shows the unsent count, so a backlog is visible at the site.
 - **Cost of `synchronous=FULL`:** one disk sync per scan. That's well within a single site's scan rate.
-- **Not covered:** a power cut to the whole machine. The drill kills the process, and data already handed to the operating system survives that. `synchronous=FULL` asks the disk to keep each commit, but the drill doesn't test a power cut, and some disks acknowledge a sync before the data is safe.
+- **Power cuts:** the crash drill kills the process, and data already handed to the operating system survives that. A power cut also loses what the OS hadn't written to disk. `scripts/drill-powercut.sh` now tests that (see the third amendment). **Still not covered:** disks that acknowledge a sync before the data is safe. Only real hardware can test that.
 - Verified by `ScanApiTest` (the outbox row matches the returned event, unsent), `OutboxSyncTest` (pruning keeps recent and unsent rows), and `SyncEndToEndTest`, where 250 scans pile up in the outbox while the link is cut and drain once it's restored, and by `scripts/drill-crash.sh` (see the amendments).
+
+## Amendment 3 (2026-11-19): power cuts
+
+`scripts/drill-powercut.sh` (issue #11) runs one edge-agent with its data directory on [LazyFS](https://github.com/dsrhaslab/lazyfs) 0.3.1. LazyFS is a FUSE file system that keeps writes in its own cache until they're fsynced and drops them on command. Each round scans with 4 scanners for 2–5 seconds, then cuts the power: SIGKILL, then `lazyfs::clear-cache`. Then it restarts the edge on what's left. Sync is off, so the cloud isn't involved.
+
+The drill first runs a **control** with `synchronous=OFF`, where SQLite doesn't fsync commits. That must lose scans, or the drill can't detect anything. It does: after the second cut, a new scan got `siteSeq` 1 again. Hundreds of acknowledged `siteSeq`s had been handed out twice, and every SKU had less on hand than its acknowledged scans.
+
+With the edge's own settings (WAL + `synchronous=FULL`):
+
+| Run | Power cuts | Acknowledged scans | Lost | Next `siteSeq` / outbox rows |
+|---|---|---|---|---|
+| trial | 3 | 1,875 | 0 | 1,876 / 1,876 |
+| full | 10 | 6,521 | 0 | 6,522 / 6,522 |
+
+**Result:** every acknowledged scan survived every power cut, and the sequence stayed gapless. `synchronous=FULL` is what makes this hold: the control shows the same workload losing everything without it.
+
+This covers the operating system losing its cache. It doesn't cover a disk or controller that says a write is synced when it isn't. That needs real hardware, or a hardware fault injector.

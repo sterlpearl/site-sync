@@ -21,3 +21,26 @@ COPY --from=build /src/ingest-api/build/libs/*-all.jar /app/app.jar
 
 FROM runtime AS event-processor
 COPY --from=build /src/event-processor/build/libs/*-all.jar /app/app.jar
+
+# --- Power-cut drill only (scripts/drill-powercut.sh, SPEC 7). Never built by compose. ---
+# LazyFS (https://github.com/dsrhaslab/lazyfs) is a FUSE file system that keeps writes in its own
+# cache until they're fsynced, and drops them on command: a power cut for one directory.
+FROM eclipse-temurin:25-jre AS lazyfs-build
+ARG LAZYFS_COMMIT=045a0b3a1126725e693934e29d3ba15e08cc39ec # tag 0.3.1
+# CMake 4 refuses LazyFS's vendored dependencies, which declare compatibility with CMake < 3.5.
+ENV CMAKE_POLICY_VERSION_MINIMUM=3.5
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        g++ cmake make git ca-certificates libfuse3-dev \
+    && git clone https://github.com/dsrhaslab/lazyfs.git /opt/lazyfs \
+    && cd /opt/lazyfs && git checkout --quiet "$LAZYFS_COMMIT" \
+    && cd libs/libpcache && ./build.sh \
+    && cd /opt/lazyfs/lazyfs && ./build.sh
+
+FROM edge-agent AS edge-agent-powercut
+RUN apt-get update && apt-get install -y --no-install-recommends fuse3 procps && rm -rf /var/lib/apt/lists/*
+COPY --from=lazyfs-build /opt/lazyfs/libs/libpcache/build /opt/lazyfs/libs/libpcache/build
+COPY --from=lazyfs-build /opt/lazyfs/lazyfs/build/lazyfs /opt/lazyfs/lazyfs/build/lazyfs
+COPY docker/powercut/lazyfs.toml /etc/lazyfs.toml
+COPY docker/powercut/start.sh /usr/local/bin/start-powercut
+ENV LD_LIBRARY_PATH=/opt/lazyfs/libs/libpcache/build:/opt/lazyfs/libs/libpcache/build/_deps/spdlog-build
+ENTRYPOINT ["start-powercut"]
