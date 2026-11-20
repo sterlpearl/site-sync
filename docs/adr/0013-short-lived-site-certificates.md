@@ -123,3 +123,28 @@ Building step 1 tested this design against the pinned step-ca, in `SiteIdentityT
 - **The keys step writes are SEC1** (`EC PRIVATE KEY`). Enrolment converts them to PKCS#8 (`step crypto key format --pkcs8`) so the JDK can load them without a crypto library.
 
 Still open from the decision: a TPM-backed key store. The `SiteKeyStore` interface is in place; the store needs a TPM, or swtpm, to test against.
+
+## Amendment 2 (2026-11-20, proposed): how step 2 rolls out
+
+Step 2 is "ingest-api requires client certificates". Building it raises four questions the decision didn't cover. This is the proposed answer to each, for the owner to confirm before the code.
+
+1. **Switching over without a flag day.** The scale-test fleet (200 simulated sites) and the AWS test environment can't present certificates yet. The fleet would need enrolling, and the ALB needs step 4's HTTPS listener and trust store. So ingest-api gets `ingest.auth.mode`:
+   - `token`: today's behaviour. AWS uses this until step 4.
+   - `certificate`: the site is the CN of the verified client certificate, and tokens are ignored. Tests and the end state use this.
+   - `both`: a certificate if one is presented, otherwise a token. Compose uses this until the fleet is enrolled.
+
+   Step 3 then removes `token` and `both`, together with the tokens.
+2. **ingest-api's own server certificate.** With TLS terminated at ingest-api locally, ingest-api needs a server certificate the edges trust. A second JWK provisioner, `servers`, issues it with its own template: `CN=ingest-api`, DNS SANs for `ingest-api`, `toxiproxy` and `localhost`, and `serverAuth` and `clientAuth` usages, so it can renew itself over mTLS.
+
+   ingest-api renews it with the same `RenewalWorker` as the edge, moved into `common`. Micronaut's `micronaut.certificate.file` provider reloads the PEM files when they change, on both the server and the edge's HTTP client. **No new dependency.**
+3. **What "unknown site" means.** A certificate that verifies is from a site we enrolled, but the ADR keeps `401` for a CN that isn't a known site. The known sites become `ingest.sites`, a list. For now it defaults to the keys of `ingest.site-tokens`, so nothing changes until step 3.
+4. **The CRL, and when step-ca can't be reached.** ingest-api fetches `/1.0/crl` every minute and refuses revoked serials with `401`, a choice I made. If a fetch fails, it keeps the last CRL it had. If it has never had one, it refuses certificates. A step-ca outage then doesn't stop sync, but a fresh ingest-api can't accept sites until it has a CRL.
+
+   Locally, revocation is checked by the application rather than during the TLS handshake. The edge sees `401`, not a handshake failure, but it backs off and retries either way. In AWS (step 4), the ALB checks revocation during the handshake.
+
+Tests for step 2 would run against the same step-ca container as `SiteIdentityTest`, as `IngestApiTest`'s `401`/`403` cases move to certificates:
+- no certificate;
+- a certificate from another CA;
+- a revoked certificate;
+- a certificate for another site's path;
+- a certificate for an unknown CN.
