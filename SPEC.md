@@ -155,6 +155,23 @@ Heartbeat (a second coroutine, independent of the sync loop, so a backlog can't 
 3. On failure, log it and wait for the next interval. No backoff and no retry: the next heartbeat replaces this one.
 4. `edge.heartbeat.enabled` (default true) turns it off.
 
+Site certificate (ADR 0013). This is step 1 of its implementation: the edge gets and renews its certificate, but sync and heartbeat still use the bearer token until ingest-api requires certificates.
+
+1. **Enrolment** happens once per site, at install. `scripts/enrol-site.sh <site>` asks step-ca for a one-time token, valid for 1 hour, and runs `step ca certificate` with it on the edge's side, so the private key is generated there and never leaves. It writes three files into the site's identity directory (`EDGE_IDENTITY_DIR`):
+   - `site.crt`: the site certificate followed by the intermediate;
+   - `site.key`: an ECDSA P-256 key in PKCS#8 PEM, readable only by the agent;
+   - `ca-root.crt`: the root.
+
+   Compose does this with a one-shot `enrol-site-a` / `enrol-site-b` service, which skips a site that already has a key.
+2. **Renewal worker** (a third coroutine). Every `edge.identity.check-every` (default 10m), it checks whether two-thirds of the certificate's lifetime has passed. If so, it calls `POST /1.0/renew` on step-ca over mutual TLS, presenting the current certificate. step-ca returns a new certificate for the same key, which the worker writes atomically (a temp file, then a rename).
+
+   If the certificate has already expired, it renews with a bearer JWT instead: ES256, signed with the site key, with the certificate chain in the `x5cInsecure` header, `aud` = `<ca-url>/1.0/renew` and `sub` = the site ID. step-ca accepts that for up to 14 days after expiry. After that, the site needs a new enrolment token.
+
+   A failure is logged once and retried at the next check. Scanning and the outbox never depend on it.
+3. **The key** sits behind a small interface (`SiteKeyStore`). The only store so far is `file`. A TPM-backed store, for edges that have one, is a follow-up: it needs a TPM, or a software TPM, to test against.
+4. `GET /sync/status` adds `certificateExpiresAt`, which is null when there's no certificate.
+5. `edge.identity.enabled` defaults to false. Compose sets it to true.
+
 ### 6.2 ingest-api
 
 - `POST /v1/sites/{siteId}/events:batch`
@@ -300,7 +317,16 @@ In compose, every service exports to a Jaeger container (`jaegertracing/jaeger:2
 - `toxiproxy`, sitting between each edge-agent and ingest-api
 - `ingest-api`
 - `event-processor`
-- `edge-site-a` and `edge-site-b`, each with its own SQLite volume and token
+- `edge-site-a` and `edge-site-b`, each with its own SQLite volume and token, and an identity volume holding its certificate (6.1)
+- `step-ca` (`smallstep/step-ca:0.30.2`), the site CA from ADR 0013. On first start it creates a root and an intermediate. Each start applies `docker/step-ca/configure.sh`:
+  - a JWK provisioner, `enrol`, for one-time enrolment tokens;
+  - certificates of 24h by default (1 minute to 24 hours allowed);
+  - renewal after expiry for 14 days;
+  - the site template: `CN=<site>`, the URI `spiffe://site-sync/site/<site>`, `clientAuth` only;
+  - a CRL at `/1.0/crl`.
+
+  Its password comes from `STEPCA_PASSWORD` in `.env`. Locally the root key stays in the CA's volume; in production it's kept offline (ADR 0013).
+- `enrol-site-a` and `enrol-site-b`: one-shot `smallstep/step-cli` services that enrol each site once (6.1)
 - `jaeger`, receiving traces from every service (6.7)
 
 The dashboard (6.6) is at `http://localhost:8080/dashboard`, and traces (6.7) at `http://localhost:16686`.

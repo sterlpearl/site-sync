@@ -42,14 +42,14 @@ You need Docker (with Compose), bash, and curl.
 
 ```sh
 cp .env.example .env
-# Fill in SITE_A_TOKEN, SITE_B_TOKEN and DATABASE_PASSWORD; any random strings work locally:
+# Fill in SITE_A_TOKEN, SITE_B_TOKEN, DATABASE_PASSWORD and STEPCA_PASSWORD; any random strings work locally:
 #   openssl rand -hex 24
 docker compose up -d --build
 ```
 
 The first build compiles everything inside Docker and takes a couple of minutes. Compose refuses to start if a value in `.env` is missing.
 
-The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
+The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. For now the sites still authenticate to ingest-api with their tokens, until ingest-api requires certificates (step 2 of the ADR). To enrol a site outside compose, see `scripts/enrol-site.sh`. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
 
 | | URL |
 |---|---|

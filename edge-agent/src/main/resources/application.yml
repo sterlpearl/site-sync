@@ -33,6 +33,13 @@ edge:
   heartbeat:
     enabled: true
     interval: ${HEARTBEAT_INTERVAL:60s}
+  # The site certificate (ADR 0013, SPEC 6.1). Enrolled once by scripts/enrol-site.sh; renewed here.
+  identity:
+    enabled: ${EDGE_IDENTITY_ENABLED:false}
+    dir: ${EDGE_IDENTITY_DIR:./identity}
+    ca-url: ${STEP_CA_URL:`https://localhost:9000`}
+    check-every: 10m
+    renew-after: 0.67
 
 datasources:
   default:

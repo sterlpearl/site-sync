@@ -1,6 +1,6 @@
 # ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
 
-- **Status:** Accepted (design). None of it is built yet (issue #7).
+- **Status:** Accepted. Step 1 of the implementation outline is built (enrolment and renewal); see "Amendment 1" for what building it found.
 - **Date:** 2026-11-19
 - **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
 
@@ -107,3 +107,19 @@ Each site authenticates to ingest-api with a **24-hour X.509 client certificate*
 - AWS re:Post: [Configure mTLS on an ALB with a private CA](https://repost.aws/knowledge-center/elb-alb-configure-private-ca-mtls) (CRLs must be PEM)
 - smallstep: [step-ca in production](https://smallstep.com/docs/step-ca/certificate-authority-server-production/) (the CRL setting)
 
+
+## Amendment 1 (2026-11-20): what step-ca 0.30.2 actually does
+
+Building step 1 tested this design against the pinned step-ca, in `SiteIdentityTest` and the compose stack, and against its source:
+
+- **Renewal over mTLS** is `POST /1.0/renew`, presenting the current certificate. It returns `201` with `crt`, `ca` and `certChain`, for the same key.
+- **Renewal after expiry works on 0.30.2.** An expired certificate can't complete a TLS handshake, so the edge sends a bearer JWT instead: ES256, signed with the site key, the chain in the `x5cInsecure` header, `iss` = `step-ca-client/1.0`, `aud` = `<ca>/1.0/renew`, `sub` = the site ID, and a fresh `jti`. step-ca refuses a `jti` it has seen. `kid` isn't checked. The edge builds this token with the JDK alone.
+- **Revoked serials can't renew,** by either path, and appear in the CRL at `/1.0/crl` (DER). The CRL is regenerated on each revocation.
+- **The 14-day limit on renewal after expiry can't be configured in step-ca.** `allowRenewalAfterExpiry` is a plain boolean: once it's on, step-ca renews a certificate however long ago it expired. The source of `DefaultAuthorizeRenew` checks only `now.After(cert.NotAfter)`, the claims have no duration, and webhooks don't run on renewal. So as built, an expired certificate's key works for renewal indefinitely, until its serial is revoked. **The owner needs to decide how to bound it.** The options:
+  1. Accept no bound, and make revocation part of decommissioning a site. Simplest, but a forgotten site's stolen key keeps working.
+  2. Put a small renewal gate in front of step-ca. It refuses a bearer renew token whose certificate expired more than 14 days ago, and passes everything else through. That's about 50 lines and one more container.
+  3. Turn renewal after expiry off. Then a site that is offline past its certificate (24 hours) needs a new enrolment token: secure, but bad for the long outages this system is for.
+- **step-ca won't backdate certificates,** so a test can't fake a long-expired one. Tests use 1-minute certificates and wait.
+- **The keys step writes are SEC1** (`EC PRIVATE KEY`). Enrolment converts them to PKCS#8 (`step crypto key format --pkcs8`) so the JDK can load them without a crypto library.
+
+Still open from the decision: a TPM-backed key store. The `SiteKeyStore` interface is in place; the store needs a TPM, or swtpm, to test against.
