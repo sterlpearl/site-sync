@@ -16,6 +16,7 @@ import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.runtime.event.annotation.EventListener
 import io.micronaut.scheduling.TaskExecutors
 import io.micronaut.scheduling.annotation.ExecuteOn
+import com.fasterxml.jackson.annotation.JsonInclude
 import io.micronaut.serde.annotation.Serdeable
 import jakarta.annotation.PreDestroy
 import jakarta.inject.Singleton
@@ -55,7 +56,13 @@ data class SyncConfig @ConfigurationInject constructor(
 )
 
 @Serdeable
-data class SyncStatus(val unsent: Long, val lastSuccessfulSync: Instant?, val currentBackoffMillis: Long)
+data class SyncStatus(
+    val unsent: Long,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS) val lastSuccessfulSync: Instant?,
+    val currentBackoffMillis: Long,
+    /** When the site certificate expires (SPEC 6.1); null without one. */
+    @field:JsonInclude(JsonInclude.Include.ALWAYS) val certificateExpiresAt: Instant? = null,
+)
 
 class SyncFailedException(message: String) : RuntimeException(message)
 
@@ -178,9 +185,9 @@ fun randomDelayUpTo(max: Duration, random: Random = Random.Default): Duration =
 
 @Controller("/sync")
 @ExecuteOn(TaskExecutors.BLOCKING)
-class SyncStatusController(private val worker: SyncWorker) {
+class SyncStatusController(private val worker: SyncWorker, private val identity: SiteIdentity) {
 
-    /** Unsent count, last successful sync, and the current backoff (zero when healthy). */
+    /** Unsent count, last successful sync, the current backoff (zero when healthy), and the certificate's expiry. */
     @Get("/status")
-    fun status(): SyncStatus = worker.status()
+    fun status(): SyncStatus = worker.status().copy(certificateExpiresAt = identity.expiresAt())
 }
