@@ -121,6 +121,22 @@ The outage drill (#8) also passed against this environment. 505 events piled up 
 3. **No sign of ADR 0004's recompute cost yet.** Scenario 3 ran at 202 messages/s against scenario 1's 205, with no COUNTED scans. But each (site, SKU) only gained about 18 events without a count, so this is a mild test. A longer run would be needed to find where the cost starts.
 4. **The reconnect surge (ADR 0006) was a non-event for ingest-api once it was sized right.** All 200 sites reconnected after 10 minutes, and their whole 119,595-event backlog moved to SQS within 55s, with no throttling and no errors. The processor, not ingest, decides how fast the cloud catches up.
 
+### Next AWS run (issues #26 and #27)
+
+The processor changes from #26 are built and tested locally, but not yet on AWS:
+- each receive's committed messages are deleted with one `DeleteMessageBatch`, not one call per message;
+- there are 8 pollers by default (was 2), with a pool of 12;
+- once a minute, the processor logs its median and p95 time to apply a message and to delete a batch.
+
+The next session is one apply. For each of the two ingest-api sizes in #27, it runs scenario 1, then scenario 2 if scenario 1 passes:
+
+| Run | ingest-api | What it answers |
+|---|---|---|
+| A | 0.25 vCPU / 512 MB at a 60% heap (`ingest_cpu=256`, `ingest_memory=512`) | #27: does the cheapest size survive 200 sites with the smaller heap? #26: the new processor's throughput, and its timing lines |
+| B, only if A's ingest-api is killed or saturated | 0.5 vCPU / 1 GB (`ingest_cpu=512`, `ingest_memory=1024`) | #27: the smallest size that holds |
+
+#26 is done when scenario 1's oldest message stays under 60s and scenario 2's cloud is complete within 10 minutes. If not, the timing lines show whether applying or deleting takes the time, and so which next step to take. The estimate is about $1.50 with the same procedure as before, including turning off Private Relay.
+
 ### Problems running it (fixed)
 - **iCloud Private Relay** sends plain-HTTP traffic from every app out through Apple's rotating relay addresses. The ALB only admits `allowed_cidrs`, so it silently dropped all of the Mac's port-80 traffic, while HTTPS (the IP lookup) went out directly. Turn off "Limit IP address tracking" for the network, or Private Relay altogether, for the session. The Terraform README now says this.
 - On the first apply, ECS started tasks before the execution role's new secret permission was in place (`AccessDenied`, then a retry). Both services now depend on that policy.

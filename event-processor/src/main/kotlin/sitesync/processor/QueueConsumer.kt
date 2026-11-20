@@ -26,10 +26,15 @@ import sitesync.common.HeartbeatReceived
 import sitesync.common.InventoryEvent
 import sitesync.common.MessageKind
 import software.amazon.awssdk.services.sqs.SqsAsyncClient
+import software.amazon.awssdk.services.sqs.model.DeleteMessageBatchRequestEntry
 import software.amazon.awssdk.services.sqs.model.Message
 import java.sql.SQLException
 import java.time.Duration
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toKotlinDuration
+
+private val STATS_INTERVAL = 1.minutes
 
 @ConfigurationProperties("processor")
 data class ProcessorConfig @ConfigurationInject constructor(
@@ -42,10 +47,11 @@ data class ProcessorConfig @ConfigurationInject constructor(
 )
 
 /**
- * Long-polls SQS with [ProcessorConfig.pollers] coroutines. Each message is applied in its own
- * Postgres transaction and deleted only after that commits. A message that fails for any
- * reason (poison, sequence reuse, database down) is left on the queue: SQS redelivers it once
- * the visibility timeout passes, and after 5 receives the redrive policy moves it to the DLQ.
+ * Long-polls SQS with [ProcessorConfig.pollers] coroutines (SPEC 6.3). Each message is applied in
+ * its own Postgres transaction. Once a receive's messages have been applied, the ones that
+ * committed are deleted with one DeleteMessageBatch. A message that fails for any reason
+ * (poison, sequence reuse, database down) is left on the queue: SQS redelivers it once the
+ * visibility timeout passes, and after 5 receives the redrive policy moves it to the DLQ.
  */
 @Singleton
 class QueueConsumer(
@@ -59,11 +65,18 @@ class QueueConsumer(
 
     // Dispatchers.IO because the JDBC work in EventStore blocks.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineName("queue-consumer"))
+    private val stats = ConsumerStats()
 
     @EventListener
     fun start(@Suppress("UNUSED_PARAMETER") event: StartupEvent) {
         log.info("Starting {} pollers on queue {}", config.pollers, config.queueName)
         repeat(config.pollers) { n -> scope.launch(CoroutineName("poller-$n")) { poll() } }
+        scope.launch(CoroutineName("consumer-stats")) {
+            while (currentCoroutineContext().isActive) {
+                delay(STATS_INTERVAL)
+                stats.drain()?.let { log.info("{}", it) }
+            }
+        }
     }
 
     @PreDestroy
@@ -84,7 +97,8 @@ class QueueConsumer(
                 delay(config.errorDelay.toKotlinDuration())
                 continue
             }
-            messages.forEach { handle(queueUrl, it) }
+            val committed = messages.filter { message -> stats.timeApply { handle(message) } }
+            delete(queueUrl, committed)
         }
     }
 
@@ -102,8 +116,9 @@ class QueueConsumer(
         }
     }
 
-    private suspend fun handle(queueUrl: String, message: Message) {
-        val applied = when (val kind = message.messageAttributes()[MessageKind.ATTRIBUTE]?.stringValue() ?: MessageKind.EVENT) {
+    /** True once the message's work is committed and it can be deleted. */
+    private fun handle(message: Message): Boolean =
+        when (val kind = message.messageAttributes()[MessageKind.ATTRIBUTE]?.stringValue() ?: MessageKind.EVENT) {
             MessageKind.EVENT -> applyEvent(message)
             MessageKind.HEARTBEAT -> applyHeartbeat(message)
             else -> {
@@ -111,14 +126,30 @@ class QueueConsumer(
                 false
             }
         }
-        if (!applied) return
+
+    /** One DeleteMessageBatch for a receive's committed messages (at most 10, SQS's batch limit). */
+    private suspend fun delete(queueUrl: String, committed: List<Message>) {
+        if (committed.isEmpty()) return
+        val started = System.nanoTime()
         try {
-            sqs.deleteMessage { it.queueUrl(queueUrl).receiptHandle(message.receiptHandle()) }.await()
+            val response = sqs.deleteMessageBatch { request ->
+                request.queueUrl(queueUrl).entries(
+                    committed.mapIndexed { i, message ->
+                        DeleteMessageBatchRequestEntry.builder().id(i.toString()).receiptHandle(message.receiptHandle()).build()
+                    },
+                )
+            }.await()
+            // Already committed; a redelivered copy is deduped on eventId.
+            response.failed().forEach { failure ->
+                val message = committed[failure.id().toInt()]
+                log.warn("Message {}: delete failed ({}), it will be redelivered and ignored", message.messageId(), failure.code())
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Already committed; the redelivered copy is deduped on eventId.
-            log.warn("Message {}: delete failed, it will be redelivered and ignored: {}", message.messageId(), e.message)
+            log.warn("Deleting {} messages failed, they will be redelivered and ignored: {}", committed.size, e.message)
+        } finally {
+            stats.recordDelete(System.nanoTime() - started)
         }
     }
 
@@ -186,4 +217,47 @@ class QueueConsumer(
 
     private fun Throwable.isUniqueViolation(): Boolean =
         generateSequence(this) { it.cause }.any { it is SQLException && it.sqlState == "23505" }
+}
+
+/**
+ * Timings for the once-a-minute log line (SPEC 6.3): messages handled, and the median and p95
+ * time to apply one message and to delete one batch. The scale test reads it (issue #26).
+ */
+class ConsumerStats {
+    private val applies = ConcurrentLinkedQueue<Long>()
+    private val deletes = ConcurrentLinkedQueue<Long>()
+
+    fun <T> timeApply(block: () -> T): T {
+        val started = System.nanoTime()
+        try {
+            return block()
+        } finally {
+            applies.add(System.nanoTime() - started)
+        }
+    }
+
+    fun recordDelete(nanos: Long) {
+        deletes.add(nanos)
+    }
+
+    /** The summary since the last call, or null if nothing was handled. */
+    fun drain(): String? {
+        val apply = take(applies)
+        val delete = take(deletes)
+        if (apply.isEmpty()) return null
+        return "Handled ${apply.size} messages in the last minute; apply ${summary(apply)}; delete batch ${summary(delete)} " +
+            "(${delete.size} batches)"
+    }
+
+    private fun take(queue: ConcurrentLinkedQueue<Long>): LongArray =
+        generateSequence { queue.poll() }.toList().toLongArray().also { it.sort() }
+
+    companion object {
+        /** "median 1.2 ms, p95 3.4 ms" from sorted nanosecond timings. */
+        fun summary(sorted: LongArray): String {
+            if (sorted.isEmpty()) return "none"
+            fun at(q: Double) = sorted[((sorted.size - 1) * q).toInt()] / 1e6
+            return "median %.1f ms, p95 %.1f ms".format(at(0.5), at(0.95))
+        }
+    }
 }
