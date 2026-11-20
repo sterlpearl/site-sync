@@ -56,7 +56,7 @@ You need the AWS CLI and its Session Manager plugin (`brew install --cask sessio
    registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com
    aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
    for service in ingest-api event-processor; do
-     docker buildx build --platform linux/arm64 --target "$service" -t "$registry/site-sync/$service:latest" --push .
+     docker buildx build --platform linux/arm64 --target "$service" -t "$registry/site-sync/${service}:latest" --push .
    done
    ```
 5. **Everything else:** `tf apply`. RDS takes about 5–10 minutes. The processor creates the schema (Flyway) when it first starts.
