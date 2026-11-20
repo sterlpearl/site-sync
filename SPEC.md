@@ -165,12 +165,15 @@ Site certificate (ADR 0013). This is step 1 of its implementation: the edge gets
    Compose does this with a one-shot `enrol-site-a` / `enrol-site-b` service, which skips a site that already has a key.
 2. **Renewal worker** (a third coroutine). Every `edge.identity.check-every` (default 10m), it checks whether two-thirds of the certificate's lifetime has passed. If so, it calls `POST /1.0/renew` on step-ca over mutual TLS, presenting the current certificate. step-ca returns a new certificate for the same key, which the worker writes atomically (a temp file, then a rename).
 
-   If the certificate has already expired, it renews with a bearer JWT instead: ES256, signed with the site key, with the certificate chain in the `x5cInsecure` header, `aud` = `<ca-url>/1.0/renew` and `sub` = the site ID. step-ca accepts that for up to 14 days after expiry. After that, the site needs a new enrolment token.
+   If the certificate has already expired, it renews with a bearer JWT instead: ES256, signed with the site key, with the certificate chain in the `x5cInsecure` header, `aud` = `<ca-url>/1.0/renew` and `sub` = the site ID. step-ca accepts that however long ago it expired, unless the certificate has been revoked (ADR 0013 amendment 1).
 
    A failure is logged once and retried at the next check. Scanning and the outbox never depend on it.
 3. **The key** sits behind a small interface (`SiteKeyStore`). The only store so far is `file`. A TPM-backed store, for edges that have one, is a follow-up: it needs a TPM, or a software TPM, to test against.
 4. `GET /sync/status` adds `certificateExpiresAt`, which is null when there's no certificate.
 5. `edge.identity.enabled` defaults to false. Compose sets it to true.
+6. **Retiring a site, or replacing its device.** Revocation in step-ca works one serial at a time, and every renewal makes a new serial with the same key, so revoking doesn't block a site by itself (ADR 0013 amendment 1).
+   - To retire a site: remove it from ingest-api's known sites (6.2), which refuses any certificate for it, then revoke its current certificate with `scripts/enrol-site.sh retire <site> <serial or certificate file>`.
+   - To replace a site's device and keep its site ID: enrol the new device, then revoke the old device's current certificate the same way.
 
 ### 6.2 ingest-api
 
@@ -319,15 +322,15 @@ In compose, every service exports to a Jaeger container (`jaegertracing/jaeger:2
 - `ingest-api`
 - `event-processor`
 - `edge-site-a` and `edge-site-b`, each with its own SQLite volume and token, and an identity volume holding its certificate (6.1)
-- `step-ca` (`smallstep/step-ca:0.30.2`), the site CA from ADR 0013. On first start it creates a root and an intermediate. Each start applies `docker/step-ca/configure.sh`:
+- `step-ca` (`smallstep/step-ca:0.30.2`), the site CA from ADR 0013. On first start it creates a root and an intermediate. Each start applies `docker/step-ca/start.sh`:
   - a JWK provisioner, `enrol`, for one-time enrolment tokens;
   - certificates of 24h by default (1 minute to 24 hours allowed);
-  - renewal after expiry for 14 days;
+  - renewal after expiry, with no time limit (ADR 0013 amendment 1);
   - the site template: `CN=<site>`, the URI `spiffe://site-sync/site/<site>`, `clientAuth` only;
   - a CRL at `/1.0/crl`.
 
   Its password comes from `STEPCA_PASSWORD` in `.env`. Locally the root key stays in the CA's volume; in production it's kept offline (ADR 0013).
-- `enrol-site-a` and `enrol-site-b`: one-shot `smallstep/step-cli` services that enrol each site once (6.1)
+- `enrol-site-a` and `enrol-site-b`: one-shot services in the step-ca image that run `docker/step-ca/enrol.sh` to enrol each site once (6.1)
 - `jaeger`, receiving traces from every service (6.7)
 
 The dashboard (6.6) is at `http://localhost:8080/dashboard`, and traces (6.7) at `http://localhost:16686`.

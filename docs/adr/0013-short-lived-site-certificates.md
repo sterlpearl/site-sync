@@ -1,6 +1,6 @@
 # ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
 
-- **Status:** Accepted. Step 1 of the implementation outline is built (enrolment and renewal); see "Amendment 1" for what building it found.
+- **Status:** Accepted, with amendments 1 and 2 (2026-11-20). Step 1 of the implementation outline is built (enrolment and renewal).
 - **Date:** 2026-11-19
 - **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
 
@@ -57,7 +57,7 @@ Each site authenticates to ingest-api with a **24-hour X.509 client certificate*
 ### Lifecycle
 - **Enrolment (once per site):** an operator creates a one-time, 1-hour token for that site (`step ca token site-a`) and gives it to the installer. The edge uses it once to get its first certificate. No long-lived secret is ever stored.
 - **Renewal:** the edge renews its own certificate over mTLS, presenting the current one, at about two-thirds of its lifetime (every ~16 hours). This runs as a worker in edge-agent next to the sync worker, or as `step ca renew --daemon`.
-- **Long outages:** if the certificate expires while the site is offline, the edge can still renew with it for up to **14 days** after expiry (agreed with the owner) (step-ca's `allowRenewalAfterExpiry`). Beyond that, the site needs a new enrolment token. Scans keep queueing in the outbox either way, because the scan path never needs the cloud. There's an open step-ca report ([#1843](https://github.com/smallstep/certificates/issues/1843)) of renewal after expiry failing on one version, so the implementation must test this path against the version it pins.
+- **Long outages:** if the certificate expires while the site is offline, the edge can still renew with it, with no time limit (amendment 1 replaced the 14 days first agreed) (step-ca's `allowRenewalAfterExpiry`). Beyond that, the site needs a new enrolment token. Scans keep queueing in the outbox either way, because the scan path never needs the cloud. There's an open step-ca report ([#1843](https://github.com/smallstep/certificates/issues/1843)) of renewal after expiry failing on one version, so the implementation must test this path against the version it pins.
 - **Revocation of one site:** two layers.
   1. Mark its serial revoked in step-ca. Renewal fails, so the site is cut off within 24 hours at most.
   2. For an immediate cut-off, step-ca publishes a CRL (its `crl` setting, served at `/1.0/crl`) that ingest-api (locally) or the ALB trust store (in AWS) loads. The ALB takes CRLs only as PEM files in S3, so a small job converts and uploads it.
@@ -88,7 +88,7 @@ Each site authenticates to ingest-api with a **24-hour X.509 client certificate*
 - **Cost:** about $9/month for step-ca's Fargate task in AWS. The ALB's mTLS has no extra charge beyond the ALB that #8 needs anyway.
 - **Cost:** the edge depends on its clock being roughly right, within minutes, to judge certificate validity.
 - **Settled with the owner (2026-11-19):**
-  - The renewal-after-expiry window is **14 days**.
+  - The renewal-after-expiry window is **14 days**. (Replaced by amendment 1: no limit, and retiring a site blocks it.)
   - Keys go in a **TPM when the edge has one**, otherwise in a file only the agent can read. Enrolment records which kind each site uses.
   - **The compose stack runs step-ca too**, so local development and tests use the same certificate path as AWS. The tokens go away entirely (outline step 3).
 
@@ -119,14 +119,21 @@ Building step 1 tested this design against the pinned step-ca, in `SiteIdentityT
   1. Accept no bound, and make revocation part of decommissioning a site. Simplest, but a forgotten site's stolen key keeps working.
   2. Put a small renewal gate in front of step-ca. It refuses a bearer renew token whose certificate expired more than 14 days ago, and passes everything else through. That's about 50 lines and one more container.
   3. Turn renewal after expiry off. Then a site that is offline past its certificate (24 hours) needs a new enrolment token: secure, but bad for the long outages this system is for.
+
+  **Decided (owner, 2026-11-20): option 1, made complete.** Revoking alone isn't enough to retire a site. Every renewal issues a new serial for the same key, step-ca checks revocation one serial at a time, and its name policies aren't applied on renewal (`renewContext` in 0.30.2 checks only name constraints, with a TODO to add policies). So any certificate the site ever held that isn't revoked can still renew. Retiring a site is therefore two steps:
+  1. **Remove it from ingest-api's known sites** (`ingest.sites`, amendment 2). From then on ingest-api refuses any certificate for that site with `401`, however it was obtained. This is the step that actually blocks it.
+  2. **Revoke its current certificate** (`scripts/enrol-site.sh retire`), so it can't renew and appears in the CRL.
+
+  **What this leaves open:** replacing a site's device while keeping its site ID. The site stays known, so the old device's key can keep getting certificates for that site until its latest serial is revoked. Revoke the old device's current certificate when replacing it, the same way. If a device is lost before that's possible, its last serial has to come from what ingest-api saw; step 2 logs the serial the first time it sees each certificate, for that.
+
 - **step-ca won't backdate certificates,** so a test can't fake a long-expired one. Tests use 1-minute certificates and wait.
 - **The keys step writes are SEC1** (`EC PRIVATE KEY`). Enrolment converts them to PKCS#8 (`step crypto key format --pkcs8`) so the JDK can load them without a crypto library.
 
 Still open from the decision: a TPM-backed key store. The `SiteKeyStore` interface is in place; the store needs a TPM, or swtpm, to test against.
 
-## Amendment 2 (2026-11-20, proposed): how step 2 rolls out
+## Amendment 2 (2026-11-20, accepted by the owner): how step 2 rolls out
 
-Step 2 is "ingest-api requires client certificates". Building it raises four questions the decision didn't cover. This is the proposed answer to each, for the owner to confirm before the code.
+Step 2 is "ingest-api requires client certificates". Building it raises four questions the decision didn't cover. The owner accepted these answers on 2026-11-20.
 
 1. **Switching over without a flag day.** The scale-test fleet (200 simulated sites) and the AWS test environment can't present certificates yet. The fleet would need enrolling, and the ALB needs step 4's HTTPS listener and trust store. So ingest-api gets `ingest.auth.mode`:
    - `token`: today's behaviour. AWS uses this until step 4.
