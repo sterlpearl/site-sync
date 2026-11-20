@@ -12,7 +12,13 @@ Terraform runs from its Docker image, so nothing needs installing:
 
 ```bash
 cd infra/terraform
-tf() { docker run --rm -it -v "$PWD":/w -w /w -v "$HOME/.aws":/root/.aws:ro hashicorp/terraform:1.17.1 "$@"; }
+# Short-lived credentials from your profile (works with `aws login`, which Terraform can't refresh
+# through a read-only ~/.aws), passed in the environment, never printed.
+tf() {
+  eval "$(aws configure export-credentials --format env)"
+  docker run --rm -it -v "$PWD":/w -w /w -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN \
+    -e AWS_REGION=us-east-1 hashicorp/terraform:1.17.1 "$@"
+}
 ```
 
 ## Cost (us-east-1, while it's up)
@@ -20,7 +26,7 @@ tf() { docker run --rm -it -v "$PWD":/w -w /w -v "$HOME/.aws":/root/.aws:ro hash
 | | Choice | About |
 |---|---|---|
 | RDS | `db.t4g.micro`, single-AZ, 20 GB gp3 | $15/month (free tier if the account has it) |
-| Fargate | 2 tasks, 0.25 vCPU / 0.5 GB, ARM64 | $15/month |
+| Fargate | 2 tasks, 0.25 vCPU / 0.5 GB, ARM64 (ingest-api's size is `ingest_cpu` / `ingest_memory`) | $15/month |
 | Load balancer | 1 ALB | $17/month plus traffic |
 | Secrets | DB password in Secrets Manager (managed by RDS) | $0.40/month |
 | Site tokens | SSM Parameter Store, standard | $0 |
@@ -36,8 +42,15 @@ Nothing here has been applied yet. Each step below creates billable resources.
 
 You need the AWS CLI and its Session Manager plugin (`brew install --cask session-manager-plugin`), which ECS Exec uses.
 
+**On a Mac with iCloud Private Relay, turn it off for the session.** Either turn off "Limit IP address tracking" in the Wi-Fi network's details, or turn off Private Relay. Otherwise plain-HTTP traffic leaves through Apple's rotating relay addresses, not your IP, and the ALB silently drops it. To check, these two must print the same address:
+
+```bash
+curl -s https://checkip.amazonaws.com; curl -s http://checkip.amazonaws.com
+```
+
 1. **Variables:** `cp example.tfvars terraform.tfvars`, then set:
    - `allowed_cidrs` to the sites' public IPs. Without `certificate_arn`, the listener is plain HTTP and tokens cross the network unencrypted. The owner accepted that for short test sessions from those IPs only, with tokens generated for the run.
+   - For the scale test (docs/scale-test.md): `ingest_cpu = 1024` and `ingest_memory = 2048`. At the default 0.25 vCPU / 512 MB, ingest-api was killed for running out of memory under 200 sites.
    - `budget_email` to where the budget alerts should go. The budget is destroyed with everything else, so it guards the session, not the account afterwards.
 2. **Site tokens:** these are SSM SecureString parameters, created outside Terraform so they never enter its state. From the repo root, reading `.env`:
    ```bash
@@ -56,7 +69,7 @@ You need the AWS CLI and its Session Manager plugin (`brew install --cask sessio
    registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com
    aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
    for service in ingest-api event-processor; do
-     docker buildx build --platform linux/arm64 --target "$service" -t "$registry/site-sync/$service:latest" --push .
+     docker buildx build --platform linux/arm64 --target "$service" -t "$registry/site-sync/${service}:latest" --push .
    done
    ```
 5. **Everything else:** `tf apply`. RDS takes about 5–10 minutes. The processor creates the schema (Flyway) when it first starts.

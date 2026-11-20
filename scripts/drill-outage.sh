@@ -44,6 +44,8 @@ edge_curl() { curl -H "Authorization: Bearer $site_a_key" "$@"; }
 
 log()  { printf '[drill %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 fail() { log "$*"; echo "FAIL"; exit 1; }
+# set -e exits quietly; say where (the line number only: commands here can hold keys and tokens).
+trap 'log "stopped by a failed command on line $LINENO"' ERR
 
 toxi() { # toxi <method> <path> [json body]
   local args=(-sf -o /dev/null -X "$1" "$toxiproxy$2")

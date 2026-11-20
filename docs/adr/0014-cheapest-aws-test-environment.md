@@ -47,6 +47,7 @@ ingest-api gained `GET /health` for the load balancer, rather than adding Micron
 - **Cost:** local state. Fine for one operator; move to an S3 backend before more.
 - **Cost:** ECS Exec needs the Session Manager plugin on the operator's machine, and the processor task's ID changes on every restart.
 - **Cost:** budget data lags by hours, so the alert catches a forgotten environment, not a runaway within minutes.
+- **Found by the scale test (#10):** the smallest ingest-api, 0.25 vCPU / 512 MB, is fine for two sites but was killed for running out of memory under 200. Its size is now a variable, and the scale test used 1 vCPU / 2 GB. The processor at 0.25 vCPU tops out near 200 messages/s, but not because of CPU (docs/scale-test.md).
 
 ### Alternatives considered for operator access
 - **A short-lived bastion host:** about $0.01/hour, but one more instance, an SSH key, and an inbound port to open and remember to remove.

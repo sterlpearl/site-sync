@@ -15,8 +15,6 @@ locals {
     { name = "AWS_REGION", value = var.region },
     { name = "SQS_ENDPOINT", value = "https://sqs.${var.region}.amazonaws.com" },
     { name = "SQS_QUEUE_NAME", value = aws_sqs_queue.events.name },
-    # Use most of the 512 MB task for the heap (the JVM's default is a quarter).
-    { name = "JAVA_TOOL_OPTIONS", value = "-XX:MaxRAMPercentage=75" },
   ]
 
   log_options = {
@@ -35,8 +33,8 @@ resource "aws_ecs_task_definition" "ingest" {
   family                   = "${var.name}-ingest-api"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = 256
-  memory                   = 512
+  cpu                      = var.ingest_cpu
+  memory                   = var.ingest_memory
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.ingest.arn
 
@@ -50,7 +48,11 @@ resource "aws_ecs_task_definition" "ingest" {
     image        = "${aws_ecr_repository.service["ingest-api"].repository_url}:${var.image_tag}"
     essential    = true
     portMappings = [{ containerPort = 8080, protocol = "tcp" }]
-    environment  = local.sqs_env
+    environment = concat(local.sqs_env, [
+      # Heap as a share of the task's memory. The rest is for Netty's buffers, threads and
+      # metaspace; at 75% of 512 MB the container was killed under 200 sites (docs/scale-test.md).
+      { name = "JAVA_TOOL_OPTIONS", value = "-XX:MaxRAMPercentage=${var.ingest_max_ram_percent}" },
+    ])
     # ingest-api reads SITE_A_TOKEN for site-a, and so on (application.yml).
     secrets = concat(
       [
@@ -83,6 +85,8 @@ resource "aws_ecs_task_definition" "processor" {
     image     = "${aws_ecr_repository.service["event-processor"].repository_url}:${var.image_tag}"
     essential = true
     environment = concat(local.sqs_env, [
+      # Use most of the 512 MB task for the heap (the JVM's default is a quarter).
+      { name = "JAVA_TOOL_OPTIONS", value = "-XX:MaxRAMPercentage=75" },
       { name = "SQS_DLQ_NAME", value = aws_sqs_queue.dlq.name },
       # RDS for Postgres 16 requires TLS (rds.force_ssl is on by default).
       { name = "DATABASE_URL", value = "jdbc:postgresql://${aws_db_instance.main.endpoint}/${aws_db_instance.main.db_name}?sslmode=require" },
@@ -117,7 +121,9 @@ resource "aws_ecs_service" "ingest" {
   # A JVM needs a moment before /health answers.
   health_check_grace_period_seconds = 60
 
-  depends_on = [aws_lb_listener.http, aws_secretsmanager_secret_version.ingest_config]
+  # The execution role's policy must exist before the first task asks for its secrets, or ECS
+  # fails that task with AccessDenied and retries (seen on the first apply).
+  depends_on = [aws_lb_listener.http, aws_secretsmanager_secret_version.ingest_config, aws_iam_role_policy.execution_secrets]
 }
 
 resource "aws_ecs_service" "processor" {
@@ -126,6 +132,9 @@ resource "aws_ecs_service" "processor" {
   task_definition = aws_ecs_task_definition.processor.arn
   desired_count   = var.processor_desired_count
   launch_type     = "FARGATE"
+
+  # Its task reads the database password secret, so the same ordering as ingest-api.
+  depends_on = [aws_iam_role_policy.execution_secrets]
 
   # ECS Exec: the operator's way into the private database (a port forward through this task)
   # and to the dashboard, without a bastion host or an SSH key. See README.md.
