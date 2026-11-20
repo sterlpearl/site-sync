@@ -321,7 +321,7 @@ Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It 
 
 - **SQS:** `inventory-events`, and `inventory-events-dlq` after 5 receives, as locally.
 - **RDS:** Postgres 16, `db.t4g.micro`, single-AZ, in private subnets. The password is managed by RDS in Secrets Manager.
-- **ECS Fargate (ARM64, 0.25 vCPU / 0.5 GB):** ingest-api behind an ALB, and event-processor with no inbound traffic, so the dashboard (6.6) isn't reachable from the internet.
+- **ECS Fargate (ARM64, 0.25 vCPU / 0.5 GB):** ingest-api behind an ALB, and event-processor with no inbound traffic, so the dashboard (6.6) isn't reachable from the internet. ingest-api's size and heap share are variables (`ingest_cpu`, `ingest_memory`, `ingest_max_ram_percent`, default 60%). The scale test ran it at 1 vCPU / 2 GB, because 0.25 vCPU / 512 MB was killed for running out of memory under 200 sites (docs/scale-test.md).
 - **ALB:** health checks `GET /health` (6.2). It accepts traffic only from `allowed_cidrs`, uses HTTPS when given a certificate, and plain HTTP otherwise, for a short test only.
 - **No NAT gateway:** tasks run in public subnets with public IPs, and their security groups admit nothing from the internet (the ALB is the only way into ingest-api).
 - **Site tokens:** SSM SecureString parameters created outside Terraform, so no secret is in its state.

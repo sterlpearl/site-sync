@@ -45,6 +45,24 @@ variable "db_allocated_storage" {
   default     = 20
 }
 
+variable "ingest_cpu" {
+  description = "ingest-api task CPU units (256 = 0.25 vCPU). 256 saturated under 200 sites (docs/scale-test.md)."
+  type        = number
+  default     = 256
+}
+
+variable "ingest_memory" {
+  description = "ingest-api task memory in MiB; must be a valid Fargate pairing with ingest_cpu."
+  type        = number
+  default     = 512
+}
+
+variable "ingest_max_ram_percent" {
+  description = "ingest-api's JVM heap as a percentage of its task memory. The rest is for Netty buffers, threads and metaspace."
+  type        = number
+  default     = 60
+}
+
 variable "ingest_desired_count" {
   description = "Running ingest-api tasks."
   type        = number

@@ -6,7 +6,7 @@ Everything so far has run with 2 sites against LocalStack. This plan finds the l
 - processor throughput;
 - the recompute cost as history grows (ADR 0004).
 
-**Status:** the tools are built and rehearsed locally (results below). The AWS run hasn't happened yet. It needs the #8 environment applied, with the owner present.
+**Status:** run on AWS on 2026-11-19 (US evening; 2026-11-20 UTC). Results and findings are below, followed by the local rehearsals.
 
 ## Tools
 
@@ -87,6 +87,48 @@ Anything outside these is a finding to write up, with an issue or an ADR amendme
 3. Run scenarios 1 → 2 → 3, saving the CSVs and CloudWatch graphs.
 4. `terraform destroy`, and confirm in the billing console. #8's $10 budget alert guards the session itself, and goes with the destroy.
 5. Write up the results here, and open issues for what failed.
+
+## AWS results (2026-11-20 UTC)
+
+The #8 environment in `us-east-1`: the processor at 0.25 vCPU / 512 MB, RDS `db.t4g.micro`, and one task per service. The fleet ran on the operator's Mac, reaching the ALB over the internet. Each scenario used 200 sites × 1 scan/s for 900s.
+
+**Every scenario's hard check passed. No acknowledged scan was lost, and nothing reached the DLQ.** That includes the first scenario 1 run, during which ingest-api kept being killed (below). After draining that run's backlog, the edges had handed out 180,631 `siteSeq`s and RDS was complete through exactly 180,631. The check counts every `siteSeq` in the edges' SQLite files against the cloud's `complete_through_seq`, so it covers each site's whole history, not just the run.
+
+| | 1: steady state | 2: 10-min outage | 3: history growth |
+|---|---|---|---|
+| Scans acknowledged / stored | 179,506 / 179,506 | 179,273 / 179,273 | 179,487 / 179,487 (358,993 across both runs of these sites) |
+| Processor throughput, messages/s per minute (CloudWatch) | median 205, max 218 | median 195 while catching up | median 202, max 218 |
+| Processor CPU (median) | 60% | 57% | 58% |
+| RDS CPU (median) | 27% | 30% | 32% |
+| Oldest message in the queue | **111s** (criterion: under 60s) | **665s** | 134s |
+| Peak queue depth | 13,198 | **123,300** | 15,689 |
+| ingest-api | 16% CPU median, 13% memory, no 5xx, p99 2.3s | no 429, 503 or other 5xx during the reconnect; p99 0.4s | the same |
+| Edge backlog back to steady state after reconnecting | n/a | **55s** (criterion: under 5 min) | n/a |
+| Cloud complete after reconnecting | n/a | **818s** (criterion: under 10 min) | n/a |
+
+The outage drill (#8) also passed against this environment. 505 events piled up during a 2-minute cut, Site A caught up 19s after reconnecting, and all 20 SKUs matched between Site A and RDS.
+
+### Findings
+
+1. **ingest-api at 0.25 vCPU / 512 MB doesn't survive 200 sites.** In the first scenario 1 run, ECS killed it 9 times in 22 minutes, each time with `OutOfMemoryError: container killed due to memory usage` (exit 137). Its CPU was at 100% in between. The JVM had 75% of 512 MB as heap, which left too little for Netty's buffers, threads and metaspace. The load balancer returned about 12,300 502s, 503s and 504s.
+
+   Edges retried batches that ingest had already published before it timed out or died, so SQS saw about 273k messages for 47k events. The processor deduplicated them. The edges backed off and kept everything: 152,450 events were waiting in their outboxes at the end. Those drained in 53s once ingest-api was resized to 1 vCPU / 2 GB with a 60% heap (`ingest_cpu`, `ingest_memory`, `ingest_max_ram_percent`). The scenarios above ran at that size. Choosing the default size is issue #27.
+
+   This confirms ADR 0005 and 0006 under a real failure: the cloud failed, and no acknowledged scan was lost.
+2. **The processor has a ceiling of about 200 messages/s, and it isn't CPU.** Its throughput was the same with 13k or 120k messages queued, while CPU stayed near 58% and RDS near 30%. That's why scenario 1's oldest message reached 111s, and scenario 2's cloud took 13.6 minutes to be complete, not 10. Heartbeats are about 20 of those messages a second.
+
+   The cause isn't confirmed. The likely candidate is 2 pollers each applying one message per transaction, at roughly 10 ms of round-trips each. It's a throughput limit, not a correctness one. Next steps would be more pollers, applying a whole receive batch in one transaction, or a second processor task: issue #26.
+3. **No sign of ADR 0004's recompute cost yet.** Scenario 3 ran at 202 messages/s against scenario 1's 205, with no COUNTED scans. But each (site, SKU) only gained about 18 events without a count, so this is a mild test. A longer run would be needed to find where the cost starts.
+4. **The reconnect surge (ADR 0006) was a non-event for ingest-api once it was sized right.** All 200 sites reconnected after 10 minutes, and their whole 119,595-event backlog moved to SQS within 55s, with no throttling and no errors. The processor, not ingest, decides how fast the cloud catches up.
+
+### Problems running it (fixed)
+- **iCloud Private Relay** sends plain-HTTP traffic from every app out through Apple's rotating relay addresses. The ALB only admits `allowed_cidrs`, so it silently dropped all of the Mac's port-80 traffic, while HTTPS (the IP lookup) went out directly. Turn off "Limit IP address tracking" for the network, or Private Relay altogether, for the session. The Terraform README now says this.
+- On the first apply, ECS started tasks before the execution role's new secret permission was in place (`AccessDenied`, then a retry). Both services now depend on that policy.
+- Running Terraform in Docker with an `aws login` profile fails once the login token needs refreshing, because `~/.aws` is mounted read-only. The README's `tf` function now passes short-lived exported credentials instead.
+- Script fixes: zsh read `"$service:latest"` as a modifier; Docker needs absolute bind-mount paths; and sqlite3's `-readonly` mode can't open a checkpointed WAL-mode file.
+
+### Cost
+The environment was up about 4 hours, with ingest-api at 1 vCPU for the last 2. The estimate is about $2: SQS requests for about 900k messages, the ALB, Fargate and RDS by the hour, and RDS burst CPU credits. Cost Explorer lags by about a day, so check it then. `terraform destroy` removed all 49 resources, and the SSM token parameters were deleted.
 
 ## Local rehearsal results
 

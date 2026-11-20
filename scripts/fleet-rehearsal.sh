@@ -51,6 +51,7 @@ queue_messages() { cloud_queue_messages; } # visible + in flight on the main que
 like="$prefix-%"
 fleet_events() { psql_query -c "SELECT count(*) FROM inventory_event WHERE site_id LIKE '$like'"; }
 fleet_complete_total() { psql_query -c "SELECT COALESCE(sum(complete_through_seq), 0) FROM site_sync_state WHERE site_id LIKE '$like'"; }
+command -v sqlite3 >/dev/null || { echo "sqlite3 is needed to check the edges' sequence numbers" >&2; exit 2; }
 toxi() { # toxi <method> <path> [json body]
   local args=(-sf -X "$1" "http://localhost:8474$2")
   [[ $# -ge 3 ]] && args+=(-H 'content-type: application/json' -d "$3")
@@ -89,6 +90,9 @@ jar=$(ls fleet-sim/build/libs/*-all.jar)
 
 mkdir -p "$out" "$state/data"
 chmod 700 "$state"
+# Docker bind mounts need absolute paths.
+out=$(cd "$out" && pwd)
+state=$(cd "$state" && pwd)
 if [[ -s $state/tokens.txt ]]; then
   reused=yes
   [[ $(wc -l <"$state/tokens.txt") -eq $sites ]] || fail "$state/tokens.txt holds $(wc -l <"$state/tokens.txt") sites, not FLEET_SITES=$sites"
@@ -131,7 +135,6 @@ answering || fail "ingest-api isn't answering through Toxiproxy"
 
 # A reused fleet continues its sites, so its earlier events count toward the baseline.
 stored_before=$(fleet_events)
-complete_before=$(fleet_complete_total)
 [[ $reused == yes || $stored_before == 0 ]] ||
   fail "$stored_before events for $prefix-* sites are already stored; use a new FLEET_PREFIX, or FLEET_STATE_DIR to continue those sites"
 
@@ -139,7 +142,7 @@ log "Starting $sites sites at $rate scans/s each for ${duration}s ($counted% COU
 # In a container on the stack's network, so only Docker is needed (as for the other drills).
 network=$(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$(docker compose ps -q toxiproxy)")
 docker run --rm --name site-sync-fleet --network "$network" \
-  -v "$state/tokens.txt":/fleet/tokens.txt:ro -v "$state/data":/fleet/data -v "$PWD/$jar":/fleet/fleet.jar:ro -v "$PWD/$out":/out \
+  -v "$state/tokens.txt":/fleet/tokens.txt:ro -v "$state/data":/fleet/data -v "$PWD/$jar":/fleet/fleet.jar:ro -v "$out":/out \
   eclipse-temurin:25-jre java --enable-native-access=ALL-UNNAMED -jar /fleet/fleet.jar \
   --tokens /fleet/tokens.txt --ingest-url http://toxiproxy:8670 --data-dir /fleet/data \
   --scan-rate "$rate" --duration "$duration" --drain-timeout "$drain_timeout" --heartbeat 10 \
@@ -182,9 +185,12 @@ done_at=$(date +%s)
 problems=()
 incomplete=$(psql_query -c "SELECT count(*) FROM v_site_freshness WHERE site_id LIKE '$like'
   AND (gap > 0 OR not_yet_received > 0 OR complete_through_seq < COALESCE(edge_highest_seq, 0))")
-# edge_highest_seq comes from heartbeats (every 10s here), so it can lag the last few scans; the
-# exact check is that the complete sequences grew by every scan the edges acknowledged.
-complete_added=$(( $(fleet_complete_total) - complete_before ))
+# edge_highest_seq comes from heartbeats (every 10s here), so it can lag the last few scans. The
+# exact check reads each site's SQLite file (the fleet has stopped): the cloud must be complete
+# through every siteSeq the edges ever handed out, across all runs of these sites.
+complete_total=$(fleet_complete_total)
+edge_total=$(for db in "$state"/data/*/edge.db; do sqlite3 "$db" "SELECT next_seq - 1 FROM site_sequence"; done |
+  awk '{ s += $1 } END { print s + 0 }')
 fleet_sites=$(psql_query -c "SELECT count(*) FROM v_site_freshness WHERE site_id LIKE '$like'")
 stored=$(( $(fleet_events) - stored_before ))
 scanned=$(tail -n 1 "$out/fleet.csv" | cut -d, -f4)
@@ -200,6 +206,7 @@ peak_rate=$(awk -F, 'NR > 1 { if (prev_at && $1 > prev_at) { r = ($3 - prev) / (
 
 log "Results ($CLOUD: $sites sites, $rate scans/s each, ${outage}s outage)"
 log "  scans acknowledged at the edge: $scanned; events stored in the cloud: $stored"
+log "  all runs of these sites: the edges handed out $edge_total siteSeqs; the cloud is complete through $complete_total"
 log "  peak edge backlog: $peak_unsent events; peak queue depth: $peak_queue messages; peak storing rate: $peak_rate events/s"
 if (( outage > 0 )); then
   log "  edge backlog back to its steady-state peak ($steady_unsent) ${edge_caught_up}s after reconnecting"
@@ -211,7 +218,7 @@ log "  report: $out/fleet.csv (edge, 1/s), $out/cloud.csv (cloud, 1/5s), $out/fl
 [[ $fleet_sites == "$sites" ]] || problems+=("the cloud knows $fleet_sites $prefix sites, expected $sites")
 [[ $incomplete == 0 ]] || problems+=("$incomplete $prefix sites are incomplete in the cloud (gap, backlog, or behind the edge's last heartbeat)")
 (( stored >= scanned )) || problems+=("the cloud stored $stored events but the edges acknowledged $scanned")
-(( complete_added == scanned )) || problems+=("the sites' complete sequences grew by $complete_added events, but the edges acknowledged $scanned")
+(( complete_total == edge_total )) || problems+=("the cloud is complete through $complete_total events in total, but the edges handed out $edge_total")
 if (( ${#problems[@]} )); then
   printf '[fleet]   %s\n' "${problems[@]}"
   echo "FAIL"
