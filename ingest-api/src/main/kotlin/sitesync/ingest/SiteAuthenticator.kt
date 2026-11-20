@@ -1,21 +1,90 @@
 package sitesync.ingest
 
-import io.micronaut.context.annotation.Property
 import io.micronaut.context.annotation.Context
+import io.micronaut.context.annotation.Property
+import io.micronaut.http.HttpRequest
+import org.slf4j.LoggerFactory
 import sitesync.common.SiteId
+import sitesync.common.identity.StepCaClient
+import java.math.BigInteger
 import java.security.MessageDigest
+import java.security.cert.X509Certificate
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 
-/** Maps a bearer token to the one site it belongs to. Tokens come from `ingest.site-tokens`. */
+/** SPEC 6.2: how a site proves who it is. */
+enum class AuthMode { TOKEN, CERTIFICATE, BOTH }
+
+/**
+ * Decides which site a request comes from (SPEC 6.2, ADR 0013): its bearer token, its client
+ * certificate's CN, or either, as `ingest.auth.mode` says. Null means `401`.
+ */
 @Context // eager: a missing or blank token fails startup, not the first request
-class SiteAuthenticator(@Property(name = "ingest.site-tokens") siteTokens: Map<String, String>) {
+class SiteAuthenticator(
+    @Property(name = "ingest.auth.mode") private val mode: AuthMode,
+    @Property(name = "ingest.site-tokens") siteTokens: Map<String, String>,
+    @Property(name = "ingest.sites") sites: Optional<List<String>>,
+    private val revocations: Optional<RevocationList>,
+) {
+    private val log = LoggerFactory.getLogger(SiteAuthenticator::class.java)
 
     private val tokens: List<Pair<ByteArray, SiteId>> = siteTokens.map { (site, token) ->
         require(token.isNotBlank()) { "ingest.site-tokens.$site is blank" }
         token.toByteArray() to SiteId(site)
     }
 
+    /** The sites a certificate may name; retiring a site removes it here (SPEC 6.1). */
+    private val knownSites: Set<String> = sites.orElse(emptyList()).filter { it.isNotBlank() }.ifEmpty { siteTokens.keys.toList() }.toSet()
+
+    /** The serial last seen for each site, so each new one is logged once. */
+    private val serials = ConcurrentHashMap<String, BigInteger>()
+
+    init {
+        require(mode == AuthMode.TOKEN || revocations.isPresent) { "ingest.auth.mode $mode needs ingest.tls.enabled" }
+    }
+
+    fun siteFor(request: HttpRequest<*>, authorization: String?): SiteId? {
+        val certificate = request.certificate.orElse(null) as? X509Certificate
+        return when (mode) {
+            AuthMode.TOKEN -> siteForToken(authorization)
+            AuthMode.CERTIFICATE -> certificate?.let(::siteForCertificate)
+            AuthMode.BOTH -> if (certificate != null) siteForCertificate(certificate) else siteForToken(authorization)
+        }
+    }
+
+    /**
+     * A certificate here already chains to the CA root (the TLS handshake checked that). It still
+     * has to name a known site and not be revoked.
+     */
+    private fun siteForCertificate(certificate: X509Certificate): SiteId? {
+        val site = StepCaClient.commonName(certificate)
+        if (site !in knownSites) {
+            log.warn("Refused a certificate for {}, which isn't a known site (serial {})", site, certificate.serialNumber)
+            return null
+        }
+        // Only the enrol provisioner's site template adds this, so a server certificate (or any
+        // other profile) naming a site isn't taken for it.
+        val uris = certificate.subjectAlternativeNames.orEmpty().filter { it[0] == URI_SAN }.map { it[1] }
+        if (uris != listOf("spiffe://site-sync/site/$site")) {
+            log.warn("Refused a certificate for {} without the site's URI (serial {})", site, certificate.serialNumber)
+            return null
+        }
+        when (revocations.get().isRevoked(certificate)) {
+            null -> return null // no CRL yet: RevocationList has logged it
+            true -> {
+                log.warn("Refused a revoked certificate for {} (serial {})", site, certificate.serialNumber)
+                return null
+            }
+            false -> Unit
+        }
+        if (serials.put(site, certificate.serialNumber) != certificate.serialNumber) {
+            log.info("Site {} presented certificate serial {}, valid until {}", site, certificate.serialNumber, certificate.notAfter.toInstant())
+        }
+        return SiteId(site)
+    }
+
     /** The site for this `Authorization` header, or null if it's missing, malformed, or unknown. */
-    fun siteFor(authorization: String?): SiteId? {
+    private fun siteForToken(authorization: String?): SiteId? {
         val presented = authorization?.removePrefix(BEARER)?.takeIf { authorization.startsWith(BEARER) && it.isNotBlank() }
             ?.toByteArray() ?: return null
         // Compare against every token in constant time, so timing doesn't reveal a partial match.
@@ -26,5 +95,6 @@ class SiteAuthenticator(@Property(name = "ingest.site-tokens") siteTokens: Map<S
 
     private companion object {
         const val BEARER = "Bearer "
+        const val URI_SAN = 6
     }
 }

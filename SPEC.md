@@ -155,7 +155,7 @@ Heartbeat (a second coroutine, independent of the sync loop, so a backlog can't 
 3. On failure, log it and wait for the next interval. No backoff and no retry: the next heartbeat replaces this one.
 4. `edge.heartbeat.enabled` (default true) turns it off.
 
-Site certificate (ADR 0013). This is step 1 of its implementation: the edge gets and renews its certificate, but sync and heartbeat still use the bearer token until ingest-api requires certificates.
+Site certificate (ADR 0013). The edge gets and renews its certificate. When `INGEST_URL` is `https`, sync and heartbeat present it to ingest-api (6.2) and trust ingest-api's server certificate through `ca-root.crt`. They still send the bearer token until ADR 0013 step 3 removes tokens.
 
 1. **Enrolment** happens once per site, at install. `scripts/enrol-site.sh <site>` asks step-ca for a one-time token, valid for 1 hour, and runs `step ca certificate` with it on the edge's side, so the private key is generated there and never leaves. It writes three files into the site's identity directory (`EDGE_IDENTITY_DIR`):
    - `site.crt`: the site certificate followed by the intermediate;
@@ -178,7 +178,20 @@ Site certificate (ADR 0013). This is step 1 of its implementation: the edge gets
 ### 6.2 ingest-api
 
 - `POST /v1/sites/{siteId}/events:batch`
-- Auth: bearer token per site, from config. The token's site must match `{siteId}` and every event's `siteId`; otherwise `403`. A missing, malformed, or unknown token gets `401`.
+- Auth (ADR 0013 step 2, amendment 2). A site proves who it is with a bearer token or a client certificate, as `ingest.auth.mode` says:
+  - `token` (default): a bearer token per site, from `ingest.site-tokens`. A missing, malformed, or unknown token gets `401`. AWS uses this until ADR 0013 step 4.
+  - `certificate`: the site is the CN of the client certificate, and tokens are ignored. No certificate gets `401`.
+  - `both`: the certificate if one was presented, otherwise the token. Compose uses this, so the scale-test fleet can keep its tokens until it is enrolled.
+
+  The authenticated site must match `{siteId}` and every event's `siteId`; otherwise `403`.
+- Certificates. With `ingest.tls.enabled`, ingest-api also serves HTTPS on `ingest.tls.port` (default 8443), next to plain HTTP on 8080.
+  - It asks for a client certificate but doesn't require one at the TLS layer. A certificate that doesn't chain to the CA root (`ca-root.crt`) fails the handshake.
+  - A certificate that does chain to the root still gets `401` if:
+    - its CN isn't a known site. Known sites are `ingest.sites`, which defaults to the sites in `ingest.site-tokens`. Retiring a site removes it from this list (6.1).
+    - it doesn't carry exactly the site's URI, `spiffe://site-sync/site/<CN>`. Only the site template adds it, so a certificate from the `servers` provisioner that names a site isn't taken for that site.
+    - its serial is in step-ca's CRL. ingest-api fetches `<ca-url>/1.0/crl` at startup and every `ingest.tls.crl-refresh` (default 1m), over TLS checked against the root. If a fetch fails, it keeps the last CRL it got. Until it has had one, it refuses every certificate.
+  - The first time it sees each certificate serial for a site, ingest-api logs the site and serial at INFO, so a lost device's last serial can be found and revoked.
+  - ingest-api's own server certificate comes from step-ca's `servers` provisioner: `CN=ingest-api`, DNS SANs `ingest-api`, `toxiproxy` and `localhost`, `serverAuth` and `clientAuth`. It's enrolled like a site (6.1) into `ingest.tls.dir` (`site.crt`, `site.key`, `ca-root.crt`), renewed by the same renewal worker as the edge at two-thirds of its lifetime, and reloaded from the files when they change.
 - Validate: 1-500 events, known `schemaVersion`, `quantity >= 0`. Invalid batch: `400` with details.
 - Publish with `SendMessageBatch` in chunks of 10. One SQS message per event. Message attributes: `siteId`, `eventId`, `batchId`.
 - Rate limit per site (the token's site), counted in events: a token bucket refilling at `ingest.rate-limit.events-per-second` (default 100) and holding up to `ingest.rate-limit.burst` (default 2000, and at least one full batch of 500). A batch costs its event count and a heartbeat costs 1. Over the limit: `429` with `Retry-After` set to the seconds until the request would fit, rounded up. A refused request costs nothing. The check comes after validation and before publishing, so a bad batch gets `400`, not `429`. The buckets live in memory, so each ingest-api instance limits on its own.
@@ -318,19 +331,19 @@ In compose, every service exports to a Jaeger container (`jaegertracing/jaeger:2
 
 - `postgres`
 - `localstack` (SQS only), with an init script that creates `inventory-events` and `inventory-events-dlq` (redrive after 5 receives)
-- `toxiproxy`, sitting between each edge-agent and ingest-api
-- `ingest-api`
+- `toxiproxy`, sitting between each edge-agent and ingest-api. The edges' proxies forward to ingest-api's HTTPS port, so TLS passes through them untouched.
+- `ingest-api`, with `ingest.auth.mode` `both` and TLS on, using the server certificate that `enrol-ingest-api` gets
 - `event-processor`
 - `edge-site-a` and `edge-site-b`, each with its own SQLite volume and token, and an identity volume holding its certificate (6.1)
 - `step-ca` (`smallstep/step-ca:0.30.2`), the site CA from ADR 0013. On first start it creates a root and an intermediate. Each start applies `docker/step-ca/start.sh`:
-  - a JWK provisioner, `enrol`, for one-time enrolment tokens;
+  - a JWK provisioner, `enrol`, for one-time enrolment tokens, and a second one, `servers`, for ingest-api's server certificate (6.2);
   - certificates of 24h by default (1 minute to 24 hours allowed);
   - renewal after expiry, with no time limit (ADR 0013 amendment 1);
   - the site template: `CN=<site>`, the URI `spiffe://site-sync/site/<site>`, `clientAuth` only;
   - a CRL at `/1.0/crl`.
 
   Its password comes from `STEPCA_PASSWORD` in `.env`. Locally the root key stays in the CA's volume; in production it's kept offline (ADR 0013).
-- `enrol-site-a` and `enrol-site-b`: one-shot services in the step-ca image that run `docker/step-ca/enrol.sh` to enrol each site once (6.1)
+- `enrol-site-a`, `enrol-site-b` and `enrol-ingest-api`: one-shot services in the step-ca image that run `docker/step-ca/enrol.sh` to enrol each site, and ingest-api's server certificate, once (6.1, 6.2)
 - `jaeger`, receiving traces from every service (6.7)
 
 The dashboard (6.6) is at `http://localhost:8080/dashboard`, and traces (6.7) at `http://localhost:16686`.

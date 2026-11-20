@@ -2,6 +2,7 @@ package sitesync.ingest
 
 import io.micronaut.context.annotation.Property
 import io.micronaut.http.HttpHeaders
+import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.annotation.Body
@@ -32,7 +33,7 @@ data class BatchRejected(val message: String, val errors: List<String>)
  * Authenticated batch ingest. Stateless: validates, publishes to SQS, and keeps nothing.
  *
  * Checks run in this order, and the first failure decides the response:
- * 401 no valid token, 403 token for another site, 400 unreadable body,
+ * 401 no valid token or certificate (SiteAuthenticator), 403 credentials for another site, 400 unreadable body,
  * 403 an event for another site, 400 invalid batch, 429 over the site's rate limit,
  * 503 SQS unavailable, else 202.
  */
@@ -45,17 +46,18 @@ class IngestController(
     private val json: JsonMapper,
     @param:Property(name = "ingest.retry-after") private val retryAfter: Duration,
 ) {
-    // The body is taken raw so the token is checked before anything parses it.
+    // The body is taken raw so the site is authenticated before anything parses it.
     @Post("/events:batch")
     fun ingest(
+        request: HttpRequest<*>,
         @PathVariable siteId: String,
         @Header(HttpHeaders.AUTHORIZATION) authorization: String?,
         @Body body: String,
     ): HttpResponse<*> {
         val site = SiteId(siteId)
-        val tokenSite = auth.siteFor(authorization)
+        val tokenSite = auth.siteFor(request, authorization)
             ?: return HttpResponse.unauthorized<Any>().header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
-        if (tokenSite != site) return forbidden("token is not valid for site $siteId")
+        if (tokenSite != site) return forbidden("credentials are not valid for site $siteId")
 
         val batch = try {
             json.readValue(body, EventBatch::class.java) ?: return rejected(listOf("body is empty"))
@@ -83,14 +85,15 @@ class IngestController(
     /** SPEC 6.2: same auth as batches; publishes one `kind=heartbeat` message stamped with this server's clock. */
     @Post("/heartbeat")
     fun heartbeat(
+        request: HttpRequest<*>,
         @PathVariable siteId: String,
         @Header(HttpHeaders.AUTHORIZATION) authorization: String?,
         @Body body: String,
     ): HttpResponse<*> {
         val site = SiteId(siteId)
-        val tokenSite = auth.siteFor(authorization)
+        val tokenSite = auth.siteFor(request, authorization)
             ?: return HttpResponse.unauthorized<Any>().header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
-        if (tokenSite != site) return forbidden("token is not valid for site $siteId")
+        if (tokenSite != site) return forbidden("credentials are not valid for site $siteId")
 
         val heartbeat = try {
             json.readValue(body, Heartbeat::class.java) ?: return rejected(listOf("body is empty"), "invalid heartbeat")
