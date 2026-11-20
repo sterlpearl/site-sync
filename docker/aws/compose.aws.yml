@@ -1,0 +1,24 @@
+# Used only by scripts/drill-outage.sh with CLOUD=aws (SPEC 7.1), layered on docker-compose.yml:
+# a second Site A edge that syncs to the AWS environment, through a Toxiproxy proxy (site-a-aws,
+# port 8668) that the drill creates with the load balancer as its upstream. It has its own
+# SQLite volume, so its sequence numbers start from 1 for each environment, and the local
+# Site A is left alone. Its token must match the SSM parameter /site-sync/site-tokens/site-a.
+services:
+  edge-site-a-aws:
+    build: { context: ., target: edge-agent }
+    environment:
+      SITE_ID: site-a
+      SITE_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
+      EDGE_DEVICE_KEYS: ${SITE_A_DEVICE_KEYS:?set SITE_A_DEVICE_KEYS in .env}
+      INGEST_URL: http://toxiproxy:8668
+      EDGE_DATA_DIR: /data
+      HEARTBEAT_INTERVAL: 10s
+    volumes:
+      - edge-site-a-aws-data:/data
+    ports:
+      - "127.0.0.1:8083:8080"
+    depends_on: [toxiproxy]
+    restart: on-failure
+
+volumes:
+  edge-site-a-aws-data:

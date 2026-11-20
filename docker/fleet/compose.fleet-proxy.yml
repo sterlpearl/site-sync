@@ -1,0 +1,6 @@
+# Used only by scripts/fleet-rehearsal.sh (local and AWS), layered on docker-compose.yml:
+# Toxiproxy publishes the fleet's port, so the rehearsal can check ingest-api answers through it.
+services:
+  toxiproxy:
+    ports:
+      - "127.0.0.1:8670:8670"

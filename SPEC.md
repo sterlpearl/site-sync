@@ -307,12 +307,12 @@ The dashboard (6.6) is at `http://localhost:8080/dashboard`, and traces (6.7) at
 
 Scripts:
 
-- `scripts/load.sh`: sends random scans to both sites.
+- `scripts/load.sh`: sends random scans to both sites, or only Site A when `SITE_B_URL` is set empty.
 - `scripts/drill-outage.sh`: cuts Site A through Toxiproxy for 2 minutes while scanning continues, restores it, waits, then checks that Site A's local on-hand matches the cloud's `inventory_level` for every SKU. Prints pass or fail.
 - `scripts/drill-crash.sh`: scans continuously at Site A while force-killing its edge-agent (SIGKILL) at random moments and restarting it, 20 times by default. Then it checks that every scan Site A acknowledged reached the cloud, no `siteSeq` was handed out twice, Site A's local on-hand matches the cloud's for every SKU, and the cloud has no gap. Prints pass or fail.
 - `scripts/drill-alerts.sh`: makes each alert fire and then resolve on the running stack. It cuts Site A off (`SITE_OFFLINE`), sends a drill site's events with a missing sequence number straight to SQS (`SITE_GAP`), and sends a poison message that gets dead-lettered (`DLQ_NOT_EMPTY`). It removes the drill site's rows and its dead-lettered message afterwards. Compose runs the processor with short thresholds (`ALERTS_OFFLINE_AFTER` 45s, `ALERTS_GAP_FOR` 30s, check every 5s) and the edge with a 10s heartbeat, so the drill takes minutes.
 - `scripts/drill-powercut.sh`: runs its own edge-agent, outside the stack, with its data directory on LazyFS, a FUSE file system that drops writes that weren't fsynced. It scans continuously, then cuts the power (SIGKILL, then LazyFS drops its unsynced data) and restarts, 10 times by default. Then it checks that no `siteSeq` was acknowledged twice, a new scan's `siteSeq` is above every acknowledged one, the outbox holds exactly that many events, and on-hand per SKU covers the acknowledged scans. It first runs a control with `synchronous=OFF`, which must fail those checks, or the drill can't detect loss. Sync is off, so the cloud isn't touched. Prints pass or fail.
-- `scripts/fleet-rehearsal.sh`: the scale test's local rehearsal (docs/scale-test.md). It runs `fleet-sim`, one edge-agent context per simulated site (50 by default, each with its own token and SQLite file), through its own Toxiproxy proxy. It cuts that link mid-run, then checks that every site ends complete in the cloud and reports catch-up time, peak backlog, queue depth, and throughput. It generates the fleet's tokens for each run, and removes the fleet's rows from Postgres afterwards. Prints pass or fail.
+- `scripts/fleet-rehearsal.sh`: the scale test's local rehearsal (docs/scale-test.md). It runs `fleet-sim`, one edge-agent context per simulated site (50 by default, each with its own token and SQLite file), through its own Toxiproxy proxy. It cuts that link mid-run, then checks that every site ends complete in the cloud and reports catch-up time, peak backlog, queue depth, and throughput. It generates the fleet's tokens for each run, and removes the fleet's rows from Postgres afterwards. Prints pass or fail. Both this and the outage drill also run against AWS with `CLOUD=aws` (7.1).
 - `scripts/replay-dlq.sh`: moves DLQ messages back.
 
 ### 7.1 AWS test environment (`infra/terraform`)
@@ -327,6 +327,17 @@ Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It 
 - **Site tokens:** SSM SecureString parameters created outside Terraform, so no secret is in its state.
 - **Operator access:** ECS Exec on event-processor, used as a port forward to RDS and to the dashboard. No bastion host, no SSH, and no inbound port.
 - **Budget:** an AWS Budget of $10/month on resource costs (support fees excluded), emailing at 80% and 100% of actual spend.
+- **Extra ingest-api config:** a Secrets Manager secret, `<name>/ingest-extra-config`, passed to ingest-api as `MICRONAUT_APPLICATION_JSON`. Terraform creates it holding `{}` and ignores later values. The fleet rehearsal writes the simulated sites' tokens into it, then redeploys ingest-api, so the tokens never enter Terraform state.
+- **Read-only drill access:** RDS has IAM database authentication on. Migration V5 creates `drill_reader`, a role that can only `SELECT`, and grants it `rds_iam`. It does this only where `rds_iam` exists, so on RDS and not locally. The drills sign in with a 15-minute token from `aws rds generate-db-auth-token`, so the operator's machine never holds the database password.
+
+**Drills against AWS (`CLOUD=aws`).** `scripts/drill-outage.sh` and `scripts/fleet-rehearsal.sh` also run against this environment. `scripts/lib/cloud.sh` provides the cloud side for both:
+- it reads the environment's addresses from Terraform's outputs;
+- it opens the ECS Exec port forward to RDS for the run;
+- it queries Postgres as `drill_reader`, and reads queue depth from SQS.
+
+The edges stay local, and their Toxiproxy proxy points at the load balancer instead of ingest-api:
+- **Outage drill:** it uses `edge-site-a-aws` (from `docker/aws/compose.aws.yml`), a separate Site A edge with its own SQLite volume. Its sequence numbers then start from 1 for each new environment, and the local Site A is left alone. The drill clears that volume when the environment's load balancer has changed since the last run.
+- **Fleet:** each scenario uses its own site prefix (`FLEET_PREFIX`), since sites restart their sequence numbers. `FLEET_STATE_DIR` keeps a fleet's tokens and SQLite files, so a later scenario can continue the same sites and their history. Local cleanup is skipped, since the role is read-only and destroy removes the data.
 
 ## 8. Milestones
 

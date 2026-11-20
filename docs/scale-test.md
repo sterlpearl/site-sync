@@ -32,7 +32,23 @@ All three run against the #8 environment. `fleet-sim` runs on the operator's mac
 | 2 | **Regional outage + mass reconnect** | 200 sites scanning; the link cut for 10 min, then restored for all at once (a backlog of about 120k events) | The reconnect surge (ADR 0006): how jitter spreads it, ingest's 429s and 503s, peak queue depth, catch-up time |
 | 3 | **History growth** | 200 sites with `--counted-percent 0` for 15 min after scenario 1's history | The recompute cost (ADR 0004): whether the processor slows as each (site, SKU) builds a longer run of events with no COUNTED to start from |
 
-**Cutting the link:** the same Toxiproxy cut as the rehearsal, between the fleet and the ALB. The rehearsal script needs a small change for this: an `INGEST_UPSTREAM` for the proxy, and the cloud checks through #8's ECS Exec port forward to RDS instead of `docker compose exec`. That change is made in the AWS session.
+**Cutting the link:** the same Toxiproxy cut as the rehearsal, between the fleet and the ALB. `scripts/fleet-rehearsal.sh` runs against AWS with `CLOUD=aws` (SPEC 7.1):
+- the fleet's tokens go into the `ingest-extra-config` secret, and ingest-api is redeployed with them;
+- the fleet's Toxiproxy upstream is the ALB;
+- the cloud checks read RDS through #8's ECS Exec port forward, as the read-only `drill_reader` role.
+
+Each scenario uses its own site prefix, since a new fleet starts its sequence numbers at 1. Scenario 3 continues scenario 1's sites and SQLite files (`FLEET_STATE_DIR`), so their history keeps growing:
+
+```bash
+export CLOUD=aws AWS_PROFILE=site-sync FLEET_SITES=200 DURATION=900
+# 1. Steady state: no outage.
+STEADY=60 OUTAGE=0 FLEET_PREFIX=s1 FLEET_STATE_DIR=build/fleet-state/s1 scripts/fleet-rehearsal.sh
+# 2. Regional outage: 2 min steady, 10 min cut, then 3 min more scanning while everyone reconnects.
+STEADY=120 OUTAGE=600 FLEET_PREFIX=s2 scripts/fleet-rehearsal.sh
+# 3. History growth: scenario 1's sites again, with no COUNTED scans.
+STEADY=60 OUTAGE=0 COUNTED_PERCENT=0 FLEET_PREFIX=s1 FLEET_STATE_DIR=build/fleet-state/s1 \
+  OUT=build/fleet-rehearsal/s3 scripts/fleet-rehearsal.sh
+```
 
 ## What's measured
 
@@ -43,7 +59,7 @@ All three run against the #8 environment. `fleet-sim` runs on the operator's mac
 | Queue | Depth; age of the oldest message; DLQ depth | CloudWatch: SQS `ApproximateNumberOfMessagesVisible`, `ApproximateAgeOfOldestMessage` |
 | Processor | Events stored per second; apply time | The Postgres `inventory_event` count over time; CloudWatch ECS CPU |
 | Database | CPU, write IOPS | CloudWatch RDS |
-| Correctness | Every fleet site complete: no gap, nothing left at the edge, and the complete sequences adding up to the acknowledged scans | Postgres through the ECS Exec port forward ([infra/terraform/README.md](../infra/terraform/README.md)) |
+| Correctness | Every fleet site complete: no gap, nothing left at the edge, and the complete sequences adding up to the acknowledged scans | `scripts/fleet-rehearsal.sh`: Postgres through the ECS Exec port forward, as `drill_reader` |
 
 ## Pass criteria (agreed with the owner, 2026-11-19)
 
@@ -67,7 +83,7 @@ Anything outside these is a finding to write up, with an issue or an ADR amendme
 | **Total** | **about $1.50**, well inside the cap (the fleet runs locally, so it costs nothing) |
 
 1. Apply #8 (its README), with `allowed_cidrs` set to the operator's public IP.
-2. Rehearse locally first at the same site count (`FLEET_SITES=200 scripts/fleet-rehearsal.sh`) to check that one JVM drives 200 sites.
+2. Rehearse locally first at the same site count (`FLEET_SITES=200 scripts/fleet-rehearsal.sh`) to check that one JVM drives 200 sites. Done on 2026-11-19 (results below).
 3. Run scenarios 1 → 2 → 3, saving the CSVs and CloudWatch graphs.
 4. `terraform destroy`, and confirm in the billing console. #8's $10 budget alert guards the session itself, and goes with the destroy.
 5. Write up the results here, and open issues for what failed.
@@ -90,3 +106,18 @@ The stack on Docker Desktop (Apple silicon), on 2026-11-19. One processor with 2
 The reconnect shows ADR 0006's jitter doing its job. At reconnect, all 50 sites were backing off at the 60s cap. Over the next minute they came back spread out (4, 26, 42, then 49 of 50 syncing in successive 15-second samples) rather than all at once. That's why catch-up took about the backoff cap (55s) rather than the few seconds the processor alone needed. The queue never held more than a few seconds of work, so locally the edge's backoff, not the cloud, sets the catch-up time.
 
 A 5-site trial (20s outage) also passed: 298 of 298 scans stored.
+
+**200 sites × 1 scan/s for 300s, link cut for 120s after 60s** (the AWS site count, to check one JVM can drive it):
+
+| | |
+|---|---|
+| Scans acknowledged at the edges | 59,989, with no failed scans. One JVM sustained 200 sites at the full rate. |
+| Events stored in the cloud | 59,989. **None lost**, and every site was complete. |
+| Peak edge backlog | 23,929 events |
+| Peak queue depth | 1,251 messages |
+| Peak processor throughput | 912 events/s |
+| Edge backlog back to its steady-state peak (424) | 57s after reconnecting |
+
+The same as at 50 sites: catch-up took about the backoff cap, and the processor kept up. AWS will show whether that holds on `db.t4g.micro` and a 0.25 vCPU processor.
+
+The rehearsal script was also checked for the AWS scenarios' new options, locally: a 5-site run with its own prefix and kept state, then a second run continuing the same sites with `COUNTED_PERCENT=0`. The sites carried on their sequence numbers with no gap.

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Sends random scans to both sites.
+# Sends random scans to both sites, or only Site A when SITE_B_URL is set empty.
 #
 #   scripts/load.sh [seconds]     default 60; 0 runs until interrupted
 #
-# Environment: SITE_A_URL, SITE_B_URL (defaults http://localhost:8081, :8082),
+# Environment: SITE_A_URL, SITE_B_URL (defaults http://localhost:8081, :8082; SITE_B_URL= skips Site B),
 # SITE_A_DEVICE_KEYS, SITE_B_DEVICE_KEYS (default: read from .env),
 # LOAD_INTERVAL (seconds between rounds, default 0.2), LOAD_SKUS (default 20).
 set -euo pipefail
@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 duration=${1:-60}
 site_a=${SITE_A_URL:-http://localhost:8081}
-site_b=${SITE_B_URL:-http://localhost:8082}
+site_b=${SITE_B_URL-http://localhost:8082}
 interval=${LOAD_INTERVAL:-0.2}
 skus=${LOAD_SKUS:-20}
 
@@ -26,7 +26,8 @@ device_key() {
   printf '%s' "$value"
 }
 key_a=$(device_key SITE_A_DEVICE_KEYS)
-key_b=$(device_key SITE_B_DEVICE_KEYS)
+key_b=
+[[ -z $site_b ]] || key_b=$(device_key SITE_B_DEVICE_KEYS)
 
 sent=0
 failed=0
@@ -53,7 +54,7 @@ scan() {
 end=$((SECONDS + duration))
 while (( duration == 0 || SECONDS < end )); do
   scan "$site_a" "$key_a"
-  scan "$site_b" "$key_b"
+  [[ -z $site_b ]] || scan "$site_b" "$key_b"
   sleep "$interval"
 done
 summary
