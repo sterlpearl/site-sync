@@ -161,6 +161,19 @@ class EventProcessorTest : TestPropertyProvider {
     }
 
     @Test
+    fun `committed messages are deleted in batches, so none comes back or reaches the DLQ`() {
+        val dlqBefore = dlqDepth()
+        send(randomStream("delete-site", count = 95))
+        awaitComplete("delete-site", 95)
+        awaitQueueDrained()
+        // Past the 2s visibility timeout: a message whose delete had failed would be visible again.
+        Thread.sleep(3_000)
+        awaitQueueDrained()
+        assertEquals(dlqBefore, dlqDepth(), "no committed message was dead-lettered")
+        assertEquals(95, eventCount("delete-site"))
+    }
+
+    @Test
     fun `a transaction that overlaps another on the same site and SKU waits for it, so no event is lost`() {
         val site = "lock-site"
         store.apply(event(site, 1, "SKU-L", RECEIVED, 1)) // the level and sync-state rows now exist
@@ -464,6 +477,10 @@ class EventProcessorTest : TestPropertyProvider {
 
     private fun awaitComplete(site: String, through: Long) =
         awaitTrue("$site complete through $through") { query("SELECT complete_through_seq FROM site_sync_state WHERE site_id = ?", site) { it.getLong(1) }.singleOrNull() == through }
+
+    private fun dlqDepth(): Int = sqs.getQueueAttributes {
+        it.queueUrl(dlqUrl).attributeNames(QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES)
+    }.attributes()[QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES]!!.toInt()
 
     /** Waits until no message is visible or in flight on the main queue, so duplicates have been handled too. */
     private fun awaitQueueDrained() = awaitTrue("main queue drained") {

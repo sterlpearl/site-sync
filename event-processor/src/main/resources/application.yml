@@ -4,7 +4,7 @@ micronaut:
 
 processor:
   queue-name: ${SQS_QUEUE_NAME:inventory-events}
-  pollers: ${PROCESSOR_POLLERS:2}
+  pollers: ${PROCESSOR_POLLERS:8}
   wait-time-seconds: 20
   max-messages: 10
   # Pause before polling again after SQS itself fails (not a message failure).
@@ -28,6 +28,8 @@ datasources:
     username: ${DATABASE_USER:sitesync}
     password: ${DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    # One connection per poller (processor.pollers) while it applies, plus the dashboard and alerts.
+    maximum-pool-size: ${DATABASE_POOL_SIZE:12}
     db-type: postgres
     dialect: POSTGRES
 

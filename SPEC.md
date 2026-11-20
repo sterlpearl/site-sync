@@ -171,13 +171,14 @@ Heartbeat (a second coroutine, independent of the sync loop, so a backlog can't 
 
 ### 6.3 event-processor
 
-- Long-poll SQS (wait 20s, up to 10 messages) in a coroutine loop. Run a configurable number of pollers (default 2).
+- Long-poll SQS (wait 20s, up to 10 messages) in a coroutine loop. Run a configurable number of pollers (`PROCESSOR_POLLERS`, default 8). Each holds one database connection while it applies a message, so the pool must have at least that many, plus a few for the dashboard and alerts.
 - Per message, in one Postgres transaction:
   1. `INSERT ... ON CONFLICT (event_id) DO NOTHING` into `inventory_event`.
   2. If the row was new, recompute `inventory_level` for that `(site_id, sku)` (see 6.4).
   3. Advance `site_sync_state.complete_through_seq` while the next sequence number exists.
 - A `kind=heartbeat` message upserts the site's `site_sync_state` row: `last_heartbeat_at` and `edge_highest_seq` only move forward (`GREATEST`), so a heartbeat delivered late or twice changes nothing.
-- Delete the message only after the transaction commits.
+- Delete a message only after its transaction commits. A poller applies each message of a receive in turn, then deletes the ones that committed with one `DeleteMessageBatch`. A delete that fails, wholly or for some entries, leaves those messages to be redelivered, and their events are deduped on `event_id`.
+- Once a minute, log the messages handled, and the median and p95 time to apply one message and to delete one batch. The scale test reads these lines to find the processor's limit (issue #26).
 - Poison messages (bad JSON, unknown version): log and leave them. After 5 receives, the redrive policy moves them to the DLQ.
 - `scripts/replay-dlq.sh` moves DLQ messages back to the main queue.
 
