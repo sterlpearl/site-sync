@@ -55,6 +55,13 @@ data class FleetOptions(
     /** Start at most this many sites at once (startup is CPU-heavy). */
     val startParallelism: Int,
     val report: File,
+    /**
+     * One directory per site (`<dir>/<siteId>/site.crt`, `site.key`, `ca-root.crt`), from
+     * docker/step-ca/enrol.sh. With it, each site presents its certificate to ingest-api (an
+     * `https` ingest URL), as a real edge does (ADR 0013). Null: tokens only.
+     */
+    val identityDir: File? = null,
+    val caUrl: String = "https://step-ca:9000",
 )
 
 /** One sample of the whole fleet. */
@@ -94,7 +101,7 @@ fun parseTokens(lines: List<String>): List<Pair<String, String>> =
     }
 
 /** The properties that make an edge-agent context one site of the fleet. */
-fun siteProperties(siteId: String, token: String, options: FleetOptions): Map<String, Any> = mapOf(
+fun siteProperties(siteId: String, token: String, options: FleetOptions): Map<String, Any> = mapOf<String, Any>(
     "edge.site-id" to siteId,
     "edge.device-keys" to "fleet=unused", // no HTTP server, so no scanner ever presents it
     "edge.sync.token" to token,
@@ -105,7 +112,19 @@ fun siteProperties(siteId: String, token: String, options: FleetOptions): Map<St
     // One event loop thread per site, not one per core: hundreds of sites share this JVM.
     "micronaut.netty.event-loops.default.num-threads" to 1,
     "otel.traces.exporter" to "none",
-)
+) + identityProperties(siteId, options)
+
+private fun identityProperties(siteId: String, options: FleetOptions): Map<String, Any> {
+    val dir = options.identityDir ?: return emptyMap()
+    return mapOf(
+        "edge.identity.enabled" to true,
+        "edge.identity.dir" to File(dir, siteId).absolutePath,
+        "edge.identity.ca-url" to options.caUrl,
+        // A certificate lasts 24 hours, longer than any run, so nothing renews mid-run; and one
+        // directory watcher per site would be hundreds of threads in this JVM.
+        "micronaut.certificate.file.site.refresh-mode" to "NONE",
+    )
+}
 
 class Site(val id: String, val context: ApplicationContext) {
     val scans: ScanService = context.getBean(ScanService::class.java)
@@ -223,7 +242,10 @@ private const val USAGE = """Usage: fleet --tokens <file> --ingest-url <url> [op
   --heartbeat <seconds>    heartbeat interval (default 60)
   --counted-percent <n>    share of scans that are COUNTED, 0-100 (default 10)
   --start-parallelism <n>  sites started at once (default 8)
-  --report <file>          one CSV row a second (default fleet-report.csv)"""
+  --report <file>          one CSV row a second (default fleet-report.csv)
+  --identity-dir <dir>     per-site certificates, <dir>/<siteId>/site.crt etc.; sites then present
+                           them to an https --ingest-url (default: none, tokens only)
+  --ca-url <url>           step-ca, for renewing a certificate that has expired (default https://step-ca:9000)"""
 
 fun parseOptions(args: Array<String>): FleetOptions {
     val values = args.toList().chunked(2).associate { pair ->
@@ -231,7 +253,7 @@ fun parseOptions(args: Array<String>): FleetOptions {
         pair[0].removePrefix("--") to pair[1]
     }
     fun required(name: String) = requireNotNull(values[name]) { "--$name is required" }
-    val unknown = values.keys - setOf("tokens", "ingest-url", "data-dir", "scan-rate", "duration", "drain-timeout", "heartbeat", "counted-percent", "start-parallelism", "report")
+    val unknown = values.keys - setOf("tokens", "ingest-url", "data-dir", "scan-rate", "duration", "drain-timeout", "heartbeat", "counted-percent", "start-parallelism", "report", "identity-dir", "ca-url")
     require(unknown.isEmpty()) { "unknown options: $unknown" }
     return FleetOptions(
         tokensFile = File(required("tokens")),
@@ -244,6 +266,8 @@ fun parseOptions(args: Array<String>): FleetOptions {
         countedPercent = (values["counted-percent"] ?: "10").toInt().also { require(it in 0..100) { "--counted-percent must be 0-100" } },
         startParallelism = (values["start-parallelism"] ?: "8").toInt(),
         report = File(values["report"] ?: "fleet-report.csv"),
+        identityDir = values["identity-dir"]?.let(::File),
+        caUrl = values["ca-url"] ?: "https://step-ca:9000",
     )
 }
 

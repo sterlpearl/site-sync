@@ -169,6 +169,42 @@ class IngestCertificateTest : TestPropertyProvider {
         assertEquals(401, post(noCertificate, "site-a", batch("site-a"), presentCertificate = false).statusCode())
     }
 
+    // --- ingest-api's own certificate, in a context of its own ----------------------------------
+
+    @Test
+    fun `a server certificate that expired while ingest-api was down is renewed at startup and served`() {
+        val siteA = enrol("site-a", "site-a-expired-server")
+        // A 1-minute server certificate, left to expire, as after downtime longer than its life.
+        val remote = "/tmp/identity-expired-server"
+        exec(
+            "mkdir -p $remote && cd $remote && " +
+                "T=\$(step ca token ingest-api --san localhost --provisioner servers --provisioner-password-file /tmp/stepca-password --ca-url https://localhost:9000 --root /home/step/certs/root_ca.crt) && " +
+                "step ca certificate ingest-api site.crt sec1.key --token \"\$T\" --not-after 1m --ca-url https://localhost:9000 --root /home/step/certs/root_ca.crt && " +
+                "step crypto key format --pkcs8 --pem --no-password --insecure sec1.key > site.key && cp /home/step/certs/root_ca.crt ca-root.crt",
+        )
+        val dir = work.resolve("expired-server").also { Files.createDirectories(it) }
+        listOf("site.crt", "site.key", "ca-root.crt").forEach { stepCa.copyFileFromContainer("$remote/$it", dir.resolve(it).toString()) }
+        val notAfter = Pem.certificates(Files.readString(dir.resolve("site.crt"))).first().notAfter.toInstant()
+        Thread.sleep(Duration.between(Instant.now(), notAfter).toMillis().coerceAtLeast(0) + 2_000)
+
+        val port = freePort()
+        val expired = properties + mapOf(
+            "ingest.tls.port" to port.toString(), "micronaut.server.port" to "-1", "ingest.tls.dir" to dir.toString(),
+            // Where the platform has no file watcher, the provider re-reads on this schedule (1m in application.yml).
+            "micronaut.certificate.file.ingest-server.refresh-interval" to "2s",
+        )
+        ApplicationContext.run(EmbeddedServer::class.java, expired).use {
+            // The handshake fails until the renewed certificate is written and the server reloads it.
+            val deadline = Instant.now().plusSeconds(30)
+            while (runCatching { post(siteA, "site-a", batch("site-a"), port = port).statusCode() }.getOrNull() != 202) {
+                check(Instant.now().isBefore(deadline)) { "ingest-api never served a valid certificate" }
+                Thread.sleep(500)
+            }
+        }
+        // Renewal keeps the lifetime (step-ca renews for the same duration), so this one is a minute.
+        assert(Pem.certificates(Files.readString(dir.resolve("site.crt"))).first().notAfter.toInstant().isAfter(notAfter))
+    }
+
     // --- certificate mode, in a context of its own ---------------------------------------------
 
     @Test

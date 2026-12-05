@@ -10,7 +10,7 @@ Everything so far has run with 2 sites against LocalStack. This plan finds the l
 
 ## Tools
 
-- **`fleet-sim`** (Gradle module): many edge-agents in one JVM. Each site is a full edge-agent application context with its own site ID, token, and SQLite file: the real scan service, outbox, sync worker with backoff and jitter, and heartbeat. Scans go straight to the scan service (no HTTP server), at `--scan-rate` per site. It writes one CSV row a second:
+- **`fleet-sim`** (Gradle module): many edge-agents in one JVM. Each site is a full edge-agent application context with its own site ID, token, SQLite file and, with `--identity-dir`, certificate: the real scan service, outbox, sync worker with backoff and jitter, and heartbeat. Scans go straight to the scan service (no HTTP server), at `--scan-rate` per site. It writes one CSV row a second:
   - `scanned`, `scan_failures`;
   - `unsent` (the total outbox backlog);
   - `sites_backing_off`, `sites_synced_last_10s`.
@@ -18,6 +18,7 @@ Everything so far has run with 2 sites against LocalStack. This plan finds the l
   It never cuts anything itself. An outage is made from outside while it runs.
 - **`scripts/fleet-rehearsal.sh`:** the local rehearsal against the compose stack:
   1. generates the fleet's tokens for this run and restarts ingest-api with them;
+     enrols every fleet site with step-ca (ADR 0013), so the fleet syncs over HTTPS with certificates as real edges do. A certificate lasts 24 hours, longer than any run, so the fleet doesn't renew. A kept fleet (`FLEET_STATE_DIR`) renews an expired certificate itself when it starts. `FLEET_CERTIFICATES=no` runs on tokens instead. Against AWS the fleet stays on tokens until ADR 0013 step 4;
   2. runs `fleet-sim` in a container through its own Toxiproxy proxy, and cuts that link mid-run;
   3. checks that every site is complete in the cloud, and reports catch-up time, peak backlog, queue depth, and throughput;
   4. removes the fleet's rows from Postgres and restores ingest-api.
