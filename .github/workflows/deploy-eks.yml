@@ -1,0 +1,149 @@
+name: Deploy to EKS
+
+# SPEC 7.2, ADR 0015. Manual only: the cluster exists only while its owner has applied
+# infra/terraform with enable_eks, and it costs money while it does.
+#
+# Once per repository: a GitHub environment named aws-test with required reviewers (the approval
+# gate) and, if wanted, a rule allowing only main. Its variable AWS_DEPLOY_ROLE_ARN is Terraform's
+# github_deploy_role_arn output. No AWS keys are stored anywhere: the job trades GitHub's OIDC
+# token for that role, which only this repository's aws-test jobs can assume.
+#
+# This deploys the services. It doesn't move traffic: the split between ECS and EKS is
+# Terraform's ingest_weights.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ignore_critical_findings:
+        description: Deploy even if ECR's scan finds critical vulnerabilities
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-eks
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  CLUSTER: site-sync
+  NAMESPACE: site-sync
+  HELM_VERSION: v4.3.2
+  # Helm keeps release history in ConfigMaps: the deployer's RBAC can't read Secrets
+  # (deploy/k8s/cluster.yaml).
+  HELM_DRIVER: configmap
+  TAG: ${{ github.sha }}
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew build
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Lint the chart
+        run: helm lint --strict deploy/helm/site-sync --set image.registry=registry.invalid --set image.tag=ci
+
+  deploy:
+    name: Push images and deploy
+    needs: test
+    runs-on: ubuntu-latest
+    environment: aws-test
+    permissions:
+      contents: read
+      id-token: write # GitHub's OIDC token, which AWS trusts for the deploy role
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        run: |
+          registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          echo "registry=$registry" >>"$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      # ARM64 for the Graviton nodes. The Dockerfile builds the jars on the runner's own platform,
+      # so this needs no emulation. Tagged with the commit, never latest, so a rollback can name it.
+      - name: Build and push the images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for service in ingest-api event-processor; do
+            docker buildx build --platform linux/arm64 --target "$service" \
+              --tag "$REGISTRY/site-sync/$service:$TAG" --push .
+          done
+
+      # The repositories scan on push (infra/terraform/ecr.tf). Critical findings stop the deploy
+      # unless the run was started with ignore_critical_findings.
+      - name: Check the image scans
+        env:
+          IGNORE: ${{ inputs.ignore_critical_findings }}
+        run: |
+          failed=0
+          for service in ingest-api event-processor; do
+            repo="site-sync/$service"
+            aws ecr wait image-scan-complete --repository-name "$repo" --image-id imageTag="$TAG"
+            critical=$(aws ecr describe-image-scan-findings --repository-name "$repo" --image-id imageTag="$TAG" \
+              --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text)
+            [[ $critical == None ]] && critical=0
+            echo "$service: $critical critical findings"
+            if (( critical > 0 )); then
+              echo "::warning::$service has $critical critical findings (see ECR)"
+              failed=1
+            fi
+          done
+          if (( failed )) && [[ $IGNORE != true ]]; then
+            echo "::error::Critical findings: not deploying. Rerun with ignore_critical_findings to override."
+            exit 1
+          fi
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      # Rolling update; if it doesn't become ready in time, Helm rolls back to the last good release.
+      - name: Deploy
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          aws eks update-kubeconfig --name "$CLUSTER"
+          helm upgrade --install site-sync deploy/helm/site-sync --namespace "$NAMESPACE" \
+            --set image.registry="$REGISTRY" --set image.tag="$TAG" \
+            --rollback-on-failure --timeout 10m
+
+      - name: Smoke test
+        id: smoke
+        run: helm test site-sync --namespace "$NAMESPACE" --logs --timeout 2m
+
+      - name: Roll back after a failed smoke test
+        if: failure() && steps.smoke.conclusion == 'failure'
+        run: helm rollback site-sync --namespace "$NAMESPACE" --wait --timeout 10m
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### site-sync on EKS: \`${TAG:0:12}\`"
+            echo '```'
+            kubectl -n "$NAMESPACE" get deployments,hpa,targetgroupbindings 2>&1 || true
+            echo '```'
+            echo "Traffic between ECS and EKS is Terraform's \`ingest_weights\` (ADR 0015); this workflow doesn't change it."
+          } >>"$GITHUB_STEP_SUMMARY"

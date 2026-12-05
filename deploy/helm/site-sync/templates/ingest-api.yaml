@@ -1,0 +1,176 @@
+{{- $v := .Values.ingestApi -}}
+{{- $name := "ingest-api" -}}
+# SPEC 6.2 on EKS. Its pods join the load balancer through the TargetGroupBinding below, next to
+# the ECS tasks; infra/terraform's ingest_weights decides how traffic is split (ADR 0015).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  # Pod Identity gives this account the ingest role (infra/terraform/eks.tf): SQS publish only.
+  name: {{ $name }}
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+    {{- include "site-sync.selector" (dict "name" $name) | nindent 4 }}
+spec:
+  {{- if not $v.autoscaling.enabled }}
+  replicas: {{ $v.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "site-sync.selector" (dict "name" $name) | nindent 6 }}
+  strategy:
+    # Start a new pod and wait until the load balancer calls it healthy (the namespace's readiness
+    # gate, deploy/k8s/cluster.yaml) before stopping an old one. Capacity never drops.
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        {{- include "site-sync.labels" . | nindent 8 }}
+        {{- include "site-sync.selector" (dict "name" $name) | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      terminationGracePeriodSeconds: {{ $v.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- include "site-sync.podSecurityContext" . | nindent 8 }}
+      # One per zone where possible, so losing a node or a zone leaves one running.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "site-sync.selector" (dict "name" $name) | nindent 14 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "site-sync.image" (dict "root" . "name" $name) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage={{ $v.maxRamPercent }}"
+          envFrom:
+            # AWS_REGION, SQS_ENDPOINT, SQS_QUEUE_NAME (scripts/eks-bootstrap.sh)
+            - configMapRef:
+                name: ingest-api-config
+            # SITE_<ID>_TOKEN per site, and MICRONAUT_APPLICATION_JSON (as on ECS)
+            - secretRef:
+                name: ingest-api-secrets
+          # /health says only that the process is up (SPEC 6.2). The startup probe gives the JVM
+          # up to 2 minutes before liveness takes over, so a slow start isn't killed.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            # Keep serving while the load balancer deregisters the pod; requests already routed
+            # here still complete.
+            preStop:
+              sleep:
+                seconds: {{ $v.preStopSleepSeconds }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          securityContext:
+            {{- include "site-sync.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # The JVM and Netty need a writable /tmp; the root file system is read-only.
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "site-sync.selector" (dict "name" $name) | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# The load balancer and its target group are Terraform's (infra/terraform/alb.tf); this only tells
+# the load balancer controller which pods to register in it. It manages no security group rules:
+# Terraform opens 8080 from the load balancer.
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  serviceRef:
+    name: {{ $name }}
+    port: 8080
+  targetGroupName: {{ required "ingestApi.targetGroupName is required" $v.targetGroupName }}
+  targetType: ip
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  # A node drain (say, a node group update) evicts one pod at a time.
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "site-sync.selector" (dict "name" $name) | nindent 6 }}
+{{- if $v.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $name }}
+  minReplicas: {{ $v.autoscaling.minReplicas }}
+  maxReplicas: {{ $v.autoscaling.maxReplicas }}
+  metrics:
+    # CPU against the request (250m). In the scale test a single 0.25 vCPU / 512 MB ingest-api sat
+    # at 100% CPU under 200 sites and was then killed for memory (docs/scale-test.md, issue #27).
+    # Here it scales out on CPU before that, which is the question step 3 of ADR 0015 answers.
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $v.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}

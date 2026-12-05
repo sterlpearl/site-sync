@@ -2,7 +2,7 @@
 
 Multi-site inventory sync, rebuilt on Kotlin, Micronaut, SQS, and Postgres.
 
-This rebuilds an earlier GCP proof of concept on AWS-style infrastructure, and fixes the gaps that version left open: offline conflict handling, duplicate events, and the reconnect surge. Everything runs locally with Docker Compose. Terraform for an AWS test environment is in 7.1.
+This rebuilds an earlier GCP proof of concept on AWS-style infrastructure, and fixes the gaps that version left open: offline conflict handling, duplicate events, and the reconnect surge. Everything runs locally with Docker Compose. Terraform for an AWS test environment is in 7.1, and EKS alongside it in 7.2.
 
 Keep it generic. Sites are "Site A" and "Site B." No client names, cities, volumes, or systems anywhere in code, docs, or commit messages.
 
@@ -369,6 +369,20 @@ The edges stay local, and their Toxiproxy proxy points at the load balancer inst
 - **Outage drill:** it uses `edge-site-a-aws` (from `docker/aws/compose.aws.yml`), a separate Site A edge with its own SQLite volume. Its sequence numbers then start from 1 for each new environment, and the local Site A is left alone. The drill clears that volume when the environment's load balancer has changed since the last run.
 - **Fleet:** each scenario uses its own site prefix (`FLEET_PREFIX`), since sites restart their sequence numbers. `FLEET_STATE_DIR` keeps a fleet's tokens and SQLite files, so a later scenario can continue the same sites and their history. Local cleanup is skipped, since the role is read-only and destroy removes the data.
 
+### 7.2 EKS alongside ECS (`enable_eks`)
+
+The same services on Amazon EKS, in the same Terraform as 7.1 and sharing its VPC, queue, database and load balancer (ADR 0015). Off unless `enable_eks`; ECS stays the default and the fallback. Nothing has been applied, and applying needs the owner's approval each time.
+
+- **Cluster:** EKS (`eks_version`), access entries only, API endpoint public but limited to `eks_api_cidrs`. Upgrade policy `STANDARD`, so it never bills extended support.
+- **Nodes:** one managed node group, 2 × `t4g.medium` ARM64, in the public subnets with public IPs (no NAT gateway, as 7.1). IMDSv2 with a hop limit of 1, so pods can't use the node's role.
+- **Add-ons:** VPC CNI with its network policy agent, kube-proxy, CoreDNS, the Pod Identity agent, and Metrics Server.
+- **AWS access:** Pod Identity. `ingest-api` and `event-processor` service accounts get roles with the same policies as their ECS task roles; the load balancer controller gets its own.
+- **Traffic:** a second target group on the load balancer for the EKS pods, which the AWS Load Balancer Controller fills through a TargetGroupBinding. The listener splits ingest-api traffic by `ingest_weights` (`{ ecs = 100, eks = 0 }` by default). The edges' `INGEST_URL` doesn't change.
+- **Chart (`deploy/helm/site-sync`):** both services, locked down (non-root, read-only root file system, no capabilities, Pod Security `restricted`). ingest-api: probes on `/health`, a rolling update that waits for the load balancer (readiness gate), a 35s `preStop` drain, a PodDisruptionBudget, and a CPU autoscaler (2 to 4 pods). event-processor: one replica, TCP probes, no Service; its dashboard is `kubectl port-forward`. Network policies stand in for the ECS security groups: nothing reaches the processor, ingest-api takes 8080 from the VPC and can't reach Postgres.
+- **Config and secrets:** `scripts/eks-bootstrap.sh` writes each service's ConfigMap from Terraform's outputs and its Secret from SSM and Secrets Manager, and installs the load balancer controller and `deploy/k8s/cluster.yaml` (namespace, deployer RBAC). `--secrets-only` refreshes the Secrets after a rotation.
+- **Deploys:** `.github/workflows/deploy-eks.yml`, run by hand. It builds and tests, then, after the `aws-test` environment's reviewers approve, assumes the deploy role through GitHub's OIDC provider, pushes ARM64 images tagged with the commit, stops on critical ECR scan findings, runs `helm upgrade` with rollback on failure, and runs `helm test`. It never changes the traffic split.
+- **Cutover:** ingest-api by weight (100/0, 90/10, 0/100, with the outage drill at each step); event-processor by replicas, after `scripts/lib/cloud.sh` can reach RDS through `kubectl port-forward` (ADR 0015, rollout steps 2 and 3).
+
 ## 8. Milestones
 
 Build in this order. Don't start a milestone until the previous one builds and its tests pass. One commit (or PR) per milestone.
@@ -396,7 +410,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 **M7. Docs.** README with the diagram, how to run it, and how to run the drill. One ADR per decision in section 9.
 
-Phase 2 (not now): applying the Terraform (7.1) and running the drills against it; short-lived per-site client certificates over mutual TLS instead of bearer tokens (designed in ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
+Phase 2 (not now): applying the Terraform (7.1) and running the drills against it; the EKS cutover (7.2, ADR 0015 steps 2 and 3); short-lived per-site client certificates over mutual TLS instead of bearer tokens (designed in ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 
 ## 9. Decisions (write these up as ADRs)
 
@@ -452,9 +466,13 @@ A scan's trace starts at the edge's `POST /scans` and is carried in the event it
 
 No NAT gateway (tasks get public IPs, with security groups that admit nothing), single-AZ RDS at the smallest class, ARM64 Fargate at the smallest size, and site tokens in SSM Parameter Store rather than Secrets Manager. About $50/month left up, and under $1 for an apply, test, and destroy. **Cost:** not production. One AZ for the database, tasks with public IPs, and plain HTTP without a certificate.
 
+### 9.14 EKS alongside ECS, with a weighted cutover
+
+The EKS services share 7.1's load balancer through their own target group, and the listener splits ingest-api traffic by weight. Moving to EKS, and back, is one apply, with no DNS change at the edges, and ECS stays as the fallback. event-processor moves by replica count, which is safe because two processors on one queue already are (9.1, 9.4, 6.5). **Cost:** about $0.17/hour more while EKS is up; a public Kubernetes API endpoint, guarded by IAM, so the deploy workflow's runners can reach it; and Kubernetes Secrets that must be refreshed when their sources rotate.
+
 ## 10. Out of scope
 
 - Real scanner hardware (the `POST /scans` endpoint stands in for it)
 - Multi-tenancy
 - Edge fleet management and rollouts, including handing out and rotating device keys
-- A production cloud deployment. 7.1 is a test environment only.
+- A production cloud deployment. 7.1 and 7.2 are test environments only.

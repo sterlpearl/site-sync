@@ -91,3 +91,82 @@ variable "log_retention_days" {
   type        = number
   default     = 7
 }
+
+# --- EKS, alongside ECS (ADR 0015, SPEC 7.2) ---
+
+variable "enable_eks" {
+  description = "Create the EKS cluster next to the ECS services. They share the VPC, queue, database and load balancer. About $0.17/hour while up (control plane plus two t4g.medium nodes), so raise budget_limit_usd for a long session."
+  type        = bool
+  default     = false
+}
+
+variable "eks_version" {
+  description = "Kubernetes minor version for the cluster. Use one in EKS standard support; the cluster's upgrade policy keeps it out of extended support ($0.60/hour)."
+  type        = string
+  default     = "1.37"
+}
+
+variable "eks_api_cidrs" {
+  description = "CIDR blocks that may reach the cluster's Kubernetes API. Every request still needs IAM credentials and an access entry. The deploy workflow runs on GitHub-hosted runners, which have no fixed addresses, so it needs 0.0.0.0/0; narrow this to your own IP when you only deploy by hand."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = !var.enable_eks || length(var.eks_api_cidrs) > 0
+    error_message = "With enable_eks, set eks_api_cidrs (there's no default, so the API isn't open by accident)."
+  }
+}
+
+variable "eks_node_instance_type" {
+  description = "Worker node type. Graviton (ARM64), like the Fargate tasks. A t4g.medium holds 17 pods, enough for both services and the add-ons."
+  type        = string
+  default     = "t4g.medium"
+}
+
+variable "eks_node_count" {
+  description = "Worker nodes, one per availability zone by default."
+  type        = number
+  default     = 2
+}
+
+variable "ingest_weights" {
+  description = "Share of ingest-api traffic the load balancer sends to ECS and to EKS (0-999 each; relative, not percentages). The cutover: {ecs = 100, eks = 0}, then 90/10, then 0/100. Rollback is the reverse, one apply."
+  type = object({
+    ecs = number
+    eks = number
+  })
+  default = { ecs = 100, eks = 0 }
+
+  validation {
+    condition     = alltrue([for w in [var.ingest_weights.ecs, var.ingest_weights.eks] : w >= 0 && w <= 999])
+    error_message = "Each weight must be between 0 and 999 (the load balancer's limit)."
+  }
+
+  validation {
+    condition     = var.ingest_weights.ecs + var.ingest_weights.eks > 0
+    error_message = "At least one weight must be above 0, or the load balancer has nowhere to send traffic."
+  }
+
+  validation {
+    condition     = var.enable_eks || var.ingest_weights.eks == 0
+    error_message = "ingest_weights.eks must be 0 without enable_eks."
+  }
+}
+
+variable "github_repository" {
+  description = "owner/repo whose deploy workflow may assume the deploy role."
+  type        = string
+  default     = "sterlpearl/site-sync"
+}
+
+variable "github_environment" {
+  description = "GitHub environment the deploy job runs in. Only that environment's jobs can assume the role, so its required reviewers are the approval gate."
+  type        = string
+  default     = "aws-test"
+}
+
+variable "create_github_oidc_provider" {
+  description = "Create the account's GitHub Actions OIDC provider. An account has at most one; set false if it already exists."
+  type        = bool
+  default     = true
+}

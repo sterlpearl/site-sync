@@ -29,7 +29,7 @@ resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = cidrsubnet(aws_vpc.main.cidr_block, 8, count.index)
   availability_zone       = local.azs[count.index]
-  map_public_ip_on_launch = false # tasks ask for a public IP themselves
+  map_public_ip_on_launch = var.enable_eks # Fargate tasks ask for their own; EKS nodes need the subnet to give one
   tags                    = { Name = "${var.name}-public-${count.index}" }
 }
 

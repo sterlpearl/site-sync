@@ -1,0 +1,64 @@
+# SPEC 7.2. Infrastructure facts (queue names, database URL) and secrets aren't here: they come
+# from ConfigMaps and Secrets that scripts/eks-bootstrap.sh creates from Terraform's outputs, so
+# the chart holds no environment-specific values and no secrets.
+
+image:
+  # <account>.dkr.ecr.<region>.amazonaws.com; the deploy workflow sets it.
+  registry: ""
+  # The images' repository names under the registry are <prefix>/<service> (infra/terraform/ecr.tf).
+  prefix: site-sync
+  # The deploy workflow sets the commit SHA. Never "latest" in a deploy: a rollback has to name an image.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+ingestApi:
+  # Ignored while autoscaling is on.
+  replicas: 2
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+  # A memory limit but no CPU limit: CPU limits throttle the JVM (GC and JIT threads) in bursts,
+  # while the request alone is what the scheduler and the autoscaler use.
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 512Mi
+  # Heap as a share of the container's memory, as on ECS (infra/terraform, ingest_max_ram_percent).
+  # The rest is for Netty's buffers, threads and metaspace.
+  maxRamPercent: 60
+  # From Terraform's eks_ingest_target_group_name output. The load balancer controller registers
+  # this deployment's pods in it.
+  targetGroupName: site-sync-ingest-eks
+  # The pod keeps serving this long after it's told to stop, while the load balancer drains it
+  # (its deregistration delay is 30s). Must be under terminationGracePeriodSeconds.
+  preStopSleepSeconds: 35
+  terminationGracePeriodSeconds: 60
+
+eventProcessor:
+  # Two processors are safe: writes are idempotent (ADR 0001, 0004) and alert checks take an
+  # advisory lock (SPEC 6.5). One is enough for a test.
+  replicas: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 512Mi
+  maxRamPercent: 75
+  # Long enough for a 20s long poll to return and the batch in hand to commit (QueueConsumer
+  # stops polling on shutdown).
+  terminationGracePeriodSeconds: 60
+
+networkPolicy:
+  # Needs the VPC CNI's network policy agent (infra/terraform/eks.tf turns it on).
+  enabled: true
+  # The VPC's range (infra/terraform/network.tf). The load balancer reaches ingest-api from it.
+  vpcCidr: 10.40.0.0/16
+
+# `helm test`: a pod that calls ingest-api's /health through its Service.
+test:
+  image: busybox:1.37
