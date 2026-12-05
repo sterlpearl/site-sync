@@ -50,6 +50,19 @@ services:
       timeout: 5s
       retries: 30
 
+  # ingest-api's server certificate (SPEC 6.2), from the servers provisioner.
+  enrol-ingest-api:
+    <<: *enrol
+    command: ["ingest-api", "/identity"]
+    environment:
+      PROVISIONER_PASSWORD_FILE: /run/secrets/stepca-password
+      PROVISIONER: servers
+      SANS: ingest-api toxiproxy localhost
+    volumes:
+      - step-ca-data:/home/step:ro
+      - ./docker/step-ca:/site-sync:ro
+      - ingest-api-identity:/identity
+
   enrol-site-a:
     <<: *enrol
     command: ["site-a", "/identity"]
@@ -119,8 +132,16 @@ services:
       # limit is raised from its 100/s default to keep them from being throttled.
       RATE_LIMIT_EVENTS_PER_SECOND: 2000
       RATE_LIMIT_BURST: 10000
+      # Certificates for the edges, tokens for the scale-test fleet until it's enrolled (SPEC 6.2).
+      INGEST_AUTH_MODE: both
+      INGEST_TLS_ENABLED: "true"
+      INGEST_TLS_DIR: /identity
+      STEP_CA_URL: https://step-ca:9000
+    volumes:
+      - ingest-api-identity:/identity
     depends_on:
       localstack: { condition: service_healthy }
+      enrol-ingest-api: { condition: service_completed_successfully }
     restart: on-failure
 
   event-processor:
@@ -148,7 +169,7 @@ services:
       SITE_ID: site-a
       SITE_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
       EDGE_DEVICE_KEYS: ${SITE_A_DEVICE_KEYS:?set SITE_A_DEVICE_KEYS in .env}
-      INGEST_URL: http://toxiproxy:8666
+      INGEST_URL: https://toxiproxy:8666
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
       EDGE_IDENTITY_ENABLED: "true"
@@ -171,7 +192,7 @@ services:
       SITE_ID: site-b
       SITE_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
       EDGE_DEVICE_KEYS: ${SITE_B_DEVICE_KEYS:?set SITE_B_DEVICE_KEYS in .env}
-      INGEST_URL: http://toxiproxy:8667
+      INGEST_URL: https://toxiproxy:8667
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
       EDGE_IDENTITY_ENABLED: "true"
@@ -193,6 +214,7 @@ volumes:
   edge-site-b-data:
   edge-site-a-identity:
   edge-site-b-identity:
+  ingest-api-identity:
   step-ca-data:
 
 secrets:

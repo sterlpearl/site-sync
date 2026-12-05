@@ -1,6 +1,31 @@
 micronaut:
   application:
     name: ingest-api
+  server:
+    # Plain HTTP on 8080 always (health checks, the load balancer, token-only clients), and HTTPS
+    # on ingest.tls.port when ingest.tls.enabled (SPEC 6.2). Only with TLS on: without it,
+    # dual-protocol binds 8080 twice.
+    dual-protocol: ${ingest.tls.enabled}
+    ssl:
+      enabled: ${ingest.tls.enabled}
+      port: ${ingest.tls.port}
+      key-name: ingest-server
+      trust-name: ca-root
+      # Asked for, not required: SiteAuthenticator turns a missing certificate into 401. One that
+      # doesn't chain to ca-root still fails the handshake.
+      client-authentication: want
+  certificate:
+    file:
+      ingest-server:
+        format: PEM
+        path: ${ingest.tls.dir}/site.key
+        certificate-path: ${ingest.tls.dir}/site.crt
+        # ServerCertificateRenewal rewrites site.crt; the server picks it up without a restart.
+        refresh-mode: FILE_WATCHER_OR_SCHEDULER
+        refresh-interval: 1m
+      ca-root:
+        format: PEM
+        path: ${ingest.tls.dir}/ca-root.crt
 
 ingest:
   queue-name: ${SQS_QUEUE_NAME:inventory-events}
@@ -11,6 +36,21 @@ ingest:
   rate-limit:
     events-per-second: ${RATE_LIMIT_EVENTS_PER_SECOND:100}
     burst: ${RATE_LIMIT_BURST:2000}
+  auth:
+    # token, certificate or both (SPEC 6.2). token until ADR 0013 step 4 puts certificates in AWS.
+    mode: ${INGEST_AUTH_MODE:token}
+  # The sites a certificate may name (SPEC 6.2). Empty means the sites in site-tokens.
+  # Retiring a site removes it from here (SPEC 6.1).
+  sites: ${INGEST_SITES:}
+  tls:
+    enabled: ${INGEST_TLS_ENABLED:false}
+    port: ${INGEST_TLS_PORT:8443}
+    # ingest-api's server certificate, from step-ca's servers provisioner: site.crt, site.key, ca-root.crt.
+    dir: ${INGEST_TLS_DIR:./identity}
+    ca-url: ${STEP_CA_URL:`https://localhost:9000`}
+    crl-refresh: 1m
+    check-every: 10m
+    renew-after: 0.67
   # Bearer token per site. Tokens come from the environment (.env locally); never commit them.
   site-tokens:
     site-a: ${SITE_A_TOKEN}

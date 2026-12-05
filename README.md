@@ -49,7 +49,7 @@ docker compose up -d --build
 
 The first build compiles everything inside Docker and takes a couple of minutes. Compose refuses to start if a value in `.env` is missing.
 
-The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. For now the sites still authenticate to ingest-api with their tokens, until ingest-api requires certificates (step 2 of the ADR). To enrol a site outside compose, see `scripts/enrol-site.sh`. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
+The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. The edges reach ingest-api over HTTPS with that certificate, and ingest-api has its own from step-ca (`enrol-ingest-api`). ingest-api runs in `both` mode: a certificate if one is presented, otherwise a token, so the scale-test fleet keeps its tokens. To retire a site, see SPEC 6.1. To enrol a site outside compose, see `scripts/enrol-site.sh`. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
 
 | | URL |
 |---|---|
@@ -210,12 +210,15 @@ Each service reads `application.yml`; these environment variables override it. I
 | | `INGEST_URL` | `http://localhost:8080` |
 | | `EDGE_DATA_DIR` (SQLite files) | `./data` |
 | | `HEARTBEAT_INTERVAL` | `60s` |
+| | `EDGE_IDENTITY_ENABLED`, `EDGE_IDENTITY_DIR`, `STEP_CA_URL` (site certificate; with an `https` `INGEST_URL` it's presented to ingest-api) | `false`, `./identity`, `https://localhost:9000` (compose: `true`) |
 | ingest-api | `SITE_A_TOKEN`, `SITE_B_TOKEN` | required |
 | | `RATE_LIMIT_EVENTS_PER_SECOND`, `RATE_LIMIT_BURST` (per site) | `100`, `2000` (compose: `2000`, `10000`) |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | `http://localhost:4566`, `inventory-events`, `us-east-1` |
+| | `INGEST_AUTH_MODE` (`token`, `certificate` or `both`), `INGEST_SITES` (known sites; empty means the token sites) | `token`, empty (compose: `both`) |
+| | `INGEST_TLS_ENABLED`, `INGEST_TLS_PORT`, `INGEST_TLS_DIR`, `STEP_CA_URL` | `false`, `8443`, `./identity`, `https://localhost:9000` (compose: TLS on) |
 | event-processor | `DATABASE_PASSWORD` | required |
 | | `DATABASE_URL`, `DATABASE_USER` | `jdbc:postgresql://localhost:5432/sitesync`, `sitesync` |
-| | `PROCESSOR_POLLERS` | `2` |
+| | `PROCESSOR_POLLERS`, `DATABASE_POOL_SIZE` | `8`, `12` |
 | | `ALERTS_CHECK_INTERVAL`, `ALERTS_OFFLINE_AFTER`, `ALERTS_GAP_FOR` | `30s`, `5m`, `5m` |
 | | `SQS_DLQ_NAME` | `inventory-events-dlq` |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | as ingest-api |
@@ -252,11 +255,11 @@ docs/adr/          architecture decisions
 10. [Device keys at the edge, checked locally](docs/adr/0010-device-keys-at-the-edge.md)
 11. [A static dashboard served by the processor](docs/adr/0011-static-dashboard-served-by-the-processor.md)
 12. [One trace per scan, with the batch as a link](docs/adr/0012-one-trace-per-scan.md)
-13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted, not built)
+13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; steps 1 and 2 built)
 14. [The cheapest AWS test environment](docs/adr/0014-cheapest-aws-test-environment.md)
 
 ## Versions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
-Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it hasn't been applied yet. Phase 2, not built yet: short-lived per-site certificates instead of tokens ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md), accepted).
+Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). Short-lived per-site certificates are replacing tokens ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)): locally the edges use them now, and AWS still uses tokens until step 4.

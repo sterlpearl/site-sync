@@ -7,6 +7,24 @@ micronaut:
         url: ${INGEST_URL:`http://localhost:8080`}
         connect-timeout: 5s
         read-timeout: 10s
+        # With an https INGEST_URL, the site certificate goes to ingest-api, and ingest-api's own
+        # certificate is checked against the CA root (SPEC 6.1, 6.2).
+        ssl:
+          enabled: ${edge.identity.enabled}
+          key-name: site
+          trust-name: ca-root
+  certificate:
+    file:
+      site:
+        format: PEM
+        path: ${edge.identity.dir}/site.key
+        certificate-path: ${edge.identity.dir}/site.crt
+        # RenewalWorker rewrites site.crt; new connections use the new certificate.
+        refresh-mode: FILE_WATCHER_OR_SCHEDULER
+        refresh-interval: 1m
+      ca-root:
+        format: PEM
+        path: ${edge.identity.dir}/ca-root.crt
 
 edge:
   # Required. Each edge-agent runs for exactly one site.
