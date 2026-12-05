@@ -52,7 +52,12 @@ resource "aws_ecs_task_definition" "ingest" {
       # Heap as a share of the task's memory. The rest is for Netty's buffers, threads and
       # metaspace; at 75% of 512 MB the container was killed under 200 sites (docs/scale-test.md).
       { name = "JAVA_TOOL_OPTIONS", value = "-XX:MaxRAMPercentage=${var.ingest_max_ram_percent}" },
-    ])
+      ], local.mtls ? [
+      # The load balancer verifies site certificates and forwards the leaf (mtls.tf, SPEC 7.1).
+      # both: the tokens still work until ADR 0013 step 3b removes them.
+      { name = "INGEST_AUTH_MODE", value = "both" },
+      { name = "INGEST_CLIENT_CERTIFICATE", value = "alb" },
+    ] : [])
     # ingest-api reads SITE_A_TOKEN for site-a, and so on (application.yml).
     secrets = concat(
       [

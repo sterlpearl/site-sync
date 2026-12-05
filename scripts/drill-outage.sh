@@ -76,6 +76,11 @@ cloud_init || fail "couldn't reach the $CLOUD cloud"
 
 if [[ $CLOUD == aws ]]; then
   compose_aws() { docker compose -f docker-compose.yml -f docker/aws/compose.aws.yml "$@"; }
+  # With site certificates at the load balancer, the AWS edge presents its own (SPEC 7.1).
+  if [[ $(cloud_mtls) == yes ]]; then
+    export EDGE_AWS_INGEST_URL=https://toxiproxy:8668 EDGE_AWS_IDENTITY=true
+    log "The load balancer requires site certificates: edge-site-a-aws presents its own"
+  fi
   # A new environment (a new load balancer) has never seen this edge's sequence numbers, so the
   # edge starts empty for it. A rerun against the same environment keeps the edge's history.
   marker=build/aws-drill/edge-environment

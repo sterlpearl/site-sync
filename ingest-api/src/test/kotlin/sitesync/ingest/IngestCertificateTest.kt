@@ -9,10 +9,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
-import org.testcontainers.containers.GenericContainer
-import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.localstack.LocalStackContainer
-import org.testcontainers.utility.MountableFile
 import sitesync.common.identity.Pem
 import java.net.ServerSocket
 import java.net.Socket
@@ -45,22 +42,7 @@ import javax.net.ssl.X509KeyManager
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class IngestCertificateTest : TestPropertyProvider {
 
-    private val stepCa: GenericContainer<*> = GenericContainer("smallstep/step-ca:0.30.2")
-        .withCopyFileToContainer(MountableFile.forHostPath("../docker/step-ca/start.sh"), "/site-sync/start.sh")
-        .withCopyFileToContainer(MountableFile.forHostPath("../docker/step-ca/site.tpl"), "/site-sync/site.tpl")
-        .withCopyFileToContainer(MountableFile.forHostPath("../docker/step-ca/server.tpl"), "/site-sync/server.tpl")
-        .withCopyFileToContainer(MountableFile.forHostPath("../docker/step-ca/enrol.sh"), "/site-sync/enrol.sh")
-        .withEnv("DOCKER_STEPCA_INIT_NAME", "Site Sync Test CA")
-        .withEnv("DOCKER_STEPCA_INIT_DNS_NAMES", "localhost")
-        .withEnv("DOCKER_STEPCA_INIT_PROVISIONER_NAME", "enrol")
-        .withEnv("DOCKER_STEPCA_INIT_PASSWORD_FILE", "/tmp/stepca-password")
-        .withEnv("PROVISIONER_PASSWORD_FILE", "/tmp/stepca-password")
-        .withEnv("CA_URL", "https://localhost:9000")
-        .withCreateContainerCmdModifier {
-            it.withEntrypoint("/bin/bash", "-c", "echo test-only-password > /tmp/stepca-password && exec /bin/bash /site-sync/start.sh")
-        }
-        .withExposedPorts(9000)
-        .waitingFor(Wait.forLogMessage(".*Serving HTTPS on :9000.*", 1).withStartupTimeout(Duration.ofSeconds(60)))
+    private val stepCa = stepCaContainer()
     private val localstack = LocalStackContainer("localstack/localstack:4.14.0").withServices("sqs")
 
     private val work: Path = Files.createTempDirectory("ingest-certificates")
@@ -228,19 +210,10 @@ class IngestCertificateTest : TestPropertyProvider {
 
     // --- Helpers ---------------------------------------------------------------------------------
 
-    /** docker/step-ca/enrol.sh in the CA's container, then the three files copied out. */
-    private fun enrol(name: String, label: String, provisioner: String = "enrol", sans: String = ""): Path {
-        val remote = "/tmp/identity-$label"
-        exec("PROVISIONER=$provisioner SANS='$sans' bash /site-sync/enrol.sh $name $remote")
-        val dir = work.resolve(label).also { Files.createDirectories(it) }
-        listOf("site.crt", "site.key", "ca-root.crt").forEach { stepCa.copyFileFromContainer("$remote/$it", dir.resolve(it).toString()) }
-        return dir
-    }
+    private fun enrol(name: String, label: String, provisioner: String = "enrol", sans: String = "") =
+        stepCa.enrolInto(work, name, label, provisioner, sans)
 
-    private fun exec(command: String) {
-        val result = stepCa.execInContainer("bash", "-c", command)
-        check(result.exitCode == 0) { "`$command` failed (${result.exitCode}): ${result.stderr.take(500)}" }
-    }
+    private fun exec(command: String) = stepCa.execOk(command)
 
     private fun post(
         identity: Path,

@@ -25,8 +25,9 @@
 # fleet), FLEET_STATE_DIR (keeps the fleet's tokens and SQLite files there, and reuses them if
 # present, so a later run continues the same sites and their history; default: a temporary
 # directory), OUT (report directory; default build/fleet-rehearsal/<prefix>), FLEET_CERTIFICATES
-# (local only, default yes: enrol every fleet site with step-ca and sync over HTTPS with those
-# certificates, as real edges do; no: tokens over HTTP. AWS uses tokens until ADR 0013 step 4).
+# (default yes: enrol every fleet site with the local step-ca and sync over HTTPS with those
+# certificates, as real edges do; no: tokens over HTTP. In AWS, yes only when the load balancer
+# requires site certificates, Terraform's ingest_mtls).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib/cloud.sh
@@ -40,7 +41,6 @@ drain_timeout=${DRAIN_TIMEOUT:-600}
 counted=${COUNTED_PERCENT:-10}
 prefix=${FLEET_PREFIX:-fleet}
 certificates=${FLEET_CERTIFICATES:-yes}
-[[ $CLOUD == local ]] || certificates=no
 [[ $certificates == yes || $certificates == no ]] || { echo "FLEET_CERTIFICATES must be yes or no" >&2; exit 2; }
 out=${OUT:-build/fleet-rehearsal/$prefix}
 work=$(mktemp -d)
@@ -89,6 +89,8 @@ cleanup() {
 }
 trap cleanup EXIT
 cloud_init || fail "couldn't reach the $CLOUD cloud"
+# In AWS the fleet uses certificates when the load balancer requires them, and tokens otherwise.
+[[ $CLOUD == local ]] || certificates=$(cloud_mtls)
 
 log "Building the fleet simulator"
 ./gradlew -q :fleet-sim:shadowJar
@@ -139,9 +141,11 @@ if [[ $certificates == yes ]]; then
   docker compose run --rm --no-deps -T -v "$state/identity":/fleet-identity --entrypoint /bin/bash enrol-site-a \
     -c 'for site in "$@"; do /site-sync/enrol.sh "$site" "/fleet-identity/$site" >/dev/null || exit 1; done' \
     enrol $(cut -d' ' -f1 "$state/tokens.txt") || fail "couldn't enrol the fleet's sites"
-  upstream=ingest-api:8443
+  [[ $CLOUD == local ]] && upstream=ingest-api:8443 || upstream=$(cloud_ingest_upstream)
   fleet_url=https://toxiproxy:8670
-  health=(--cacert "$state/identity/$(head -n 1 "$state/tokens.txt" | cut -d' ' -f1)/ca-root.crt" https://localhost:8670/health)
+  # As the first site: in AWS the load balancer refuses a connection without a certificate.
+  first="$state/identity/$(head -n 1 "$state/tokens.txt" | cut -d' ' -f1)"
+  health=(--cacert "$first/ca-root.crt" --cert "$first/site.crt" --key "$first/site.key" https://localhost:8670/health)
   fleet_identity=(-v "$state/identity":/fleet/identity)
   identity_args=(--identity-dir /fleet/identity)
 else

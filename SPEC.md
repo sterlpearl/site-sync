@@ -184,6 +184,7 @@ Site certificate (ADR 0013). The edge gets and renews its certificate. When `ING
   - `both`: the certificate if one was presented, otherwise the token. Compose uses this. The scale-test fleet uses certificates locally (7), but keeps tokens against AWS until ADR 0013 step 4 puts certificates there.
 
   The authenticated site must match `{siteId}` and every event's `siteId`; otherwise `403`.
+- Where the client certificate comes from: `ingest.auth.client-certificate` is `tls` (default: ingest-api's own TLS connection, below) or `alb` (the load balancer's `X-Amzn-Mtls-Clientcert-Leaf` header, in AWS, 7.1).
 - Certificates. With `ingest.tls.enabled`, ingest-api also serves HTTPS on `ingest.tls.port` (default 8443), next to plain HTTP on 8080.
   - It asks for a client certificate but doesn't require one at the TLS layer. A certificate that doesn't chain to the CA root (`ca-root.crt`) fails the handshake.
   - A certificate that does chain to the root still gets `401` if:
@@ -360,12 +361,17 @@ Scripts:
 
 ### 7.1 AWS test environment (`infra/terraform`)
 
-Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It hasn't been applied yet, and applying it needs the owner's approval each time because it costs money.
+Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It's applied for test sessions and destroyed after; applying it needs the owner's approval each time because it costs money.
 
 - **SQS:** `inventory-events`, and `inventory-events-dlq` after 5 receives, as locally.
 - **RDS:** Postgres 16, `db.t4g.micro`, single-AZ, in private subnets. The password is managed by RDS in Secrets Manager.
 - **ECS Fargate (ARM64, 0.25 vCPU / 0.5 GB):** ingest-api behind an ALB, and event-processor with no inbound traffic, so the dashboard (6.6) isn't reachable from the internet. ingest-api's size and heap share are variables (`ingest_cpu`, `ingest_memory`, `ingest_max_ram_percent`, default 60%). The scale test ran it at 1 vCPU / 2 GB, because 0.25 vCPU / 512 MB was killed for running out of memory under 200 sites (docs/scale-test.md).
 - **ALB:** health checks `GET /health` (6.2). It accepts traffic only from `allowed_cidrs`, uses HTTPS when given a certificate, and plain HTTP otherwise, for a short test only.
+- **Site certificates (ADR 0013 step 4, amendment 3).** With `mtls_ca_bundle_file` set (and `certificate_arn`), the HTTPS listener checks client certificates itself (mutual TLS, `verify` mode) and ingest-api takes the site from the certificate:
+  - step-ca stays on the operator's machine, the one in compose. The test fleet and the AWS drill edge get their certificates there, as locally.
+  - The load balancer's own certificate is issued by that step-ca's `servers` provisioner, for the load balancer's DNS name (and `toxiproxy` and `localhost`, which the drills connect through). `scripts/aws-tls.sh server-certificate` issues it and imports it into ACM, outside Terraform, so its key never enters Terraform state. It lasts 24 hours, longer than a session, and the load balancer must exist first, so the first apply is plain HTTP and the second adds HTTPS.
+  - The trust store is the CA's root and intermediate (`mtls_ca_bundle_file`), and the revocation list is step-ca's CRL converted to PEM (`mtls_crl_file`). Terraform uploads both to a private S3 bucket. `scripts/aws-tls.sh files` writes them from the local step-ca. After a revocation, running it again and applying replaces the CRL in AWS, so a revoked certificate is refused at the load balancer within one apply.
+  - The load balancer passes the verified leaf certificate to ingest-api in `X-Amzn-Mtls-Clientcert-Leaf` (URL-encoded PEM). ingest-api runs with `ingest.auth.client-certificate: alb` (6.2): it takes the certificate from that header instead of its own TLS connection, and applies the same known-site and site-URI checks. It skips its own CRL check, since the load balancer has done it and step-ca isn't reachable from AWS. It refuses (`401`) a request with more than one value for any `X-Amzn-Mtls-Clientcert-*` header, or whose `X-Amzn-Mtls-Clientcert-Serial-Number` doesn't match the leaf, so a header a client sends itself can't be passed off as the load balancer's. Its security group admits only the load balancer.
 - **No NAT gateway:** tasks run in public subnets with public IPs, and their security groups admit nothing from the internet (the ALB is the only way into ingest-api).
 - **Site tokens:** SSM SecureString parameters created outside Terraform, so no secret is in its state.
 - **Operator access:** ECS Exec on event-processor, used as a port forward to RDS and to the dashboard. No bastion host, no SSH, and no inbound port.
@@ -379,8 +385,8 @@ Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It 
 - it queries Postgres as `drill_reader`, and reads queue depth from SQS.
 
 The edges stay local, and their Toxiproxy proxy points at the load balancer instead of ingest-api:
-- **Outage drill:** it uses `edge-site-a-aws` (from `docker/aws/compose.aws.yml`), a separate Site A edge with its own SQLite volume. Its sequence numbers then start from 1 for each new environment, and the local Site A is left alone. The drill clears that volume when the environment's load balancer has changed since the last run.
-- **Fleet:** each scenario uses its own site prefix (`FLEET_PREFIX`), since sites restart their sequence numbers. `FLEET_STATE_DIR` keeps a fleet's tokens and SQLite files, so a later scenario can continue the same sites and their history. Local cleanup is skipped, since the role is read-only and destroy removes the data.
+- **Outage drill:** it uses `edge-site-a-aws` (from `docker/aws/compose.aws.yml`), a separate Site A edge with its own SQLite volume and its own Site A certificate (`enrol-site-a-aws`), which it presents when the environment has site certificates. Its sequence numbers then start from 1 for each new environment, and the local Site A is left alone. The drill clears that volume when the environment's load balancer has changed since the last run.
+- **Fleet:** it uses certificates against AWS too when the environment has them (Terraform's `ingest_mtls` output), and tokens otherwise. Each scenario uses its own site prefix (`FLEET_PREFIX`), since sites restart their sequence numbers. `FLEET_STATE_DIR` keeps a fleet's tokens and SQLite files, so a later scenario can continue the same sites and their history. Local cleanup is skipped, since the role is read-only and destroy removes the data.
 
 ## 8. Milestones
 

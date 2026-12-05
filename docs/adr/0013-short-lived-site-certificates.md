@@ -1,6 +1,6 @@
 # ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
 
-- **Status:** Accepted, with amendments 1 and 2 (2026-11-20). Steps 1 and 2 of the implementation outline are built: enrolment and renewal at the edge, and ingest-api accepting certificates (`ingest.auth.mode`).
+- **Status:** Accepted, with amendments 1 and 2 (2026-11-20). Steps 1 and 2 of the implementation outline are built: enrolment and renewal at the edge, and ingest-api accepting certificates (`ingest.auth.mode`). The fleet uses certificates locally (step 3a). Step 4 is amendment 3.
 - **Date:** 2026-11-19
 - **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
 
@@ -162,4 +162,29 @@ What building step 2 added to amendment 2:
 - HTTPS is on port 8443, next to plain HTTP on 8080, which stays for health checks and token-only clients. Micronaut's `dual-protocol` is on only when TLS is: with TLS off, it binds 8080 twice.
 - The CRL's signature is checked against the intermediate in ingest-api's own chain, the same intermediate that issues site certificates.
 - Found while giving the test fleet certificates (step 3a): `step ca provisioner add` writes claims into the new provisioner, including `allowRenewalAfterExpiry: false`, which override the authority's. So the `servers` provisioner couldn't renew an expired server certificate. `start.sh` now deletes them, so `servers` follows the authority's claims as `enrol` does. ingest-api also checks its certificate at startup, not 10 minutes later. Before that, after two weeks with Docker stopped, it served an expired certificate for its first 10 minutes. `IngestCertificateTest` covers both.
+
+## Amendment 3 (2026-12-05, owner's choices): step 4 in the AWS test environment
+
+The owner chose two things on 2026-12-05.
+
+**No domain: the load balancer's certificate comes from our own step-ca.** It's issued by the `servers` provisioner for the load balancer's AWS DNS name, plus `toxiproxy` and `localhost`, which the drills connect through. It's imported into ACM; imported certificates are free. Two consequences:
+- The load balancer has to exist before its name is known, so a fresh environment takes two applies: the first plain HTTP, the second HTTPS with mutual TLS.
+- The certificate isn't auto-renewed. It lasts 24 hours, longer than a session.
+
+It's imported by a script, not by Terraform, so its private key never enters Terraform state.
+
+**step-ca stays on the operator's machine.** The fleet and the AWS drill edge run there and get their certificates from the compose step-ca. AWS only needs copies of the CA's public certificates (the trust store) and its CRL. Nothing new runs in AWS. A production deployment would run step-ca where real sites can reach it, as the decision says. That's out of scope for the test environment.
+
+From AWS's documentation of ALB mutual TLS, read 2026-12-05:
+- In `verify` mode, the ALB passes the verified leaf to the target as `X-Amzn-Mtls-Clientcert-Leaf` (URL-encoded PEM). It also passes `-Serial-Number` (hex), `-Subject` and `-Issuer` (RFC 2253), and `-Validity`.
+- The trust store's CA bundle is PEM in S3 and may hold the root and the intermediate.
+- CRLs must be PEM in S3. They're added to the trust store through the API; replacing the S3 object doesn't update them. Terraform's trust store revocation resource is replaced when the CRL object changes.
+- By default, expired client certificates are refused. The edge renews an expired certificate with step-ca directly, not through the ALB, so this changes nothing.
+- **Not stated:** whether the ALB removes `X-Amzn-Mtls-Clientcert-*` headers a client sends itself. ingest-api therefore refuses a request with more than one value for any of them, or whose serial header doesn't match the leaf. The live session tests a forged header too.
+
+ingest-api keeps its own checks on the forwarded leaf: known site, site URI. It skips its CRL check there (`ingest.auth.client-certificate: alb`), since the ALB has done it and step-ca isn't reachable from AWS. Revocation in AWS is as fresh as the last apply after a revocation.
+- step-ca drops a revoked certificate from its CRL once that certificate has expired. That's safe here:
+  - the ALB refuses expired client certificates by default;
+  - ingest-api's TLS refuses them too;
+  - step-ca checks revocation against its own database, not the CRL, before renewing.
 
