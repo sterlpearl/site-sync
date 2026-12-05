@@ -55,4 +55,17 @@ class FleetTest {
         assertEquals(mapOf(sitesync.common.EventType.COUNTED to 100), mix(100))
         assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--tokens", "t", "--ingest-url", "u", "--counted-percent", "101")) }
     }
+
+    @Test
+    fun `with an identity directory, each site uses its own certificate folder, and without one none does`() {
+        val tokensOnly = siteProperties("fleet-007", "tok-7", parseOptions(arrayOf("--tokens", "t", "--ingest-url", "http://x")))
+        assertEquals(null, tokensOnly["edge.identity.enabled"])
+
+        val options = parseOptions(arrayOf("--tokens", "t", "--ingest-url", "https://x", "--identity-dir", "/tmp/ids", "--ca-url", "https://ca:9000"))
+        val props = siteProperties("fleet-007", "tok-7", options)
+        assertEquals(true, props["edge.identity.enabled"])
+        assertEquals(File("/tmp/ids/fleet-007").absolutePath, props["edge.identity.dir"])
+        assertEquals("https://ca:9000", props["edge.identity.ca-url"])
+        assertEquals("NONE", props["micronaut.certificate.file.site.refresh-mode"], "no directory watcher per site")
+    }
 }

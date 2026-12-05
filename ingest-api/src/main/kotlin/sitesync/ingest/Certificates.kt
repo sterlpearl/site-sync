@@ -107,8 +107,10 @@ class ServerCertificateRenewal(config: TlsConfig, json: JsonMapper, clock: Clock
     private val renewer = CertificateRenewer(config.files, config.caUrl, config.renewAfter, SERVER_NAME, json, clock)
     @Volatile private var failing = false
 
-    // Micronaut's file certificate provider reloads the server's key material when the file changes.
-    @Scheduled(initialDelay = "\${ingest.tls.check-every}", fixedDelay = "\${ingest.tls.check-every}")
+    // At startup too, as the edge does: after downtime the certificate may have expired, and the
+    // server would offer it to every client until the first check. Micronaut's file certificate
+    // provider reloads the server's key material when the file changes.
+    @Scheduled(initialDelay = "0s", fixedDelay = "\${ingest.tls.check-every}")
     fun renew() {
         try {
             val outcome = renewer.renewIfDue()

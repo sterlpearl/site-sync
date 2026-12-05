@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Scale test (issue #10, docs/scale-test.md): the local rehearsal, or a scenario on AWS.
 #
-#   1. generates FLEET_SITES site tokens and makes ingest-api accept them;
+#   1. generates FLEET_SITES site tokens and makes ingest-api accept them; locally, also enrols each
+#      site with step-ca, so the fleet syncs over HTTPS with certificates (FLEET_CERTIFICATES);
 #   2. runs the fleet simulator (fleet-sim: one edge-agent per site in one JVM) through Toxiproxy;
 #   3. after STEADY seconds of scanning, cuts the fleet's link for OUTAGE seconds, then restores
 #      it while scanning continues: every site reconnects at once with a backlog (OUTAGE=0 skips it);
@@ -23,7 +24,9 @@
 # (default 600), COUNTED_PERCENT (default 10), FLEET_PREFIX (site IDs <prefix>-001...; default
 # fleet), FLEET_STATE_DIR (keeps the fleet's tokens and SQLite files there, and reuses them if
 # present, so a later run continues the same sites and their history; default: a temporary
-# directory), OUT (report directory; default build/fleet-rehearsal/<prefix>).
+# directory), OUT (report directory; default build/fleet-rehearsal/<prefix>), FLEET_CERTIFICATES
+# (local only, default yes: enrol every fleet site with step-ca and sync over HTTPS with those
+# certificates, as real edges do; no: tokens over HTTP. AWS uses tokens until ADR 0013 step 4).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib/cloud.sh
@@ -36,6 +39,9 @@ outage=${OUTAGE:-120}
 drain_timeout=${DRAIN_TIMEOUT:-600}
 counted=${COUNTED_PERCENT:-10}
 prefix=${FLEET_PREFIX:-fleet}
+certificates=${FLEET_CERTIFICATES:-yes}
+[[ $CLOUD == local ]] || certificates=no
+[[ $certificates == yes || $certificates == no ]] || { echo "FLEET_CERTIFICATES must be yes or no" >&2; exit 2; }
 out=${OUT:-build/fleet-rehearsal/$prefix}
 work=$(mktemp -d)
 state=${FLEET_STATE_DIR:-$work/state}
@@ -123,13 +129,36 @@ print(json.dumps({"ingest": {"site-tokens": dict(line.split() for line in open(s
     fail "ingest-api didn't become stable with the fleet's tokens"
   compose_fleet up -d toxiproxy >/dev/null
 fi
+if [[ $certificates == yes ]]; then
+  # One certificate per site, the key made on the "edge" side as for a real site (ADR 0013).
+  # enrol.sh skips a site that already has a key, so a kept fleet (FLEET_STATE_DIR) keeps its
+  # own; the fleet renews any that have expired when it starts.
+  mkdir -p "$state/identity"
+  log "Enrolling $sites sites with step-ca"
+  # shellcheck disable=SC2046 # one argument per site ID
+  docker compose run --rm --no-deps -T -v "$state/identity":/fleet-identity --entrypoint /bin/bash enrol-site-a \
+    -c 'for site in "$@"; do /site-sync/enrol.sh "$site" "/fleet-identity/$site" >/dev/null || exit 1; done' \
+    enrol $(cut -d' ' -f1 "$state/tokens.txt") || fail "couldn't enrol the fleet's sites"
+  upstream=ingest-api:8443
+  fleet_url=https://toxiproxy:8670
+  health=(--cacert "$state/identity/$(head -n 1 "$state/tokens.txt" | cut -d' ' -f1)/ca-root.crt" https://localhost:8670/health)
+  fleet_identity=(-v "$state/identity":/fleet/identity)
+  identity_args=(--identity-dir /fleet/identity)
+else
+  upstream=$(cloud_ingest_upstream)
+  fleet_url=http://toxiproxy:8670
+  health=(http://localhost:8670/health)
+  fleet_identity=()
+  identity_args=()
+fi
+
 toxi DELETE /proxies/fleet || true
 for _ in $(seq 1 30); do
-  toxi POST /proxies "{\"name\":\"fleet\",\"listen\":\"0.0.0.0:8670\",\"upstream\":\"$(cloud_ingest_upstream)\"}" && break
+  toxi POST /proxies "{\"name\":\"fleet\",\"listen\":\"0.0.0.0:8670\",\"upstream\":\"$upstream\"}" && break
   sleep 1
 done
 toxi GET /proxies/fleet || fail "couldn't create the fleet's Toxiproxy proxy on port 8670"
-answering() { [[ $(curl -s -o /dev/null -w '%{http_code}' http://localhost:8670/health) != 000 ]]; } # any HTTP answer
+answering() { [[ $(curl -s -o /dev/null -w '%{http_code}' "${health[@]}") != 000 ]]; } # any HTTP answer
 for _ in $(seq 1 90); do answering && break; sleep 1; done
 answering || fail "ingest-api isn't answering through Toxiproxy"
 
@@ -138,13 +167,14 @@ stored_before=$(fleet_events)
 [[ $reused == yes || $stored_before == 0 ]] ||
   fail "$stored_before events for $prefix-* sites are already stored; use a new FLEET_PREFIX, or FLEET_STATE_DIR to continue those sites"
 
-log "Starting $sites sites at $rate scans/s each for ${duration}s ($counted% COUNTED)"
+log "Starting $sites sites at $rate scans/s each for ${duration}s ($counted% COUNTED; $([[ $certificates == yes ]] && echo certificates || echo tokens))"
 # In a container on the stack's network, so only Docker is needed (as for the other drills).
 network=$(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$(docker compose ps -q toxiproxy)")
 docker run --rm --name site-sync-fleet --network "$network" \
   -v "$state/tokens.txt":/fleet/tokens.txt:ro -v "$state/data":/fleet/data -v "$PWD/$jar":/fleet/fleet.jar:ro -v "$out":/out \
+  ${fleet_identity[@]+"${fleet_identity[@]}"} \
   eclipse-temurin:25-jre java --enable-native-access=ALL-UNNAMED -jar /fleet/fleet.jar \
-  --tokens /fleet/tokens.txt --ingest-url http://toxiproxy:8670 --data-dir /fleet/data \
+  --tokens /fleet/tokens.txt --ingest-url "$fleet_url" --data-dir /fleet/data ${identity_args[@]+"${identity_args[@]}"} \
   --scan-rate "$rate" --duration "$duration" --drain-timeout "$drain_timeout" --heartbeat 10 \
   --counted-percent "$counted" --report /out/fleet.csv >"$out/fleet.log" 2>&1 &
 fleet_pid=$!

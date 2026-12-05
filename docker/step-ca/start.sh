@@ -27,7 +27,9 @@ jq --slurpfile tpl <(jq -Rs . /site-sync/site.tpl) --slurpfile server <(jq -Rs .
     }
   | .authority.provisioners |= map(
       if .name == "enrol" then .options = {"x509": {"template": $tpl[0]}}
-      elif .name == "servers" then .options = {"x509": {"template": $server[0]}}
+      # `step ca provisioner add` gives the provisioner its own claims, with renewal after expiry
+      # off and SSH on. Without them it follows the claims of the authority above, as enrol does.
+      elif .name == "servers" then .options = {"x509": {"template": $server[0]}} | del(.claims)
       else . end)
 ' "$config" >"$config.new"
 mv "$config.new" "$config"
