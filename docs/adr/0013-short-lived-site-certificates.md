@@ -1,6 +1,6 @@
 # ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
 
-- **Status:** Accepted, with amendments 1 and 2 (2026-11-20). Step 1 of the implementation outline is built (enrolment and renewal).
+- **Status:** Accepted, with amendments 1 and 2 (2026-11-20). Steps 1 and 2 of the implementation outline are built: enrolment and renewal at the edge, and ingest-api accepting certificates (`ingest.auth.mode`).
 - **Date:** 2026-11-19
 - **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
 
@@ -155,3 +155,10 @@ Tests for step 2 would run against the same step-ca container as `SiteIdentityTe
 - a revoked certificate;
 - a certificate for another site's path;
 - a certificate for an unknown CN.
+
+What building step 2 added to amendment 2:
+- ingest-api asks for a client certificate (`want`) instead of requiring one, so `both` mode can fall back to a token. A certificate that doesn't chain to the root still fails the handshake (`IngestCertificateTest` forces a client to send one). A missing certificate is a `401` from the application.
+- ingest-api also requires the site's URI SAN, `spiffe://site-sync/site/<CN>`. The `servers` provisioner can name anything, and its template adds no URI, so a server certificate naming a site isn't accepted as that site.
+- HTTPS is on port 8443, next to plain HTTP on 8080, which stays for health checks and token-only clients. Micronaut's `dual-protocol` is on only when TLS is: with TLS off, it binds 8080 twice.
+- The CRL's signature is checked against the intermediate in ingest-api's own chain, the same intermediate that issues site certificates.
+

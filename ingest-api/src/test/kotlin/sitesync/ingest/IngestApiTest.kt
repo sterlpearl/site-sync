@@ -220,7 +220,7 @@ class IngestApiTest : TestPropertyProvider {
 
     @Test
     fun `403 when the token belongs to another site`() {
-        assertRejected(HttpStatus.FORBIDDEN, "token is not valid for site site-a") { post("site-a", TOKEN_B, batchOf(1)) }
+        assertRejected(HttpStatus.FORBIDDEN, "credentials are not valid for site site-a") { post("site-a", TOKEN_B, batchOf(1)) }
     }
 
     @Test
@@ -282,7 +282,7 @@ class IngestApiTest : TestPropertyProvider {
         val body = json.writeValueAsString(good)
 
         assertEquals(HttpStatus.UNAUTHORIZED, assertThrows<HttpClientResponseException> { postHeartbeat("site-a", null, body) }.status)
-        assertRejected(HttpStatus.FORBIDDEN, "token is not valid for site site-a") { postHeartbeat("site-a", "Bearer $TOKEN_B", body) }
+        assertRejected(HttpStatus.FORBIDDEN, "credentials are not valid for site site-a") { postHeartbeat("site-a", "Bearer $TOKEN_B", body) }
         assertRejected(HttpStatus.FORBIDDEN, "heartbeat for another site: siteId=site-b") {
             postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(good.copy(siteId = SiteId("site-b"))))
         }
