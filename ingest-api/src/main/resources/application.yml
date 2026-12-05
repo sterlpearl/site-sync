@@ -39,6 +39,8 @@ ingest:
   auth:
     # token, certificate or both (SPEC 6.2). token until ADR 0013 step 4 puts certificates in AWS.
     mode: ${INGEST_AUTH_MODE:token}
+    # tls: from ingest-api's own HTTPS connection; alb: from the load balancer's header, in AWS (SPEC 7.1).
+    client-certificate: ${INGEST_CLIENT_CERTIFICATE:tls}
   # The sites a certificate may name (SPEC 6.2). Empty means the sites in site-tokens.
   # Retiring a site removes it from here (SPEC 6.1).
   sites: ${INGEST_SITES:}

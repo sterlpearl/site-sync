@@ -3,22 +3,47 @@
 # port 8668) that the drill creates with the load balancer as its upstream. It has its own
 # SQLite volume, so its sequence numbers start from 1 for each environment, and the local
 # Site A is left alone. Its token must match the SSM parameter /site-sync/site-tokens/site-a.
+# When the environment requires site certificates (Terraform's ingest_mtls), drill-outage.sh sets
+# EDGE_AWS_INGEST_URL to https and EDGE_AWS_IDENTITY to true: the edge then presents its own Site A
+# certificate, enrolled by enrol-site-a-aws from the local step-ca (ADR 0013 amendment 3).
 services:
+  enrol-site-a-aws:
+    image: smallstep/step-ca:0.30.2
+    user: root
+    entrypoint: ["/bin/bash", "/site-sync/enrol.sh"]
+    command: ["site-a", "/identity"]
+    environment:
+      PROVISIONER_PASSWORD_FILE: /run/secrets/stepca-password
+    secrets: [stepca-password]
+    volumes:
+      - step-ca-data:/home/step:ro
+      - ./docker/step-ca:/site-sync:ro
+      - edge-site-a-aws-identity:/identity
+    depends_on:
+      step-ca: { condition: service_healthy }
+
   edge-site-a-aws:
     build: { context: ., target: edge-agent }
     environment:
       SITE_ID: site-a
       SITE_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
       EDGE_DEVICE_KEYS: ${SITE_A_DEVICE_KEYS:?set SITE_A_DEVICE_KEYS in .env}
-      INGEST_URL: http://toxiproxy:8668
+      INGEST_URL: ${EDGE_AWS_INGEST_URL:-http://toxiproxy:8668}
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s
+      EDGE_IDENTITY_ENABLED: ${EDGE_AWS_IDENTITY:-false}
+      EDGE_IDENTITY_DIR: /identity
+      STEP_CA_URL: https://step-ca:9000
     volumes:
       - edge-site-a-aws-data:/data
+      - edge-site-a-aws-identity:/identity
     ports:
       - "127.0.0.1:8083:8080"
-    depends_on: [toxiproxy]
+    depends_on:
+      toxiproxy: { condition: service_started }
+      enrol-site-a-aws: { condition: service_completed_successfully }
     restart: on-failure
 
 volumes:
   edge-site-a-aws-data:
+  edge-site-a-aws-identity:

@@ -21,6 +21,18 @@ variable "certificate_arn" {
   default     = null
 }
 
+variable "mtls_ca_bundle_file" {
+  description = "PEM file with step-ca's root and intermediate (scripts/aws-tls.sh files). With certificate_arn, the HTTPS listener requires site certificates (mutual TLS, verify mode) and ingest-api takes the site from them (SPEC 7.1)."
+  type        = string
+  default     = null
+}
+
+variable "mtls_crl_file" {
+  description = "step-ca's CRL as PEM (scripts/aws-tls.sh files). Rewrite it and apply again after a revocation."
+  type        = string
+  default     = null
+}
+
 variable "site_ids" {
   description = "Sites that may send to ingest-api. Each needs a SecureString SSM parameter /<name>/site-tokens/<site id> before apply (see README.md)."
   type        = list(string)

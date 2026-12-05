@@ -49,3 +49,8 @@ output "database_secret_arn" {
   description = "Secrets Manager secret holding the database password (managed by RDS)."
   value       = aws_db_instance.main.master_user_secret[0].secret_arn
 }
+
+output "ingest_mtls" {
+  description = "Whether the load balancer requires site certificates (mtls.tf). The drills use certificates when it does."
+  value       = local.mtls
+}

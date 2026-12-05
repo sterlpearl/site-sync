@@ -65,6 +65,15 @@ resource "aws_lb_listener" "https" {
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = var.certificate_arn
 
+  # Site certificates (mtls.tf): refused here unless they chain to step-ca and aren't revoked.
+  dynamic "mutual_authentication" {
+    for_each = local.mtls ? [1] : []
+    content {
+      mode            = "verify"
+      trust_store_arn = aws_lb_trust_store.sites[0].arn
+    }
+  }
+
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.ingest.arn

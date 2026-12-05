@@ -75,6 +75,24 @@ curl -s https://checkip.amazonaws.com; curl -s http://checkip.amazonaws.com
 5. **Everything else:** `tf apply`. RDS takes about 5–10 minutes. The processor creates the schema (Flyway) when it first starts.
 6. **Point an edge at it:** set its `INGEST_URL` to the `ingest_url` output. Its `SITE_TOKEN` must match the SSM parameter for its site.
 
+## Site certificates (mutual TLS)
+
+ADR 0013 amendment 3, SPEC 7.1. The load balancer checks each site's certificate itself, against the step-ca running in your local compose stack. step-ca stays on your machine: AWS only gets copies of its public certificates and its revocation list. There's no extra cost. These steps follow the first apply, because the load balancer's certificate needs the load balancer's DNS name. From the repo root, with the compose stack running:
+
+1. **The trust store and the revocation list:** `scripts/aws-tls.sh files`. This writes `infra/terraform/mtls/ca-bundle.pem` and `crl.pem`, which are gitignored.
+2. **The load balancer's HTTPS certificate:** `scripts/aws-tls.sh server-certificate`. It's issued by step-ca for the load balancer's name, plus `toxiproxy` and `localhost` for the drills, imported into ACM, and its ARN printed. The key goes straight to ACM and is never in Terraform state. It lasts 24 hours. For a later session, pass the old ARN to re-import into it.
+3. **In `terraform.tfvars`,** set:
+   ```hcl
+   certificate_arn     = "<the ARN>"
+   mtls_ca_bundle_file = "mtls/ca-bundle.pem"
+   mtls_crl_file       = "mtls/crl.pem"
+   ```
+   Then run `tf apply`. Port 443 opens to `allowed_cidrs`. The listener requires site certificates, and ingest-api takes the site from them (`ingest_mtls` = true). Port 80 only redirects.
+4. **After revoking a certificate** (`scripts/enrol-site.sh retire`), run `scripts/aws-tls.sh files` and `tf apply` again. That replaces the revocation list in AWS.
+5. **After destroy:** `scripts/aws-tls.sh delete <ARN>`. Imported certificates are free, but they would pile up.
+
+The drills switch to certificates by themselves when `ingest_mtls` is true.
+
 ## Reaching the database and the dashboard (ECS Exec)
 
 RDS and the processor accept nothing from the internet. Both are reached with a port forward through the running processor task, so there's no bastion host and no SSH key. The drills open the database forward themselves (`scripts/lib/cloud.sh`). By hand:
@@ -118,4 +136,4 @@ CLOUD=aws scripts/drill-outage.sh    # #8: a separate Site A edge (port 8083) ag
 
 ## Not done yet
 - An S3 backend for state, before more than one person applies.
-- HTTPS needs a domain and an ACM certificate (`certificate_arn`). Mutual TLS for sites is designed in ADR 0013.
+- A public certificate for a real domain. For now, HTTPS uses a certificate from our own step-ca, which the sites trust (above).
