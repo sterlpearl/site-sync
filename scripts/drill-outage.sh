@@ -90,10 +90,13 @@ if [[ $CLOUD == aws ]]; then
     volume=$(docker volume ls -q --filter label=com.docker.compose.volume=edge-site-a-aws-data)
     [[ -z $volume ]] || docker volume rm "$volume" >/dev/null
   fi
+  # Up first: it can recreate Toxiproxy (after a fleet rehearsal changed its config), which drops
+  # proxies made through its API. The edge retries until the proxy below exists.
+  compose_aws up -d --build edge-site-a-aws >/dev/null
+  wait_until "Toxiproxy" 60 curl -sf "$toxiproxy/version"
   toxi DELETE "/proxies/$proxy" || true
   toxi POST /proxies "{\"name\":\"$proxy\",\"listen\":\"0.0.0.0:8668\",\"upstream\":\"$(cloud_ingest_upstream)\"}" ||
     fail "couldn't create Toxiproxy's $proxy proxy"
-  compose_aws up -d --build edge-site-a-aws >/dev/null
   mkdir -p "$(dirname "$marker")" && cloud_ingest_host >"$marker"
 fi
 

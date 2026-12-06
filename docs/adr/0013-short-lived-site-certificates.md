@@ -181,6 +181,7 @@ From AWS's documentation of ALB mutual TLS, read 2026-12-05:
 - CRLs must be PEM in S3. They're added to the trust store through the API; replacing the S3 object doesn't update them. Terraform's trust store revocation resource is replaced when the CRL object changes.
 - By default, expired client certificates are refused. The edge renews an expired certificate with step-ca directly, not through the ALB, so this changes nothing.
 - **Not stated:** whether the ALB removes `X-Amzn-Mtls-Clientcert-*` headers a client sends itself. ingest-api therefore refuses a request with more than one value for any of them, or whose serial header doesn't match the leaf. The live session tests a forged header too.
+- **Tested live (2026-12-06):** a client with site-b's certificate that also sent site-a's leaf, serial and subject in these headers got `403` on site-a's path and `202` on its own. A `401` would have meant ingest-api saw two values. So in that test the ALB replaced the client's headers with its own. ingest-api's checks stay, since the documentation still doesn't promise it.
 
 ingest-api keeps its own checks on the forwarded leaf: known site, site URI. It skips its CRL check there (`ingest.auth.client-certificate: alb`), since the ALB has done it and step-ca isn't reachable from AWS. Revocation in AWS is as fresh as the last apply after a revocation.
 - step-ca drops a revoked certificate from its CRL once that certificate has expired. That's safe here:

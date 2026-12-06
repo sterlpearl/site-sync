@@ -48,9 +48,11 @@ You need the AWS CLI and its Session Manager plugin (`brew install --cask sessio
 curl -s https://checkip.amazonaws.com; curl -s http://checkip.amazonaws.com
 ```
 
+Check again before each run: on 2026-12-05 the setting came back on by itself partway through a session.
+
 1. **Variables:** `cp example.tfvars terraform.tfvars`, then set:
    - `allowed_cidrs` to the sites' public IPs. Without `certificate_arn`, the listener is plain HTTP and tokens cross the network unencrypted. The owner accepted that for short test sessions from those IPs only, with tokens generated for the run.
-   - For the scale test (docs/scale-test.md): `ingest_cpu = 1024` and `ingest_memory = 2048`. At the default 0.25 vCPU / 512 MB, ingest-api was killed for running out of memory under 200 sites.
+   - For the scale test (docs/scale-test.md): `ingest_cpu = 512` and `ingest_memory = 1024`. At the default 0.25 vCPU / 512 MB, ingest-api was killed for running out of memory under 200 sites; 0.5 vCPU / 1 GB held them.
    - `budget_email` to where the budget alerts should go. The budget is destroyed with everything else, so it guards the session, not the account afterwards.
 2. **Site tokens:** these are SSM SecureString parameters, created outside Terraform so they never enter its state. From the repo root, reading `.env`:
    ```bash
