@@ -5,7 +5,6 @@ edge:
   sync:
     # Off for the offline tests; SyncEndToEndTest turns it on.
     enabled: false
-    token: test-token-site-a
   heartbeat:
     # Off like sync; SyncEndToEndTest turns it on.
     enabled: false

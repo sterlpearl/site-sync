@@ -9,13 +9,9 @@ import sitesync.common.identity.Pem
 import sitesync.common.identity.StepCaClient
 import java.net.URLDecoder
 import java.math.BigInteger
-import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
-
-/** SPEC 6.2: how a site proves who it is. */
-enum class AuthMode { TOKEN, CERTIFICATE, BOTH }
 
 /**
  * SPEC 6.2, 7.1: where the client certificate comes from. TLS: ingest-api's own HTTPS connection.
@@ -64,38 +60,31 @@ sealed interface AlbCertificate {
 }
 
 /**
- * Decides which site a request comes from (SPEC 6.2, ADR 0013): its bearer token, its client
- * certificate's CN, or either, as `ingest.auth.mode` says. Null means `401`.
+ * Decides which site a request comes from (SPEC 6.2, ADR 0013): its client certificate's CN, after
+ * the checks below. Null means `401`. There are no tokens (ADR 0013 amendment 4).
  */
-@Context // eager: a missing or blank token fails startup, not the first request
+@Context // eager: a bad configuration fails startup, not the first request
 class SiteAuthenticator(
-    @Property(name = "ingest.auth.mode") private val mode: AuthMode,
     @Property(name = "ingest.auth.client-certificate") private val source: CertificateSource,
-    @Property(name = "ingest.site-tokens") siteTokens: Map<String, String>,
-    @Property(name = "ingest.sites") sites: Optional<List<String>>,
+    @Property(name = "ingest.sites") sites: List<String>,
     private val revocations: Optional<RevocationList>,
 ) {
     private val log = LoggerFactory.getLogger(SiteAuthenticator::class.java)
 
-    private val tokens: List<Pair<ByteArray, SiteId>> = siteTokens.map { (site, token) ->
-        require(token.isNotBlank()) { "ingest.site-tokens.$site is blank" }
-        token.toByteArray() to SiteId(site)
-    }
-
     /** The sites a certificate may name; retiring a site removes it here (SPEC 6.1). */
-    private val knownSites: Set<String> = sites.orElse(emptyList()).filter { it.isNotBlank() }.ifEmpty { siteTokens.keys.toList() }.toSet()
+    private val knownSites: Set<String> = sites.map(String::trim).filter(String::isNotEmpty).toSet()
 
     /** The serial last seen for each site, so each new one is logged once. */
     private val serials = ConcurrentHashMap<String, BigInteger>()
 
     init {
-        require(mode == AuthMode.TOKEN || source == CertificateSource.ALB || revocations.isPresent) {
-            "ingest.auth.mode $mode needs ingest.tls.enabled, or ingest.auth.client-certificate alb"
+        require(knownSites.isNotEmpty()) { "ingest.sites is empty: no site could authenticate" }
+        require(source == CertificateSource.ALB || revocations.isPresent) {
+            "ingest.auth.client-certificate tls needs ingest.tls.enabled"
         }
     }
 
-    fun siteFor(request: HttpRequest<*>, authorization: String?): SiteId? {
-        if (mode == AuthMode.TOKEN) return siteForToken(authorization)
+    fun siteFor(request: HttpRequest<*>): SiteId? {
         val certificate = when (source) {
             CertificateSource.TLS -> request.certificate.orElse(null) as? X509Certificate
             CertificateSource.ALB -> when (val alb = AlbCertificate.from(request.headers)) {
@@ -107,11 +96,7 @@ class SiteAuthenticator(
                 }
             }
         }
-        return when (mode) {
-            AuthMode.TOKEN -> siteForToken(authorization)
-            AuthMode.CERTIFICATE -> certificate?.let(::siteForCertificate)
-            AuthMode.BOTH -> if (certificate != null) siteForCertificate(certificate) else siteForToken(authorization)
-        }
+        return certificate?.let(::siteForCertificate)
     }
 
     /**
@@ -147,18 +132,7 @@ class SiteAuthenticator(
         return SiteId(site)
     }
 
-    /** The site for this `Authorization` header, or null if it's missing, malformed, or unknown. */
-    private fun siteForToken(authorization: String?): SiteId? {
-        val presented = authorization?.removePrefix(BEARER)?.takeIf { authorization.startsWith(BEARER) && it.isNotBlank() }
-            ?.toByteArray() ?: return null
-        // Compare against every token in constant time, so timing doesn't reveal a partial match.
-        return tokens.fold(null as SiteId?) { found, (token, site) ->
-            if (MessageDigest.isEqual(token, presented)) site else found
-        }
-    }
-
     private companion object {
-        const val BEARER = "Bearer "
         const val URI_SAN = 6
     }
 }

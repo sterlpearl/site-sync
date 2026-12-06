@@ -7,7 +7,6 @@ import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.annotation.Body
 import io.micronaut.http.annotation.Controller
-import io.micronaut.http.annotation.Header
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Post
 import io.micronaut.json.JsonMapper
@@ -51,13 +50,11 @@ class IngestController(
     fun ingest(
         request: HttpRequest<*>,
         @PathVariable siteId: String,
-        @Header(HttpHeaders.AUTHORIZATION) authorization: String?,
         @Body body: String,
     ): HttpResponse<*> {
         val site = SiteId(siteId)
-        val tokenSite = auth.siteFor(request, authorization)
-            ?: return HttpResponse.unauthorized<Any>().header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
-        if (tokenSite != site) return forbidden("credentials are not valid for site $siteId")
+        val authenticated = auth.siteFor(request) ?: return HttpResponse.unauthorized<Any>()
+        if (authenticated != site) return forbidden("credentials are not valid for site $siteId")
 
         val batch = try {
             json.readValue(body, EventBatch::class.java) ?: return rejected(listOf("body is empty"))
@@ -87,13 +84,11 @@ class IngestController(
     fun heartbeat(
         request: HttpRequest<*>,
         @PathVariable siteId: String,
-        @Header(HttpHeaders.AUTHORIZATION) authorization: String?,
         @Body body: String,
     ): HttpResponse<*> {
         val site = SiteId(siteId)
-        val tokenSite = auth.siteFor(request, authorization)
-            ?: return HttpResponse.unauthorized<Any>().header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
-        if (tokenSite != site) return forbidden("credentials are not valid for site $siteId")
+        val authenticated = auth.siteFor(request) ?: return HttpResponse.unauthorized<Any>()
+        if (authenticated != site) return forbidden("credentials are not valid for site $siteId")
 
         val heartbeat = try {
             json.readValue(body, Heartbeat::class.java) ?: return rejected(listOf("body is empty"), "invalid heartbeat")

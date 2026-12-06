@@ -8,9 +8,10 @@
 #       and mtls_crl_file at them. Run it again, then apply, after revoking a certificate.
 #
 #   scripts/aws-tls.sh server-certificate [existing ACM certificate ARN]
-#       Issues the load balancer's HTTPS certificate from step-ca's servers provisioner, for its
-#       DNS name (from Terraform's outputs, so apply once first) plus toxiproxy and localhost, which
-#       the drills connect through. Imports it into ACM, or re-imports it into the given ARN, and
+#       Issues the load balancer's HTTPS certificate from step-ca's servers provisioner, for
+#       *.<region>.elb.amazonaws.com (any load balancer's DNS name in the region, so it can be made
+#       before the first apply; ADR 0013 amendment 4) plus toxiproxy and localhost, which the
+#       drills connect through. Imports it into ACM, or re-imports it into the given ARN, and
 #       prints the ARN for certificate_arn. The private key never enters Terraform state or this
 #       repository: it goes from step-ca to ACM through a temporary file, deleted afterwards. It
 #       lasts 24 hours, longer than a session.
@@ -19,6 +20,7 @@
 #       Deletes the imported certificate, once the load balancer is destroyed.
 #
 # Needs the compose stack's step-ca running, and AWS credentials (AWS_PROFILE) for the ACM steps.
+# The region is AWS_REGION, else us-east-1 (Terraform's default region).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,7 +33,7 @@ step_args=(--ca-url https://localhost:9000 --root /home/step/certs/root_ca.crt)
 tf_output() {
   docker run --rm -v "$PWD/infra/terraform":/w -w /w hashicorp/terraform:1.17.1 output -raw "$1"
 }
-# After destroy there are no outputs, and delete still needs a region.
+# Before the first apply and after destroy there are no outputs.
 region() { local r; r=$(tf_output region 2>/dev/null) || true; echo "${r:-${AWS_REGION:-us-east-1}}"; }
 
 case $1 in
@@ -49,13 +51,14 @@ case $1 in
     ;;
   server-certificate)
     [[ $# -le 2 ]] || usage
-    host=$(tf_output ingest_host) || { echo "no load balancer in Terraform's outputs: apply once first" >&2; exit 1; }
+    host="*.$(region).elb.amazonaws.com"
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
     chmod 700 "$work"
     remote=/tmp/alb-certificate
-    # step stops reading flags at the first positional argument, so flags go first. It writes the
-    # leaf and the intermediate to one file; ACM takes the leaf alone, and the chain separately.
+    # step ca certificate has no --bundle flag (step took --bundle=false for a fourth positional
+    # argument). It writes the leaf and the intermediate to one file; ACM takes the leaf alone, and
+    # the chain separately.
     ca bash -c "rm -rf $remote && mkdir -p $remote && cd $remote &&
       T=\$(step ca token '$host' --san '$host' --san toxiproxy --san localhost --provisioner servers \
         --provisioner-password-file /run/secrets/stepca-password ${step_args[*]} 2>/dev/null) &&
@@ -71,6 +74,7 @@ case $1 in
       --certificate "fileb://$work/leaf.crt" --private-key "fileb://$work/leaf.key" \
       --certificate-chain "fileb://$work/chain.crt" --query CertificateArn --output text)
     echo "Imported a certificate for $host (and toxiproxy, localhost), valid 24 hours." >&2
+    echo "Set certificate_arn to it in terraform.tfvars." >&2
     echo "$arn"
     ;;
   delete)

@@ -1,6 +1,6 @@
 # ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
 
-- **Status:** Accepted, with amendments 1 and 2 (2026-11-20). Steps 1 and 2 of the implementation outline are built: enrolment and renewal at the edge, and ingest-api accepting certificates (`ingest.auth.mode`). The fleet uses certificates locally (step 3a). Step 4 is amendment 3.
+- **Status:** Accepted, with amendments 1–4. Built and tested: enrolment and renewal at the edge (step 1), ingest-api accepting certificates (step 2), the fleet on certificates (step 3a), the load balancer checking them in AWS (step 4, amendment 3, tested live 2026-12-06), and the tokens removed (step 3b, amendment 4). Left: a TPM-backed key store.
 - **Date:** 2026-11-19
 - **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
 
@@ -189,3 +189,13 @@ ingest-api keeps its own checks on the forwarded leaf: known site, site URI. It 
   - ingest-api's TLS refuses them too;
   - step-ca checks revocation against its own database, not the CRL, before renewing.
 
+
+## Amendment 4 (2026-12-06, owner's choices): removing the tokens (step 3b)
+
+With step 4 tested live, the tokens go, as outline step 3 says:
+- **ingest-api** authenticates by certificate only. `ingest.auth.mode` and `ingest.site-tokens` are gone. `ingest.sites` is the list of known sites, required and non-empty (default `site-a,site-b`). With `ingest.auth.client-certificate: tls`, TLS must be enabled or ingest-api won't start.
+- **The edge** sends no `Authorization` header to ingest-api. `SITE_TOKEN` is gone. (Scanner device keys at the edge's own API, SPEC 6.1, are unrelated and stay.)
+- **Compose, the drills and the fleet** use certificates only. The fleet adds its sites to `ingest.sites` instead of writing tokens.
+- **AWS has no plain-HTTP mode any more.** `certificate_arn`, `mtls_ca_bundle_file` and `mtls_crl_file` are required, and the SSM token parameters are gone. Without a certificate, no site could authenticate.
+- **One apply per session (owner's choice).** The load balancer's DNS name is assigned by AWS at creation, which used to force a first apply before its certificate could be issued. Instead, step-ca's `servers` provisioner issues it for `*.<region>.elb.amazonaws.com` (plus `toxiproxy` and `localhost`). The wildcard is acceptable because only our edges trust our root, so the certificate vouches for nothing to anyone else. The alternative, two applies with an exact-name certificate, was rejected as slower for no gain in this test environment.
+- **The test-only option:** `edge.identity.enabled` still defaults to false, for tests and the power-cut drill, which never reach ingest-api. Such an edge sends no credential and ingest-api refuses it.

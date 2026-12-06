@@ -155,7 +155,7 @@ Run A's steady-state lag came from the start: ingest-api at 0.25 vCPU spent 3 mi
 
 ### Problems running it
 - **Private Relay came back on mid-session.** After about 30 minutes, plain HTTP started leaving through a relay address again, and the ALB refused about 150 sites for the last 8 minutes of run A's scenario 2. Check *both* addresses (README) before each run, not once per session.
-- **`scripts/aws-tls.sh server-certificate` failed:** step stops reading flags at the first positional argument, so `--token` and the CA flags were ignored. Fixed: flags first, and the leaf is split from the bundle step writes. `delete` also needed a region once Terraform's outputs were gone.
+- **`scripts/aws-tls.sh server-certificate` failed:** it passed `--bundle=false`, which `step ca certificate` doesn't have, so step took it for an extra positional argument ("too many positional arguments"). Fixed: the flag is gone, and the leaf is split from the bundle step writes. `delete` also needed a region once Terraform's outputs were gone.
 - **`scripts/drill-outage.sh` with `CLOUD=aws`:** starting the AWS edge recreated Toxiproxy (a fleet rehearsal had changed its config), which dropped the proxy the drill had just made through its API. It now starts the edge first and then makes the proxy.
 - The first scenario 1 checked RDS a few seconds before the processor had run migration V5, so `drill_reader` didn't exist yet. A rerun passed.
 

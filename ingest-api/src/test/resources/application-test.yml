@@ -1,5 +1,5 @@
 ingest:
   queue-name: inventory-events
-  site-tokens:
-    site-a: test-token-site-a
-    site-b: test-token-site-b
+  # Tests that aren't about TLS send site certificates as the load balancer forwards them (TestSites).
+  auth:
+    client-certificate: alb

@@ -34,8 +34,6 @@ edge:
   device-keys: ${EDGE_DEVICE_KEYS}
   sync:
     enabled: true
-    # Required. This site's bearer token for ingest-api.
-    token: ${SITE_TOKEN}
     batch-size: 100
     backoff-base: 1s
     backoff-cap: 60s

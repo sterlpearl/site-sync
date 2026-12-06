@@ -41,7 +41,8 @@ import kotlin.random.Random
 /**
  * The whole pipeline: this edge-agent (in the test JVM) -> Toxiproxy -> ingest-api -> SQS (LocalStack)
  * -> event-processor -> Postgres. ingest-api and event-processor run in containers from their
- * shadow jars. Cutting the Toxiproxy link takes Site A offline.
+ * shadow jars. Cutting the Toxiproxy link takes Site A offline. The edge syncs over HTTPS with its
+ * site certificate, from a step-ca on the same network, as in compose (ADR 0013).
  */
 @MicronautTest(transactional = false)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -56,6 +57,8 @@ class SyncEndToEndTest : TestPropertyProvider {
     private val jaeger = GenericContainer("jaegertracing/jaeger:2.22.0")
         .withNetwork(network).withNetworkAliases("jaeger").withExposedPorts(JAEGER_UI, 4318)
         .waitingFor(Wait.forHttp("/").forPort(JAEGER_UI))
+    private val stepCa = stepCaContainer("localhost,step-ca").withNetwork(network).withNetworkAliases("step-ca")
+    private val identities: java.nio.file.Path = java.nio.file.Files.createTempDirectory("sync-e2e-identity")
     private lateinit var ingestApi: GenericContainer<*>
     private lateinit var eventProcessor: GenericContainer<*>
     private lateinit var ingestLink: Proxy
@@ -76,7 +79,10 @@ class SyncEndToEndTest : TestPropertyProvider {
         localstack.start()
         toxiproxy.start()
         jaeger.start()
+        stepCa.start()
         createQueues()
+        val server = stepCa.enrolInto(identities, "ingest-api", "server", provisioner = "servers", sans = "ingest-api toxiproxy localhost")
+        val siteA = stepCa.enrolInto(identities, "site-a", "site-a")
 
         val aws = mapOf(
             "SQS_ENDPOINT" to "http://localstack:4566",
@@ -91,17 +97,22 @@ class SyncEndToEndTest : TestPropertyProvider {
             .withEnv("DATABASE_PASSWORD", postgres.password)
         ingestApi = service("ingest-api", System.getProperty("sitesync.ingest-api.jar"))
             .withEnv(aws)
-            .withEnv("SITE_A_TOKEN", "test-token-site-a")
-            .withEnv("SITE_B_TOKEN", "test-token-site-b")
+            .withCopyFileToContainer(MountableFile.forHostPath(server), "/identity")
+            .withEnv("INGEST_TLS_ENABLED", "true")
+            .withEnv("INGEST_TLS_DIR", "/identity")
+            .withEnv("STEP_CA_URL", "https://step-ca:9000")
         eventProcessor.start()
         ingestApi.start()
 
         ingestLink = ToxiproxyClient(toxiproxy.host, toxiproxy.controlPort)
-            .createProxy("ingest", "0.0.0.0:$PROXY_PORT", "ingest-api:8080")
+            .createProxy("ingest", "0.0.0.0:$PROXY_PORT", "ingest-api:8443")
 
         return mapOf(
             "edge.sync.enabled" to "true",
-            "micronaut.http.services.ingest.url" to "http://${toxiproxy.host}:${toxiproxy.getMappedPort(PROXY_PORT)}",
+            "micronaut.http.services.ingest.url" to "https://${toxiproxy.host}:${toxiproxy.getMappedPort(PROXY_PORT)}",
+            "edge.identity.enabled" to "true",
+            "edge.identity.dir" to siteA.toString(),
+            "edge.identity.ca-url" to "https://localhost:${stepCa.getMappedPort(9000)}",
             // Scaled down from 1s/60s/10s so the test takes seconds, not minutes.
             "edge.sync.backoff-base" to "100ms",
             "edge.sync.backoff-cap" to "2s",
@@ -125,7 +136,7 @@ class SyncEndToEndTest : TestPropertyProvider {
 
     @AfterAll
     fun stopContainers() {
-        listOf(ingestApi, eventProcessor, toxiproxy, jaeger, localstack, postgres).forEach { it.stop() }
+        listOf(ingestApi, eventProcessor, toxiproxy, jaeger, stepCa, localstack, postgres).forEach { it.stop() }
         network.close()
     }
 

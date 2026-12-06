@@ -12,7 +12,7 @@
 #   cloud_queue_messages       visible + in-flight messages on the event queue
 #   cloud_ingest_upstream      host:port for a Toxiproxy proxy in front of ingest-api
 #   cloud_ingest_host          the load balancer's host name (aws), or "local"
-#   cloud_mtls                 yes if the load balancer requires site certificates (aws), else no
+#   cloud_site_ids             ingest-api's known sites in AWS, comma-separated (aws)
 CLOUD=${CLOUD:-local}
 cloud_tunnel_pid=""
 cloud_tunnel_port=${CLOUD_DB_PORT:-15432}
@@ -39,7 +39,7 @@ cloud_init() {
   cloud_db_host=$(_tf database_host)
   cloud_ingest=$(_tf ingest_host)
   cloud_ingest_config_arn=$(_tf ingest_config_secret_arn)
-  [[ $(_tf ingest_mtls) == True ]] && cloud_mtls_on=yes || cloud_mtls_on=no
+  cloud_site_ids=$(python3 -c 'import json,sys; print(",".join(json.load(sys.stdin)["site_ids"]["value"]))' <<<"$outputs")
 
   cloud_aws sts get-caller-identity >/dev/null ||
     { cloud_log "no working AWS credentials: run 'aws login --profile site-sync' and export AWS_PROFILE=site-sync"; return 1; }
@@ -97,11 +97,10 @@ cloud_queue_messages() {
   fi | awk '{ print $1 + $2 }'
 }
 
-# With site certificates the load balancer listens on 443 (HTTPS with mutual TLS), else on 80.
+# Sites reach ingest-api over HTTPS with their certificates: locally on 8443, in AWS through the
+# load balancer's 443 (mutual TLS, SPEC 7.1).
 cloud_ingest_upstream() {
-  if [[ $CLOUD == local ]]; then echo ingest-api:8080
-  elif [[ $(cloud_mtls) == yes ]]; then echo "$cloud_ingest:443"
-  else echo "$cloud_ingest:80"; fi
+  if [[ $CLOUD == local ]]; then echo ingest-api:8443
+  else echo "$cloud_ingest:443"; fi
 }
 cloud_ingest_host() { [[ $CLOUD == local ]] && echo local || echo "$cloud_ingest"; }
-cloud_mtls() { [[ $CLOUD == aws ]] && echo "${cloud_mtls_on:-no}" || echo no; }

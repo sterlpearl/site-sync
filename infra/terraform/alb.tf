@@ -1,5 +1,4 @@
-# ingest-api's only way in. HTTPS when certificate_arn is set; otherwise plain HTTP, which is
-# only acceptable for a short test from allowed_cidrs.
+# ingest-api's only way in: HTTPS with site certificates (mtls.tf), from allowed_cidrs only.
 
 resource "aws_lb" "ingest" {
   name               = "${var.name}-ingest"
@@ -35,30 +34,18 @@ resource "aws_lb_listener" "http" {
   port              = 80
   protocol          = "HTTP"
 
-  # With a certificate, port 80 only redirects to HTTPS.
-  dynamic "default_action" {
-    for_each = var.certificate_arn == null ? [1] : []
-    content {
-      type             = "forward"
-      target_group_arn = aws_lb_target_group.ingest.arn
-    }
-  }
-
-  dynamic "default_action" {
-    for_each = var.certificate_arn == null ? [] : [1]
-    content {
-      type = "redirect"
-      redirect {
-        port        = "443"
-        protocol    = "HTTPS"
-        status_code = "HTTP_301"
-      }
+  # Port 80 only redirects to HTTPS.
+  default_action {
+    type = "redirect"
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
     }
   }
 }
 
 resource "aws_lb_listener" "https" {
-  count             = var.certificate_arn == null ? 0 : 1
   load_balancer_arn = aws_lb.ingest.arn
   port              = 443
   protocol          = "HTTPS"
@@ -66,12 +53,9 @@ resource "aws_lb_listener" "https" {
   certificate_arn   = var.certificate_arn
 
   # Site certificates (mtls.tf): refused here unless they chain to step-ca and aren't revoked.
-  dynamic "mutual_authentication" {
-    for_each = local.mtls ? [1] : []
-    content {
-      mode            = "verify"
-      trust_store_arn = aws_lb_trust_store.sites[0].arn
-    }
+  mutual_authentication {
+    mode            = "verify"
+    trust_store_arn = aws_lb_trust_store.sites.arn
   }
 
   default_action {
