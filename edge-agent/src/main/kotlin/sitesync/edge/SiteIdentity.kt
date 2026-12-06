@@ -3,6 +3,7 @@ package sitesync.edge
 import io.micronaut.context.annotation.ConfigurationInject
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Property
+import io.micronaut.context.event.ApplicationEventPublisher
 import io.micronaut.context.event.StartupEvent
 import io.micronaut.json.JsonMapper
 import io.micronaut.runtime.event.annotation.EventListener
@@ -23,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import sitesync.common.identity.CertificateRenewer
 import sitesync.common.identity.CertificateRenewer.Outcome
+import sitesync.common.identity.FileSiteKeyStore
 import sitesync.common.identity.IdentityFiles
 import sitesync.common.identity.Pem
 import java.net.URI
@@ -37,13 +39,19 @@ import kotlin.time.toKotlinDuration
 @ConfigurationProperties("edge.identity")
 data class SiteIdentityConfig @ConfigurationInject constructor(
     val enabled: Boolean,
-    /** Holds site.crt (certificate + intermediate), site.key (PKCS#8) and ca-root.crt. */
+    /** Holds site.crt (certificate + intermediate), ca-root.crt, and site.key (PKCS#8) or the TPM token. */
     val dir: Path,
     val caUrl: URI,
     val checkEvery: Duration,
     /** Renew once this share of the certificate's lifetime has passed (ADR 0013: about two-thirds). */
     val renewAfter: Double,
+    /** Where the key is: `file` (site.key) or `tpm` (ADR 0013 amendment 5). */
+    val keyStore: KeyStoreKind,
+    /** tpm2-pkcs11, for the `tpm` store. */
+    val pkcs11Library: Path,
 ) {
+    enum class KeyStoreKind { FILE, TPM }
+
     val files: IdentityFiles get() = IdentityFiles(dir)
 }
 
@@ -66,10 +74,17 @@ class RenewalWorker(
     json: JsonMapper,
     clock: Clock,
     @Property(name = "edge.site-id") siteId: String,
+    private val events: ApplicationEventPublisher<SiteCertificateRenewed>,
 ) {
     private val log = LoggerFactory.getLogger(RenewalWorker::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineName("renewal"))
-    private val renewer = CertificateRenewer(config.files, config.caUrl, config.renewAfter, siteId, json, clock)
+    private val renewer by lazy {
+        val keys = when (config.keyStore) {
+            SiteIdentityConfig.KeyStoreKind.FILE -> FileSiteKeyStore(config.files.keyFile)
+            SiteIdentityConfig.KeyStoreKind.TPM -> TpmSiteKeyStore(config.pkcs11Library, config.files.pinFile)
+        }
+        CertificateRenewer(config.files, config.caUrl, config.renewAfter, siteId, json, clock, keys)
+    }
 
     @EventListener
     fun start(@Suppress("UNUSED_PARAMETER") event: StartupEvent) {
@@ -103,6 +118,7 @@ class RenewalWorker(
     /** Renews if due; throws if the certificate is missing or step-ca refuses. */
     fun renewIfDue(): Outcome = renewer.renewIfDue().also {
         if (it != Outcome.NOT_DUE) {
+            events.publishEvent(SiteCertificateRenewed())
             log.info("Renewed the site certificate{}; valid until {}", if (it == Outcome.RENEWED_AFTER_EXPIRY) " after it expired" else "", renewer.expiresAt())
         }
     }

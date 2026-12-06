@@ -22,7 +22,10 @@ import java.time.Clock
 import java.time.Duration
 import java.util.Base64
 import java.util.UUID
-import javax.net.ssl.KeyManagerFactory
+import java.net.Socket
+import java.security.Principal
+import javax.net.ssl.SSLEngine
+import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 
@@ -38,12 +41,14 @@ data class IdentityFiles(val dir: Path) {
     /** ECDSA P-256, PKCS#8 PEM. */
     val keyFile: Path get() = dir.resolve("site.key")
     val rootFile: Path get() = dir.resolve("ca-root.crt")
+    /** With the key in a TPM: the token's user PIN (ADR 0013 amendment 5). */
+    val pinFile: Path get() = dir.resolve("tpm.pin")
 }
 
 /**
  * Where the site's private key lives. The key never leaves the edge: step-ca only ever sees
- * signatures made with it. Only a file store exists so far; a TPM-backed store (ADR 0013, for
- * edges that have one) is a follow-up.
+ * signatures made with it. A file here, or the edge's TPM (edge-agent's TpmSiteKeyStore, ADR 0013
+ * amendment 5), whose keys can't be encoded: code using the key only signs with it.
  */
 interface SiteKeyStore {
     fun privateKey(): PrivateKey
@@ -95,31 +100,40 @@ class StepCaClient(
     private val clock: Clock,
 ) {
     private val renewUri = caUrl.resolve("/1.0/renew")
+    private val signUri = caUrl.resolve("/1.0/sign")
     private val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply {
         init(KeyStore.getInstance("PKCS12").apply { load(null); setCertificateEntry("root", root) })
     }
 
     fun renew(chain: List<X509Certificate>, key: PrivateKey): List<X509Certificate> {
-        val password = CharArray(0)
-        val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
-            init(KeyStore.getInstance("PKCS12").apply { load(null); setKeyEntry("site", key, password, chain.toTypedArray()) }, password)
-        }
-        val tls = SSLContext.getInstance("TLS").apply { init(keys.keyManagers, trust.trustManagers, SecureRandom()) }
-        return post(client(tls), HttpRequest.newBuilder(renewUri))
+        val tls = SSLContext.getInstance("TLS").apply { init(arrayOf(FixedKeyManager(key, chain)), trust.trustManagers, SecureRandom()) }
+        return post(client(tls), HttpRequest.newBuilder(renewUri).POST(HttpRequest.BodyPublishers.noBody()))
+    }
+
+    /**
+     * Enrolment: step-ca signs [csr] (PEM) for the holder of the one-time [token]. [notAfter] is
+     * step's lifetime syntax (e.g. `1m`); null means the provisioner's default.
+     */
+    fun sign(csr: String, token: String, notAfter: String? = null): List<X509Certificate> {
+        val tls = SSLContext.getInstance("TLS").apply { init(null, trust.trustManagers, SecureRandom()) }
+        val body = buildMap { put("csr", csr); put("ott", token); notAfter?.let { put("notAfter", it) } }
+        return post(
+            client(tls),
+            HttpRequest.newBuilder(signUri).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))),
+        )
     }
 
     fun renewExpired(chain: List<X509Certificate>, key: PrivateKey): List<X509Certificate> {
         val tls = SSLContext.getInstance("TLS").apply { init(null, trust.trustManagers, SecureRandom()) }
         val token = renewToken(chain, key)
-        return post(client(tls), HttpRequest.newBuilder(renewUri).header("Authorization", "Bearer $token"))
+        return post(client(tls), HttpRequest.newBuilder(renewUri).header("Authorization", "Bearer $token").POST(HttpRequest.BodyPublishers.noBody()))
     }
 
     private fun client(tls: SSLContext) = HttpClient.newBuilder().sslContext(tls).connectTimeout(Duration.ofSeconds(10)).build()
 
     private fun post(client: HttpClient, request: HttpRequest.Builder): List<X509Certificate> {
-        val response = client.use {
-            it.send(request.POST(HttpRequest.BodyPublishers.noBody()).timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString())
-        }
+        val response = client.use { it.send(request.timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString()) }
         if (response.statusCode() != 201 && response.statusCode() != 200) {
             throw RenewalRefusedException("step-ca answered ${response.statusCode()}: ${response.body().take(200)}")
         }
@@ -231,3 +245,66 @@ class CertificateRenewer(
         Files.move(temp, files.certificateFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     }
 }
+
+/**
+ * Presents one key and chain as a TLS client. Unlike a key store, it holds the key object itself,
+ * so a TPM key, which has no encoded form, works too (ADR 0013 amendment 5).
+ */
+class FixedKeyManager(private val key: PrivateKey, chain: List<X509Certificate>) : X509ExtendedKeyManager() {
+    private val chain = chain.toTypedArray()
+    override fun getClientAliases(keyType: String?, issuers: Array<out Principal>?) = arrayOf(ALIAS)
+    override fun chooseClientAlias(keyType: Array<out String>?, issuers: Array<out Principal>?, socket: Socket?) = ALIAS
+    override fun chooseEngineClientAlias(keyType: Array<out String>?, issuers: Array<out Principal>?, engine: SSLEngine?) = ALIAS
+    override fun getServerAliases(keyType: String?, issuers: Array<out Principal>?): Array<String>? = null
+    override fun chooseServerAlias(keyType: String?, issuers: Array<out Principal>?, socket: Socket?): String? = null
+    override fun getCertificateChain(alias: String?) = if (alias == ALIAS) chain else null
+    override fun getPrivateKey(alias: String?) = if (alias == ALIAS) key else null
+
+    private companion object {
+        const val ALIAS = "site"
+    }
+}
+
+/**
+ * A PKCS#10 certificate request for an EC P-256 key, signed by it (ECDSA with SHA-256). The JDK
+ * has no public API for one. Like `step ca certificate`, it asks for the CN and names it as a DNS
+ * SAN too: step-ca's JWK provisioner requires the request's SANs to equal the token's, which are
+ * the subject by default. The site template then sets the certificate's real SANs (SPEC 6.1).
+ */
+object CertificateRequest {
+    fun pem(commonName: String, publicKey: java.security.PublicKey, privateKey: PrivateKey): String {
+        val name = seq(set(seq(OID_CN + der(0x0c, commonName.toByteArray()))))
+        val san = seq(der(0x82, commonName.toByteArray()))
+        val extensions = seq(seq(OID_SAN + der(0x04, san)))
+        val attributes = der(0xa0, seq(OID_EXTENSION_REQUEST + set(extensions)))
+        val info = seq(byteArrayOf(0x02, 0x01, 0x00) + name + publicKey.encoded + attributes)
+        val signature = Signature.getInstance("SHA256withECDSA").run {
+            initSign(privateKey)
+            update(info)
+            sign()
+        }
+        val request = seq(info + seq(OID_ECDSA_SHA256) + der(0x03, byteArrayOf(0) + signature))
+        return "-----BEGIN CERTIFICATE REQUEST-----\n" +
+            Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(request) +
+            "\n-----END CERTIFICATE REQUEST-----\n"
+    }
+
+    private val OID_CN = byteArrayOf(0x06, 0x03, 0x55, 0x04, 0x03)
+    private val OID_SAN = byteArrayOf(0x06, 0x03, 0x55, 0x1d, 0x11)
+    private val OID_EXTENSION_REQUEST = byteArrayOf(0x06, 0x09, 0x2a, 0x86.toByte(), 0x48, 0x86.toByte(), 0xf7.toByte(), 0x0d, 0x01, 0x09, 0x0e)
+    private val OID_ECDSA_SHA256 = byteArrayOf(0x06, 0x08, 0x2a, 0x86.toByte(), 0x48, 0xce.toByte(), 0x3d, 0x04, 0x03, 0x02)
+
+    private fun seq(content: ByteArray) = der(0x30, content)
+    private fun set(content: ByteArray) = der(0x31, content)
+
+    private fun der(tag: Int, content: ByteArray): ByteArray {
+        val n = content.size
+        val length = when {
+            n < 0x80 -> byteArrayOf(n.toByte())
+            n < 0x100 -> byteArrayOf(0x81.toByte(), n.toByte())
+            else -> byteArrayOf(0x82.toByte(), (n shr 8).toByte(), n.toByte())
+        }
+        return byteArrayOf(tag.toByte()) + length + content
+    }
+}
+

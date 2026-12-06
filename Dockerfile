@@ -16,6 +16,19 @@ FROM runtime AS edge-agent
 COPY --from=build /src/edge-agent/build/libs/*-all.jar /app/app.jar
 VOLUME /data
 
+# The edge with its site key in a TPM (ADR 0013 amendment 5, SPEC 6.1). Not used by compose.
+# Enrol with scripts/enrol-site.sh install-tpm; run with --device /dev/tpmrm0 and the identity
+# directory at /identity (the token lives in it, so TPM2_PKCS11_STORE follows it).
+FROM edge-agent AS edge-agent-tpm
+COPY docker/tpm/install-tpm.sh /tmp/install-tpm.sh
+RUN bash /tmp/install-tpm.sh && rm /tmp/install-tpm.sh
+COPY docker/tpm/enrol-tpm.sh /usr/local/bin/enrol-tpm
+ENV EDGE_KEY_STORE=tpm \
+    EDGE_IDENTITY_DIR=/identity \
+    TPM2_PKCS11_STORE=/identity/tpm2-pkcs11 \
+    TPM2_PKCS11_TCTI=device:/dev/tpmrm0 \
+    TPM2TOOLS_TCTI=device:/dev/tpmrm0
+
 FROM runtime AS ingest-api
 COPY --from=build /src/ingest-api/build/libs/*-all.jar /app/app.jar
 

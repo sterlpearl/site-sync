@@ -10,6 +10,7 @@ import sitesync.common.identity.StepCaClient
 import java.net.URLDecoder
 import java.math.BigInteger
 import java.security.cert.X509Certificate
+import java.time.Clock
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
@@ -68,6 +69,7 @@ class SiteAuthenticator(
     @Property(name = "ingest.auth.client-certificate") private val source: CertificateSource,
     @Property(name = "ingest.sites") sites: List<String>,
     private val revocations: Optional<RevocationList>,
+    private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(SiteAuthenticator::class.java)
 
@@ -101,10 +103,16 @@ class SiteAuthenticator(
 
     /**
      * A certificate here already chains to the CA root (the TLS handshake checked that). It still
-     * has to name a known site and not be revoked.
+     * has to be within its validity, name a known site and not be revoked.
      */
     private fun siteForCertificate(certificate: X509Certificate): SiteId? {
         val site = StepCaClient.commonName(certificate)
+        // The handshake checked validity, but a connection can outlive its certificate.
+        val now = clock.instant()
+        if (now.isAfter(certificate.notAfter.toInstant()) || now.isBefore(certificate.notBefore.toInstant())) {
+            log.warn("Refused a certificate for {} outside its validity (serial {}, valid until {})", site, certificate.serialNumber, certificate.notAfter.toInstant())
+            return null
+        }
         if (site !in knownSites) {
             log.warn("Refused a certificate for {}, which isn't a known site (serial {})", site, certificate.serialNumber)
             return null
