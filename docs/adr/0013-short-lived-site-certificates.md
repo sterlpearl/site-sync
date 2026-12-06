@@ -1,6 +1,6 @@
 # ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
 
-- **Status:** Accepted, with amendments 1–4. Built and tested: enrolment and renewal at the edge (step 1), ingest-api accepting certificates (step 2), the fleet on certificates (step 3a), the load balancer checking them in AWS (step 4, amendment 3, tested live 2026-12-06), and the tokens removed (step 3b, amendment 4). Left: a TPM-backed key store.
+- **Status:** Accepted, with amendments 1–5. Built and tested: enrolment and renewal at the edge (step 1), ingest-api accepting certificates (step 2), the fleet on certificates (step 3a), the load balancer checking them in AWS (step 4, amendment 3, tested live 2026-12-06), and the tokens removed (step 3b, amendment 4), and the key in a TPM where the edge has one (amendment 5, tested against a software TPM).
 - **Date:** 2026-11-19
 - **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
 
@@ -129,7 +129,7 @@ Building step 1 tested this design against the pinned step-ca, in `SiteIdentityT
 - **step-ca won't backdate certificates,** so a test can't fake a long-expired one. Tests use 1-minute certificates and wait.
 - **The keys step writes are SEC1** (`EC PRIVATE KEY`). Enrolment converts them to PKCS#8 (`step crypto key format --pkcs8`) so the JDK can load them without a crypto library.
 
-Still open from the decision: a TPM-backed key store. The `SiteKeyStore` interface is in place; the store needs a TPM, or swtpm, to test against.
+Still open from the decision then: a TPM-backed key store. Amendment 5 adds it.
 
 ## Amendment 2 (2026-11-20, accepted by the owner): how step 2 rolls out
 
@@ -199,3 +199,18 @@ With step 4 tested live, the tokens go, as outline step 3 says:
 - **AWS has no plain-HTTP mode any more.** `certificate_arn`, `mtls_ca_bundle_file` and `mtls_crl_file` are required, and the SSM token parameters are gone. Without a certificate, no site could authenticate.
 - **One apply per session (owner's choice).** The load balancer's DNS name is assigned by AWS at creation, which used to force a first apply before its certificate could be issued. Instead, step-ca's `servers` provisioner issues it for `*.<region>.elb.amazonaws.com` (plus `toxiproxy` and `localhost`). The wildcard is acceptable because only our edges trust our root, so the certificate vouches for nothing to anyone else. The alternative, two applies with an exact-name certificate, was rejected as slower for no gain in this test environment.
 - **The test-only option:** `edge.identity.enabled` still defaults to false, for tests and the power-cut drill, which never reach ingest-api. Such an edge sends no credential and ingest-api refuses it.
+
+## Amendment 5 (2026-12-06, owner approved swtpm for tests): the TPM key store
+
+The decision puts keys "in a TPM when the edge has one". This is how (SPEC 6.1, item 3):
+- **PKCS#11, through the JDK.** The agent uses the JDK's own SunPKCS11 provider with tpm2-pkcs11, the TPM's PKCS#11 module. No Java library is added. Signing for TLS, for the renew token and for the enrolment request all go through standard JCA calls, so the code is the same as for a file key. A TPM key reports no encoded form, so nothing can copy it into a file or a PKCS#12 store. Renewal over mutual TLS therefore uses a key manager that holds the key object itself, for both stores.
+- **The certificate stays in `site.crt`.** The HTTP client to ingest-api gets its key from the TPM and its chain from `site.crt`, re-read when renewal rewrites it. The token also holds a copy of the first certificate, only because PKCS#11 finds a private key through a certificate with the same ID.
+- **Enrolment generates the key in the TPM** and sends step-ca a PKCS#10 request signed by it (`POST /1.0/sign` with the one-time token), so the key never exists outside the TPM. The JDK has no public API for certificate requests, so `edge-agent enrol-tpm` builds the DER itself (about 40 lines, tested against step-ca with a file key as well).
+- **The PIN.** PKCS#11 needs the token's user PIN, which the agent reads from `tpm.pin` (mode 600). Anyone who can read it can use the key while they're on the device, as with `site.key`. What the TPM adds is that the key can't be taken off the device: the blob in `tpm2-pkcs11/` loads only into this TPM.
+- **Packages.** A new `edge-agent-tpm` image target adds tpm2-pkcs11 and its tools (`tpm2_ptool`, which needs Python) to the edge image. The plain `edge-agent` image doesn't change.
+- **Tests (owner approved swtpm, 2026-12-06).** `TpmIdentityTest` runs the edge-agent jar in a container built like `edge-agent-tpm`, plus swtpm (a software TPM) and tpm2-abrmd. A real edge uses the kernel's resource manager, `/dev/tpmrm0`. swtpm keeps only three objects loaded, and tpm2_ptool fails with "out of memory for object contexts" without a resource manager. The test enrols Site A into the TPM and checks that no key file exists. It then syncs scans to ingest-api over mutual TLS, renews over mutual TLS, lets a 1-minute certificate expire while the agent is stopped, and renews it with the TPM-signed token.
+- **Found by that test, and true of file keys too:** the edge's pooled connection to ingest-api kept presenting the certificate it was opened with. Heartbeats kept it busy, so it was never closed, and ingest-api never saw a renewed certificate. Nor did ingest-api check validity after the handshake, so such a connection would have kept authenticating after its certificate expired. Now:
+  - the edge closes a connection to ingest-api 10 minutes after opening it (`connect-ttl`);
+  - ingest-api refuses a certificate outside its validity on every request (SPEC 6.2).
+- **Not tested:** a hardware TPM. The device TCTI and `/dev/tpmrm0` are standard, but nothing here has run on one.
+

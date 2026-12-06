@@ -118,7 +118,7 @@ private fun identityProperties(siteId: String, options: FleetOptions): Map<Strin
         "edge.identity.ca-url" to options.caUrl,
         // A certificate lasts 24 hours, longer than any run, so nothing renews mid-run; and one
         // directory watcher per site would be hundreds of threads in this JVM.
-        "micronaut.certificate.file.site.refresh-mode" to "NONE",
+        "micronaut.certificate.file.site-file.refresh-mode" to "NONE",
     )
 }
 

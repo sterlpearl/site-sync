@@ -59,6 +59,6 @@ class FleetTest {
         assertEquals(true, props["edge.identity.enabled"])
         assertEquals(File("/tmp/ids/fleet-007").absolutePath, props["edge.identity.dir"])
         assertEquals("https://ca:9000", props["edge.identity.ca-url"])
-        assertEquals("NONE", props["micronaut.certificate.file.site.refresh-mode"], "no directory watcher per site")
+        assertEquals("NONE", props["micronaut.certificate.file.site-file.refresh-mode"], "no directory watcher per site")
     }
 }

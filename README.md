@@ -211,6 +211,7 @@ Each service reads `application.yml`; these environment variables override it. I
 | | `EDGE_DATA_DIR` (SQLite files) | `./data` |
 | | `HEARTBEAT_INTERVAL` | `60s` |
 | | `EDGE_IDENTITY_ENABLED`, `EDGE_IDENTITY_DIR`, `STEP_CA_URL` (the site certificate, its only credential with ingest-api; `INGEST_URL` must be `https`) | `false` (only for edges that never sync), `./identity`, `https://localhost:9000` (compose: `true`) |
+| | `EDGE_KEY_STORE` (`file`: `site.key`; `tpm`: the key in the edge's TPM, from the `edge-agent-tpm` image and `scripts/enrol-site.sh install-tpm`, SPEC 6.1), `EDGE_PKCS11_LIBRARY` | `file`, `/usr/lib/pkcs11/libtpm2_pkcs11.so` |
 | ingest-api | `INGEST_SITES` (known sites, comma-separated) | `site-a,site-b` |
 | | `RATE_LIMIT_EVENTS_PER_SECOND`, `RATE_LIMIT_BURST` (per site) | `100`, `2000` (compose: `2000`, `10000`) |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | `http://localhost:4566`, `inventory-events`, `us-east-1` |
@@ -255,7 +256,7 @@ docs/adr/          architecture decisions
 10. [Device keys at the edge, checked locally](docs/adr/0010-device-keys-at-the-edge.md)
 11. [A static dashboard served by the processor](docs/adr/0011-static-dashboard-served-by-the-processor.md)
 12. [One trace per scan, with the batch as a link](docs/adr/0012-one-trace-per-scan.md)
-13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; built, with a TPM-backed key store left)
+13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; built, including keys in a TPM, tested against a software TPM)
 14. [The cheapest AWS test environment](docs/adr/0014-cheapest-aws-test-environment.md)
 
 ## Versions
