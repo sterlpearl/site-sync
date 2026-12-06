@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Scale test (issue #10, docs/scale-test.md): the local rehearsal, or a scenario on AWS.
 #
-#   1. generates FLEET_SITES site tokens and makes ingest-api accept them; locally, also enrols each
-#      site with step-ca, so the fleet syncs over HTTPS with certificates (FLEET_CERTIFICATES);
+#   1. enrols FLEET_SITES sites with the local step-ca and adds them to ingest-api's known sites, so
+#      the fleet syncs over HTTPS with certificates, as real edges do (ADR 0013);
 #   2. runs the fleet simulator (fleet-sim: one edge-agent per site in one JVM) through Toxiproxy;
 #   3. after STEADY seconds of scanning, cuts the fleet's link for OUTAGE seconds, then restores
 #      it while scanning continues: every site reconnects at once with a backlog (OUTAGE=0 skips it);
@@ -15,19 +15,16 @@
 # Prints PASS (exit 0) or FAIL (exit 1). With the stack running (docker compose up -d --build):
 #   scripts/fleet-rehearsal.sh
 #
-# CLOUD=aws runs it against the infra/terraform environment (SPEC 7.1): the tokens go into the
-# ingest-extra-config secret and ingest-api is redeployed; the fleet's Toxiproxy upstream is the
+# CLOUD=aws runs it against the infra/terraform environment (SPEC 7.1): the fleet's sites go into
+# the ingest-extra-config secret and ingest-api is redeployed; the fleet's Toxiproxy upstream is the
 # load balancer; the cloud checks go through scripts/lib/cloud.sh. Nothing is removed afterwards.
 #
 # Environment: CLOUD (local or aws), FLEET_SITES (default 50), SCAN_RATE (scans/s per site,
 # default 1), DURATION (default 300), STEADY (default 60), OUTAGE (default 120), DRAIN_TIMEOUT
 # (default 600), COUNTED_PERCENT (default 10), FLEET_PREFIX (site IDs <prefix>-001...; default
-# fleet), FLEET_STATE_DIR (keeps the fleet's tokens and SQLite files there, and reuses them if
-# present, so a later run continues the same sites and their history; default: a temporary
-# directory), OUT (report directory; default build/fleet-rehearsal/<prefix>), FLEET_CERTIFICATES
-# (default yes: enrol every fleet site with the local step-ca and sync over HTTPS with those
-# certificates, as real edges do; no: tokens over HTTP. In AWS, yes only when the load balancer
-# requires site certificates, Terraform's ingest_mtls).
+# fleet), FLEET_STATE_DIR (keeps the fleet's certificates and SQLite files there, and reuses them
+# if present, so a later run continues the same sites and their history; default: a temporary
+# directory), OUT (report directory; default build/fleet-rehearsal/<prefix>).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib/cloud.sh
@@ -40,8 +37,6 @@ outage=${OUTAGE:-120}
 drain_timeout=${DRAIN_TIMEOUT:-600}
 counted=${COUNTED_PERCENT:-10}
 prefix=${FLEET_PREFIX:-fleet}
-certificates=${FLEET_CERTIFICATES:-yes}
-[[ $certificates == yes || $certificates == no ]] || { echo "FLEET_CERTIFICATES must be yes or no" >&2; exit 2; }
 out=${OUT:-build/fleet-rehearsal/$prefix}
 work=$(mktemp -d)
 state=${FLEET_STATE_DIR:-$work/state}
@@ -63,7 +58,7 @@ toxi() { # toxi <method> <path> [json body]
   [[ $# -ge 3 ]] && args+=(-H 'content-type: application/json' -d "$3")
   curl "${args[@]}" >/dev/null
 }
-compose_fleet() { # local: ingest-api with the fleet's tokens; both: the fleet's Toxiproxy port
+compose_fleet() { # local: ingest-api knowing the fleet's sites; both: the fleet's Toxiproxy port
   local files=(-f docker-compose.yml -f docker/fleet/compose.fleet-proxy.yml)
   [[ $CLOUD == local ]] && files+=(-f docker/fleet/compose.fleet.yml)
   docker compose "${files[@]}" "$@"
@@ -89,8 +84,6 @@ cleanup() {
 }
 trap cleanup EXIT
 cloud_init || fail "couldn't reach the $CLOUD cloud"
-# In AWS the fleet uses certificates when the load balancer requires them, and tokens otherwise.
-[[ $CLOUD == local ]] || certificates=$(cloud_mtls)
 
 log "Building the fleet simulator"
 ./gradlew -q :fleet-sim:shadowJar
@@ -101,60 +94,49 @@ chmod 700 "$state"
 # Docker bind mounts need absolute paths.
 out=$(cd "$out" && pwd)
 state=$(cd "$state" && pwd)
-if [[ -s $state/tokens.txt ]]; then
+if [[ -s $state/sites.txt ]]; then
   reused=yes
-  [[ $(wc -l <"$state/tokens.txt") -eq $sites ]] || fail "$state/tokens.txt holds $(wc -l <"$state/tokens.txt") sites, not FLEET_SITES=$sites"
-  head -n 1 "$state/tokens.txt" | grep -q "^$prefix-" || fail "$state/tokens.txt isn't for FLEET_PREFIX=$prefix"
-  log "Reusing $sites sites, their tokens, and their SQLite files from $state"
+  [[ $(wc -l <"$state/sites.txt") -eq $sites ]] || fail "$state/sites.txt holds $(wc -l <"$state/sites.txt") sites, not FLEET_SITES=$sites"
+  head -n 1 "$state/sites.txt" | grep -q "^$prefix-" || fail "$state/sites.txt isn't for FLEET_PREFIX=$prefix"
+  log "Reusing $sites sites, their certificates, and their SQLite files from $state"
 else
   reused=no
-  log "Generating $sites site tokens"
-  for i in $(seq -f '%03g' 1 "$sites"); do echo "$prefix-$i $(openssl rand -hex 24)"; done >"$state/tokens.txt"
+  seq -f "$prefix-%03g" 1 "$sites" >"$state/sites.txt"
 fi
-chmod 600 "$state/tokens.txt"
 
+# One certificate per site, the key made on the "edge" side as for a real site (ADR 0013).
+# enrol.sh skips a site that already has a key, so a kept fleet (FLEET_STATE_DIR) keeps its own;
+# the fleet renews any that have expired when it starts.
+mkdir -p "$state/identity"
+log "Enrolling $sites sites with step-ca"
+# shellcheck disable=SC2046 # one argument per site ID
+docker compose run --rm --no-deps -T -v "$state/identity":/fleet-identity --entrypoint /bin/bash enrol-site-a \
+  -c 'for site in "$@"; do /site-sync/enrol.sh "$site" "/fleet-identity/$site" >/dev/null || exit 1; done' \
+  enrol $(cat "$state/sites.txt") || fail "couldn't enrol the fleet's sites"
+
+# ingest-api's known sites (SPEC 6.2): its usual ones plus the fleet's.
 if [[ $CLOUD == local ]]; then
-  log "Restarting ingest-api with the fleet's tokens"
-  { printf 'ingest:\n  site-tokens:\n'; awk '{ printf "    %s: %s\n", $1, $2 }' "$state/tokens.txt"; } >"$work/fleet-tokens.yml"
-  chmod 600 "$work/fleet-tokens.yml"
-  FLEET_TOKENS_YML="$work/fleet-tokens.yml" compose_fleet up -d ingest-api toxiproxy >/dev/null
+  log "Restarting ingest-api with the fleet's sites"
+  { printf 'ingest:\n  sites:\n    - site-a\n    - site-b\n'; sed 's/^/    - /' "$state/sites.txt"; } >"$work/fleet-sites.yml"
+  FLEET_SITES_YML="$work/fleet-sites.yml" compose_fleet up -d ingest-api toxiproxy >/dev/null
+  upstream=ingest-api:8443
 else
-  log "Writing the fleet's tokens to the ingest-extra-config secret and redeploying ingest-api"
+  log "Adding the fleet's sites to the ingest-extra-config secret and redeploying ingest-api"
   python3 -c 'import json,sys
-print(json.dumps({"ingest": {"site-tokens": dict(line.split() for line in open(sys.argv[1]) if line.strip())}}))' \
-    "$state/tokens.txt" >"$work/ingest-config.json"
-  chmod 600 "$work/ingest-config.json"
+print(json.dumps({"ingest": {"sites": sys.argv[1].split(",") + [l.strip() for l in open(sys.argv[2]) if l.strip()]}}))' \
+    "$cloud_site_ids" "$state/sites.txt" >"$work/ingest-config.json"
   cloud_aws secretsmanager put-secret-value --secret-id "$cloud_ingest_config_arn" \
     --secret-string "file://$work/ingest-config.json" >/dev/null
   cloud_aws ecs update-service --cluster "$cloud_cluster" --service ingest-api --force-new-deployment >/dev/null
   cloud_aws ecs wait services-stable --cluster "$cloud_cluster" --services ingest-api ||
-    fail "ingest-api didn't become stable with the fleet's tokens"
+    fail "ingest-api didn't become stable with the fleet's sites"
   compose_fleet up -d toxiproxy >/dev/null
-fi
-if [[ $certificates == yes ]]; then
-  # One certificate per site, the key made on the "edge" side as for a real site (ADR 0013).
-  # enrol.sh skips a site that already has a key, so a kept fleet (FLEET_STATE_DIR) keeps its
-  # own; the fleet renews any that have expired when it starts.
-  mkdir -p "$state/identity"
-  log "Enrolling $sites sites with step-ca"
-  # shellcheck disable=SC2046 # one argument per site ID
-  docker compose run --rm --no-deps -T -v "$state/identity":/fleet-identity --entrypoint /bin/bash enrol-site-a \
-    -c 'for site in "$@"; do /site-sync/enrol.sh "$site" "/fleet-identity/$site" >/dev/null || exit 1; done' \
-    enrol $(cut -d' ' -f1 "$state/tokens.txt") || fail "couldn't enrol the fleet's sites"
-  [[ $CLOUD == local ]] && upstream=ingest-api:8443 || upstream=$(cloud_ingest_upstream)
-  fleet_url=https://toxiproxy:8670
-  # As the first site: in AWS the load balancer refuses a connection without a certificate.
-  first="$state/identity/$(head -n 1 "$state/tokens.txt" | cut -d' ' -f1)"
-  health=(--cacert "$first/ca-root.crt" --cert "$first/site.crt" --key "$first/site.key" https://localhost:8670/health)
-  fleet_identity=(-v "$state/identity":/fleet/identity)
-  identity_args=(--identity-dir /fleet/identity)
-else
   upstream=$(cloud_ingest_upstream)
-  fleet_url=http://toxiproxy:8670
-  health=(http://localhost:8670/health)
-  fleet_identity=()
-  identity_args=()
 fi
+fleet_url=https://toxiproxy:8670
+# As the first site: the load balancer refuses a connection without a certificate.
+first="$state/identity/$(head -n 1 "$state/sites.txt")"
+health=(--cacert "$first/ca-root.crt" --cert "$first/site.crt" --key "$first/site.key" https://localhost:8670/health)
 
 toxi DELETE /proxies/fleet || true
 for _ in $(seq 1 30); do
@@ -171,14 +153,14 @@ stored_before=$(fleet_events)
 [[ $reused == yes || $stored_before == 0 ]] ||
   fail "$stored_before events for $prefix-* sites are already stored; use a new FLEET_PREFIX, or FLEET_STATE_DIR to continue those sites"
 
-log "Starting $sites sites at $rate scans/s each for ${duration}s ($counted% COUNTED; $([[ $certificates == yes ]] && echo certificates || echo tokens))"
+log "Starting $sites sites at $rate scans/s each for ${duration}s ($counted% COUNTED)"
 # In a container on the stack's network, so only Docker is needed (as for the other drills).
 network=$(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$(docker compose ps -q toxiproxy)")
 docker run --rm --name site-sync-fleet --network "$network" \
-  -v "$state/tokens.txt":/fleet/tokens.txt:ro -v "$state/data":/fleet/data -v "$PWD/$jar":/fleet/fleet.jar:ro -v "$out":/out \
-  ${fleet_identity[@]+"${fleet_identity[@]}"} \
+  -v "$state/sites.txt":/fleet/sites.txt:ro -v "$state/data":/fleet/data -v "$PWD/$jar":/fleet/fleet.jar:ro -v "$out":/out \
+  -v "$state/identity":/fleet/identity \
   eclipse-temurin:25-jre java --enable-native-access=ALL-UNNAMED -jar /fleet/fleet.jar \
-  --tokens /fleet/tokens.txt --ingest-url "$fleet_url" --data-dir /fleet/data ${identity_args[@]+"${identity_args[@]}"} \
+  --sites /fleet/sites.txt --identity-dir /fleet/identity --ingest-url "$fleet_url" --data-dir /fleet/data \
   --scan-rate "$rate" --duration "$duration" --drain-timeout "$drain_timeout" --heartbeat 10 \
   --counted-percent "$counted" --report /out/fleet.csv >"$out/fleet.log" 2>&1 &
 fleet_pid=$!

@@ -10,15 +10,14 @@ Everything so far has run with 2 sites against LocalStack. This plan finds the l
 
 ## Tools
 
-- **`fleet-sim`** (Gradle module): many edge-agents in one JVM. Each site is a full edge-agent application context with its own site ID, token, SQLite file and, with `--identity-dir`, certificate: the real scan service, outbox, sync worker with backoff and jitter, and heartbeat. Scans go straight to the scan service (no HTTP server), at `--scan-rate` per site. It writes one CSV row a second:
+- **`fleet-sim`** (Gradle module): many edge-agents in one JVM. Each site is a full edge-agent application context with its own site ID, SQLite file and certificate (from `--identity-dir`): the real scan service, outbox, sync worker with backoff and jitter, and heartbeat. Scans go straight to the scan service (no HTTP server), at `--scan-rate` per site. It writes one CSV row a second:
   - `scanned`, `scan_failures`;
   - `unsent` (the total outbox backlog);
   - `sites_backing_off`, `sites_synced_last_10s`.
 
   It never cuts anything itself. An outage is made from outside while it runs.
 - **`scripts/fleet-rehearsal.sh`:** the local rehearsal against the compose stack:
-  1. generates the fleet's tokens for this run and restarts ingest-api with them;
-     enrols every fleet site with step-ca (ADR 0013), so the fleet syncs over HTTPS with certificates as real edges do. A certificate lasts 24 hours, longer than any run, so the fleet doesn't renew. A kept fleet (`FLEET_STATE_DIR`) renews an expired certificate itself when it starts. `FLEET_CERTIFICATES=no` runs on tokens instead. Against AWS the fleet stays on tokens until ADR 0013 step 4;
+  1. enrols every fleet site with step-ca (ADR 0013), so the fleet syncs over HTTPS with certificates as real edges do, and restarts ingest-api knowing the fleet's sites (`ingest.sites`). A certificate lasts 24 hours, longer than any run, so the fleet doesn't renew. A kept fleet (`FLEET_STATE_DIR`) renews an expired certificate itself when it starts;
   2. runs `fleet-sim` in a container through its own Toxiproxy proxy, and cuts that link mid-run;
   3. checks that every site is complete in the cloud, and reports catch-up time, peak backlog, queue depth, and throughput;
   4. removes the fleet's rows from Postgres and restores ingest-api.
@@ -34,7 +33,7 @@ All three run against the #8 environment. `fleet-sim` runs on the operator's mac
 | 3 | **History growth** | 200 sites with `--counted-percent 0` for 15 min after scenario 1's history | The recompute cost (ADR 0004): whether the processor slows as each (site, SKU) builds a longer run of events with no COUNTED to start from |
 
 **Cutting the link:** the same Toxiproxy cut as the rehearsal, between the fleet and the ALB. `scripts/fleet-rehearsal.sh` runs against AWS with `CLOUD=aws` (SPEC 7.1):
-- the fleet's tokens go into the `ingest-extra-config` secret, and ingest-api is redeployed with them;
+- the fleet's sites are added to `ingest.sites` in the `ingest-extra-config` secret, and ingest-api is redeployed with them;
 - the fleet's Toxiproxy upstream is the ALB;
 - the cloud checks read RDS through #8's ECS Exec port forward, as the read-only `drill_reader` role.
 
@@ -155,7 +154,7 @@ Run A's steady-state lag came from the start: ingest-api at 0.25 vCPU spent 3 mi
 
 ### Problems running it
 - **Private Relay came back on mid-session.** After about 30 minutes, plain HTTP started leaving through a relay address again, and the ALB refused about 150 sites for the last 8 minutes of run A's scenario 2. Check *both* addresses (README) before each run, not once per session.
-- **`scripts/aws-tls.sh server-certificate` failed:** step stops reading flags at the first positional argument, so `--token` and the CA flags were ignored. Fixed: flags first, and the leaf is split from the bundle step writes. `delete` also needed a region once Terraform's outputs were gone.
+- **`scripts/aws-tls.sh server-certificate` failed:** it passed `--bundle=false`, which `step ca certificate` doesn't have, so step took it for an extra positional argument ("too many positional arguments"). Fixed: the flag is gone, and the leaf is split from the bundle step writes. `delete` also needed a region once Terraform's outputs were gone.
 - **`scripts/drill-outage.sh` with `CLOUD=aws`:** starting the AWS edge recreated Toxiproxy (a fleet rehearsal had changed its config), which dropped the proxy the drill had just made through its API. It now starts the edge first and then makes the proxy.
 - The first scenario 1 checked RDS a few seconds before the processor had run migration V5, so `drill_reader` didn't exist yet. A rerun passed.
 

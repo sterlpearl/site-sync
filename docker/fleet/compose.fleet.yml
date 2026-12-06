@@ -1,9 +1,10 @@
 # Used only by scripts/fleet-rehearsal.sh with CLOUD=local, layered on docker-compose.yml:
-# ingest-api also accepts the simulated fleet's sites (tokens generated per run, never committed).
-# compose.fleet-proxy.yml, used with it, publishes the fleet's Toxiproxy port.
+# ingest-api also knows the simulated fleet's sites (ingest.sites, SPEC 6.2), which present
+# certificates from the local step-ca. compose.fleet-proxy.yml, used with it, publishes the
+# fleet's Toxiproxy port.
 services:
   ingest-api:
     environment:
-      MICRONAUT_CONFIG_FILES: /config/fleet-tokens.yml
+      MICRONAUT_CONFIG_FILES: /config/fleet-sites.yml
     volumes:
-      - ${FLEET_TOKENS_YML:?set by scripts/fleet-rehearsal.sh}:/config/fleet-tokens.yml:ro
+      - ${FLEET_SITES_YML:?set by scripts/fleet-rehearsal.sh}:/config/fleet-sites.yml:ro

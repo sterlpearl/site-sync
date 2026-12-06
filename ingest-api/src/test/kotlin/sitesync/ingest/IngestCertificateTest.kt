@@ -59,7 +59,7 @@ class IngestCertificateTest : TestPropertyProvider {
             "aws.region" to localstack.region,
             "aws.access-key-id" to localstack.accessKey,
             "aws.secret-key" to localstack.secretKey,
-            "ingest.auth.mode" to "both",
+            "ingest.auth.client-certificate" to "tls",
             "ingest.tls.enabled" to "true",
             "ingest.tls.port" to tlsPort.toString(),
             "ingest.tls.dir" to work.resolve("server").toString(),
@@ -93,8 +93,8 @@ class IngestCertificateTest : TestPropertyProvider {
     }
 
     @Test
-    fun `a certificate wins over a token in both mode`() {
-        val siteB = enrol("site-b", "site-b-both")
+    fun `a bearer token next to a certificate changes nothing`() {
+        val siteB = enrol("site-b", "site-b-token")
         assertEquals(403, post(siteB, "site-a", batch("site-a"), token = "test-token-site-a").statusCode())
     }
 
@@ -142,13 +142,21 @@ class IngestCertificateTest : TestPropertyProvider {
         assertThrows<SSLHandshakeException> { post(dir, "site-a", batch("site-a"), forceCertificate = true) }
     }
 
-    // --- Tokens in both mode -------------------------------------------------------------------
+    // --- No tokens (ADR 0013 amendment 4) -----------------------------------------------------
 
     @Test
-    fun `without a certificate, both mode takes the token`() {
+    fun `without a certificate, a bearer token is 401`() {
         val noCertificate = work.resolve("server") // only its ca-root.crt is used
-        assertEquals(202, post(noCertificate, "site-a", batch("site-a"), token = "test-token-site-a", presentCertificate = false).statusCode())
+        assertEquals(401, post(noCertificate, "site-a", batch("site-a"), token = "test-token-site-a", presentCertificate = false).statusCode())
         assertEquals(401, post(noCertificate, "site-a", batch("site-a"), presentCertificate = false).statusCode())
+    }
+
+    @Test
+    fun `ingest-api won't start without TLS for its certificates, or without known sites`() {
+        val plain = properties + mapOf("ingest.tls.enabled" to "false", "micronaut.server.port" to "-1")
+        assertThrows<Exception> { ApplicationContext.run(EmbeddedServer::class.java, plain).close() }
+        val noSites = properties + mapOf("ingest.sites" to " ", "ingest.tls.port" to freePort().toString(), "micronaut.server.port" to "-1")
+        assertThrows<Exception> { ApplicationContext.run(EmbeddedServer::class.java, noSites).close() }
     }
 
     // --- ingest-api's own certificate, in a context of its own ----------------------------------
@@ -190,18 +198,18 @@ class IngestCertificateTest : TestPropertyProvider {
     // --- certificate mode, in a context of its own ---------------------------------------------
 
     @Test
-    fun `certificate mode ignores tokens, and refuses every certificate until it has a CRL`() {
+    fun `tokens are ignored, and every certificate is refused until there's a CRL`() {
         val siteA = enrol("site-a", "site-a-certificate-mode")
         val port = freePort()
         val withMode = properties + mapOf("ingest.tls.port" to port.toString(), "micronaut.server.port" to "-1")
 
-        ApplicationContext.run(EmbeddedServer::class.java, withMode + ("ingest.auth.mode" to "certificate")).use {
+        ApplicationContext.run(EmbeddedServer::class.java, withMode).use {
             awaitCrl { post(siteA, "site-a", batch("site-a"), port = port).statusCode() == 202 }
             assertEquals(401, post(siteA, "site-a", batch("site-a"), token = "test-token-site-a", port = port, presentCertificate = false).statusCode())
         }
 
         // step-ca unreachable from the start: no CRL ever, so even a valid certificate is refused.
-        val noCa = withMode + mapOf("ingest.auth.mode" to "certificate", "ingest.tls.ca-url" to "https://localhost:${freePort()}")
+        val noCa = withMode + ("ingest.tls.ca-url" to "https://localhost:${freePort()}")
         ApplicationContext.run(EmbeddedServer::class.java, noCa).use {
             Thread.sleep(1_500) // a failed fetch or two
             assertEquals(401, post(siteA, "site-a", batch("site-a"), port = port).statusCode())

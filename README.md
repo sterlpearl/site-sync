@@ -42,14 +42,14 @@ You need Docker (with Compose), bash, and curl.
 
 ```sh
 cp .env.example .env
-# Fill in SITE_A_TOKEN, SITE_B_TOKEN, DATABASE_PASSWORD and STEPCA_PASSWORD; any random strings work locally:
+# Fill in the device keys, DATABASE_PASSWORD and STEPCA_PASSWORD; any random strings work locally:
 #   openssl rand -hex 24
 docker compose up -d --build
 ```
 
 The first build compiles everything inside Docker and takes a couple of minutes. Compose refuses to start if a value in `.env` is missing.
 
-The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. The edges reach ingest-api over HTTPS with that certificate, and ingest-api has its own from step-ca (`enrol-ingest-api`). ingest-api runs in `both` mode: a certificate if one is presented, otherwise a token, so the scale-test fleet keeps its tokens. To retire a site, see SPEC 6.1. To enrol a site outside compose, see `scripts/enrol-site.sh`. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
+The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. The edges reach ingest-api over HTTPS with that certificate, and ingest-api has its own from step-ca (`enrol-ingest-api`). To retire a site, see SPEC 6.1. To enrol a site outside compose, see `scripts/enrol-site.sh`. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
 
 | | URL |
 |---|---|
@@ -169,18 +169,18 @@ Compose shortens the thresholds (offline after 45s, gap after 30s, checks every 
 
 **ingest-api**
 
-`POST /v1/sites/{siteId}/events:batch` with `Authorization: Bearer <site token>` and an `EventBatch` body (1 to 500 events).
+`POST /v1/sites/{siteId}/events:batch` over HTTPS, presenting the site's client certificate from step-ca ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)), with an `EventBatch` body (1 to 500 events). There are no site tokens.
 
 | | |
 |---|---|
 | `202` | `{ batchId, accepted }`: one SQS message per event. |
 | `400` | Unreadable body, wrong batch size, unsupported `schemaVersion`, or `quantity < 0`; every problem is listed. |
-| `401` | Missing, malformed, or unknown token. |
-| `403` | The token belongs to another site, or an event is for another site. |
+| `401` | No client certificate, or one for a site ingest-api doesn't know (`INGEST_SITES`), without the site's URI, or revoked. |
+| `403` | The certificate is another site's, or an event is for another site. |
 | `429` | This site is over its rate limit (100 events a second, bursts up to 2,000; [ADR 0009](docs/adr/0009-per-site-rate-limit-counted-in-events.md)). Comes with `Retry-After`. |
 | `503` | SQS failed after the SDK's retries. Comes with `Retry-After` (10s); the edge waits that long plus its jittered backoff, then retries the whole batch. Duplicates are harmless. |
 
-`POST /v1/sites/{siteId}/heartbeat` with the same token and a `Heartbeat` body (`siteId`, `highestSiteSeq`, `unsent`, `sentAt`). The edge sends one every 60 seconds. `202` puts one `kind=heartbeat` message on the queue, stamped with ingest-api's clock. `400`, `401`, `403`, and `503` mean the same as for batches ([ADR 0007](docs/adr/0007-heartbeats-go-through-the-queue.md)).
+`POST /v1/sites/{siteId}/heartbeat` with the same certificate and a `Heartbeat` body (`siteId`, `highestSiteSeq`, `unsent`, `sentAt`). The edge sends one every 60 seconds. `202` puts one `kind=heartbeat` message on the queue, stamped with ingest-api's clock. `400`, `401`, `403`, and `503` mean the same as for batches ([ADR 0007](docs/adr/0007-heartbeats-go-through-the-queue.md)).
 
 In `v_site_freshness`, an idle site has a recent `last_heartbeat_at` and an old `last_event_at`. An offline site has both old. `not_yet_received` counts events the site has recorded that the cloud hasn't received yet.
 
@@ -205,17 +205,17 @@ Each service reads `application.yml`; these environment variables override it. I
 
 | Service | Variable | Default |
 |---|---|---|
-| edge-agent | `SITE_ID`, `SITE_TOKEN` | required |
+| edge-agent | `SITE_ID` | required |
 | | `EDGE_DEVICE_KEYS` (`scanner-1=<key>,…`; compose takes them from `SITE_A_DEVICE_KEYS` / `SITE_B_DEVICE_KEYS` in `.env`) | required |
 | | `INGEST_URL` | `http://localhost:8080` |
 | | `EDGE_DATA_DIR` (SQLite files) | `./data` |
 | | `HEARTBEAT_INTERVAL` | `60s` |
-| | `EDGE_IDENTITY_ENABLED`, `EDGE_IDENTITY_DIR`, `STEP_CA_URL` (site certificate; with an `https` `INGEST_URL` it's presented to ingest-api) | `false`, `./identity`, `https://localhost:9000` (compose: `true`) |
-| ingest-api | `SITE_A_TOKEN`, `SITE_B_TOKEN` | required |
+| | `EDGE_IDENTITY_ENABLED`, `EDGE_IDENTITY_DIR`, `STEP_CA_URL` (the site certificate, its only credential with ingest-api; `INGEST_URL` must be `https`) | `false` (only for edges that never sync), `./identity`, `https://localhost:9000` (compose: `true`) |
+| ingest-api | `INGEST_SITES` (known sites, comma-separated) | `site-a,site-b` |
 | | `RATE_LIMIT_EVENTS_PER_SECOND`, `RATE_LIMIT_BURST` (per site) | `100`, `2000` (compose: `2000`, `10000`) |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | `http://localhost:4566`, `inventory-events`, `us-east-1` |
-| | `INGEST_AUTH_MODE` (`token`, `certificate` or `both`), `INGEST_SITES` (known sites; empty means the token sites) | `token`, empty (compose: `both`) |
-| | `INGEST_TLS_ENABLED`, `INGEST_TLS_PORT`, `INGEST_TLS_DIR`, `STEP_CA_URL` | `false`, `8443`, `./identity`, `https://localhost:9000` (compose: TLS on) |
+| | `INGEST_TLS_ENABLED` (required for sites to authenticate, unless `INGEST_CLIENT_CERTIFICATE` is `alb`), `INGEST_TLS_PORT`, `INGEST_TLS_DIR`, `STEP_CA_URL` | `false`, `8443`, `./identity`, `https://localhost:9000` (compose: TLS on) |
+| | `INGEST_CLIENT_CERTIFICATE` (`tls`, or `alb` behind the AWS load balancer) | `tls` |
 | event-processor | `DATABASE_PASSWORD` | required |
 | | `DATABASE_URL`, `DATABASE_USER` | `jdbc:postgresql://localhost:5432/sitesync`, `sitesync` |
 | | `PROCESSOR_POLLERS`, `DATABASE_POOL_SIZE` | `8`, `12` |
@@ -255,11 +255,11 @@ docs/adr/          architecture decisions
 10. [Device keys at the edge, checked locally](docs/adr/0010-device-keys-at-the-edge.md)
 11. [A static dashboard served by the processor](docs/adr/0011-static-dashboard-served-by-the-processor.md)
 12. [One trace per scan, with the batch as a link](docs/adr/0012-one-trace-per-scan.md)
-13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; steps 1 and 2 built)
+13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; built, with a TPM-backed key store left)
 14. [The cheapest AWS test environment](docs/adr/0014-cheapest-aws-test-environment.md)
 
 ## Versions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
-Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). Short-lived per-site certificates are replacing tokens ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)): locally the edges use them now, and AWS still uses tokens until step 4.
+Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). Sites authenticate with short-lived per-site certificates, locally and in AWS ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)); there are no site tokens.

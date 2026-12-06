@@ -96,7 +96,7 @@ class HeartbeatWorker(
             unsent = outbox.countBySentAtIsNull(),
             sentAt = clock.instant(),
         )
-        val response = http.toBlocking().exchange(HttpRequest.POST(path, heartbeat).bearerAuth(sync.token), String::class.java)
+        val response = http.toBlocking().exchange(HttpRequest.POST(path, heartbeat), String::class.java)
         if (response.status != HttpStatus.ACCEPTED) throw SyncFailedException("ingest-api answered ${response.status.code}, expected 202")
         return heartbeat
     }

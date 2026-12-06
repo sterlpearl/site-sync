@@ -36,8 +36,8 @@ import kotlin.time.Duration.Companion.seconds
  * group or network ACL in AWS) while it runs.
  */
 data class FleetOptions(
-    /** Lines of `<siteId> <token>`, one per simulated site. */
-    val tokensFile: File,
+    /** One site ID per line, one per simulated site. */
+    val sitesFile: File,
     val ingestUrl: String,
     val dataDir: File,
     /** Scans per second at each site. */
@@ -57,10 +57,10 @@ data class FleetOptions(
     val report: File,
     /**
      * One directory per site (`<dir>/<siteId>/site.crt`, `site.key`, `ca-root.crt`), from
-     * docker/step-ca/enrol.sh. With it, each site presents its certificate to ingest-api (an
-     * `https` ingest URL), as a real edge does (ADR 0013). Null: tokens only.
+     * docker/step-ca/enrol.sh. Each site presents its certificate to ingest-api (an `https` ingest
+     * URL), as a real edge does (ADR 0013); it's the sites' only credential.
      */
-    val identityDir: File? = null,
+    val identityDir: File,
     val caUrl: String = "https://step-ca:9000",
 )
 
@@ -88,23 +88,20 @@ fun scanType(roll: Int, countedPercent: Int): EventType = when {
     else -> EventType.SOLD
 }
 
-/** Parses `<siteId> <token>` lines; blank lines and `#` comments are skipped. */
-fun parseTokens(lines: List<String>): List<Pair<String, String>> =
-    lines.map(String::trim).filter { it.isNotEmpty() && !it.startsWith("#") }.map { line ->
-        val parts = line.split(Regex("\\s+"))
-        require(parts.size == 2 && parts.all(String::isNotBlank)) { "expected '<siteId> <token>', got '$line'" }
-        parts[0] to parts[1]
+/** Parses one site ID per line; blank lines and `#` comments are skipped. */
+fun parseSites(lines: List<String>): List<String> =
+    lines.map(String::trim).filter { it.isNotEmpty() && !it.startsWith("#") }.onEach { line ->
+        require(!line.contains(Regex("\\s"))) { "expected one site ID per line, got '$line'" }
     }.also { sites ->
         require(sites.isNotEmpty()) { "no sites" }
-        val dupes = sites.groupBy { it.first }.filterValues { it.size > 1 }.keys
+        val dupes = sites.groupBy { it }.filterValues { it.size > 1 }.keys
         require(dupes.isEmpty()) { "duplicate site IDs: $dupes" }
     }
 
 /** The properties that make an edge-agent context one site of the fleet. */
-fun siteProperties(siteId: String, token: String, options: FleetOptions): Map<String, Any> = mapOf<String, Any>(
+fun siteProperties(siteId: String, options: FleetOptions): Map<String, Any> = mapOf<String, Any>(
     "edge.site-id" to siteId,
     "edge.device-keys" to "fleet=unused", // no HTTP server, so no scanner ever presents it
-    "edge.sync.token" to token,
     "edge.heartbeat.interval" to options.heartbeatInterval.toString(),
     "micronaut.http.services.ingest.url" to options.ingestUrl,
     "datasources.default.url" to
@@ -115,10 +112,9 @@ fun siteProperties(siteId: String, token: String, options: FleetOptions): Map<St
 ) + identityProperties(siteId, options)
 
 private fun identityProperties(siteId: String, options: FleetOptions): Map<String, Any> {
-    val dir = options.identityDir ?: return emptyMap()
     return mapOf(
         "edge.identity.enabled" to true,
-        "edge.identity.dir" to File(dir, siteId).absolutePath,
+        "edge.identity.dir" to File(options.identityDir, siteId).absolutePath,
         "edge.identity.ca-url" to options.caUrl,
         // A certificate lasts 24 hours, longer than any run, so nothing renews mid-run; and one
         // directory watcher per site would be hundreds of threads in this JVM.
@@ -137,9 +133,9 @@ class Fleet(private val options: FleetOptions) {
     private val scanFailures = AtomicLong()
 
     fun run(): Boolean = runBlocking {
-        val tokens = parseTokens(options.tokensFile.readLines())
-        log.info("Starting {} sites against {}", tokens.size, options.ingestUrl)
-        val sites = start(tokens)
+        val ids = parseSites(options.sitesFile.readLines())
+        log.info("Starting {} sites against {}", ids.size, options.ingestUrl)
+        val sites = start(ids)
         val report = options.report.printWriter()
         report.println(Sample.HEADER)
         try {
@@ -176,14 +172,14 @@ class Fleet(private val options: FleetOptions) {
         }
     }
 
-    private suspend fun start(tokens: List<Pair<String, String>>): List<Site> {
+    private suspend fun start(ids: List<String>): List<Site> {
         val permits = Semaphore(options.startParallelism)
         return CoroutineScope(Dispatchers.IO).run {
-            tokens.map { (id, token) ->
+            ids.map { id ->
                 async {
                     permits.withPermit {
                         File(options.dataDir, id).mkdirs()
-                        Site(id, ApplicationContext.builder().properties(siteProperties(id, token, options)).start())
+                        Site(id, ApplicationContext.builder().properties(siteProperties(id, options)).start())
                     }
                 }
             }.awaitAll()
@@ -232,8 +228,10 @@ class Fleet(private val options: FleetOptions) {
     }
 }
 
-private const val USAGE = """Usage: fleet --tokens <file> --ingest-url <url> [options]
-  --tokens <file>          lines of '<siteId> <token>', one per simulated site (required)
+private const val USAGE = """Usage: fleet --sites <file> --identity-dir <dir> --ingest-url <url> [options]
+  --sites <file>           one site ID per line, one per simulated site (required)
+  --identity-dir <dir>     per-site certificates, <dir>/<siteId>/site.crt etc., presented to an
+                           https --ingest-url (required)
   --ingest-url <url>       where the sites send (required)
   --data-dir <dir>         SQLite files, one directory per site (default ./fleet-data)
   --scan-rate <n>          scans per second at each site (default 1)
@@ -243,8 +241,6 @@ private const val USAGE = """Usage: fleet --tokens <file> --ingest-url <url> [op
   --counted-percent <n>    share of scans that are COUNTED, 0-100 (default 10)
   --start-parallelism <n>  sites started at once (default 8)
   --report <file>          one CSV row a second (default fleet-report.csv)
-  --identity-dir <dir>     per-site certificates, <dir>/<siteId>/site.crt etc.; sites then present
-                           them to an https --ingest-url (default: none, tokens only)
   --ca-url <url>           step-ca, for renewing a certificate that has expired (default https://step-ca:9000)"""
 
 fun parseOptions(args: Array<String>): FleetOptions {
@@ -253,10 +249,10 @@ fun parseOptions(args: Array<String>): FleetOptions {
         pair[0].removePrefix("--") to pair[1]
     }
     fun required(name: String) = requireNotNull(values[name]) { "--$name is required" }
-    val unknown = values.keys - setOf("tokens", "ingest-url", "data-dir", "scan-rate", "duration", "drain-timeout", "heartbeat", "counted-percent", "start-parallelism", "report", "identity-dir", "ca-url")
+    val unknown = values.keys - setOf("sites", "ingest-url", "data-dir", "scan-rate", "duration", "drain-timeout", "heartbeat", "counted-percent", "start-parallelism", "report", "identity-dir", "ca-url")
     require(unknown.isEmpty()) { "unknown options: $unknown" }
     return FleetOptions(
-        tokensFile = File(required("tokens")),
+        sitesFile = File(required("sites")),
         ingestUrl = required("ingest-url"),
         dataDir = File(values["data-dir"] ?: "fleet-data"),
         scanRate = (values["scan-rate"] ?: "1").toDouble().also { require(it > 0) { "--scan-rate must be > 0" } },
@@ -266,7 +262,7 @@ fun parseOptions(args: Array<String>): FleetOptions {
         countedPercent = (values["counted-percent"] ?: "10").toInt().also { require(it in 0..100) { "--counted-percent must be 0-100" } },
         startParallelism = (values["start-parallelism"] ?: "8").toInt(),
         report = File(values["report"] ?: "fleet-report.csv"),
-        identityDir = values["identity-dir"]?.let(::File),
+        identityDir = File(required("identity-dir")),
         caUrl = values["ca-url"] ?: "https://step-ca:9000",
     )
 }

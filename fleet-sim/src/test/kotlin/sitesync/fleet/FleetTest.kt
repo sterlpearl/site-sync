@@ -10,38 +10,34 @@ import java.time.Duration
 class FleetTest {
 
     @Test
-    fun `tokens file lines become site and token pairs, skipping blanks and comments`() {
-        assertEquals(
-            listOf("fleet-001" to "aaa", "fleet-002" to "bbb"),
-            parseTokens(listOf("# sites", "fleet-001 aaa", "", "  fleet-002\tbbb  ")),
-        )
+    fun `the sites file is one site ID per line, skipping blanks and comments`() {
+        assertEquals(listOf("fleet-001", "fleet-002"), parseSites(listOf("# sites", "fleet-001", "", "  fleet-002  ")))
     }
 
     @Test
-    fun `a malformed tokens file is refused`() {
-        assertThrows<IllegalArgumentException> { parseTokens(listOf("fleet-001")) }
-        assertThrows<IllegalArgumentException> { parseTokens(listOf("fleet-001 a b")) }
-        assertThrows<IllegalArgumentException> { parseTokens(listOf("fleet-001 a", "fleet-001 b")) }
-        assertThrows<IllegalArgumentException> { parseTokens(listOf("# nothing")) }
+    fun `a malformed sites file is refused`() {
+        assertThrows<IllegalArgumentException> { parseSites(listOf("fleet-001 a-token")) }
+        assertThrows<IllegalArgumentException> { parseSites(listOf("fleet-001", "fleet-001")) }
+        assertThrows<IllegalArgumentException> { parseSites(listOf("# nothing")) }
     }
 
     @Test
     fun `options have defaults, and required ones are enforced`() {
-        val options = parseOptions(arrayOf("--tokens", "t.txt", "--ingest-url", "http://x"))
+        val options = parseOptions(arrayOf("--sites", "s.txt", "--identity-dir", "ids", "--ingest-url", "https://x"))
         assertEquals(1.0, options.scanRate)
         assertEquals(Duration.ofSeconds(300), options.duration)
-        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--ingest-url", "http://x")) }
-        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--tokens", "t", "--ingest-url", "u", "--bogus", "1")) }
-        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--tokens", "t", "--ingest-url", "u", "--scan-rate", "0")) }
+        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--identity-dir", "ids", "--ingest-url", "https://x")) }
+        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--sites", "s", "--ingest-url", "https://x")) }
+        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--sites", "s", "--identity-dir", "ids", "--ingest-url", "u", "--bogus", "1")) }
+        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--sites", "s", "--identity-dir", "ids", "--ingest-url", "u", "--scan-rate", "0")) }
     }
 
     @Test
-    fun `each site gets its own ID, token, and SQLite file under the data directory`() {
-        val options = parseOptions(arrayOf("--tokens", "t", "--ingest-url", "http://ingest:8080", "--data-dir", "/tmp/fleet"))
-        val props = siteProperties("fleet-007", "tok-7", options)
+    fun `each site gets its own ID and SQLite file under the data directory`() {
+        val options = parseOptions(arrayOf("--sites", "s", "--identity-dir", "ids", "--ingest-url", "https://ingest:8443", "--data-dir", "/tmp/fleet"))
+        val props = siteProperties("fleet-007", options)
         assertEquals("fleet-007", props["edge.site-id"])
-        assertEquals("tok-7", props["edge.sync.token"])
-        assertEquals("http://ingest:8080", props["micronaut.http.services.ingest.url"])
+        assertEquals("https://ingest:8443", props["micronaut.http.services.ingest.url"])
         val url = props["datasources.default.url"] as String
         assertTrue(url.startsWith("jdbc:sqlite:${File("/tmp/fleet/fleet-007").absolutePath}/edge.db?"), url)
         assertTrue("synchronous=FULL" in url, "same durability as a real edge: $url")
@@ -53,16 +49,13 @@ class FleetTest {
         assertEquals(mapOf(sitesync.common.EventType.RECEIVED to 50, sitesync.common.EventType.SOLD to 40, sitesync.common.EventType.COUNTED to 10), mix(10))
         assertEquals(null, mix(0)[sitesync.common.EventType.COUNTED], "no counts at all")
         assertEquals(mapOf(sitesync.common.EventType.COUNTED to 100), mix(100))
-        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--tokens", "t", "--ingest-url", "u", "--counted-percent", "101")) }
+        assertThrows<IllegalArgumentException> { parseOptions(arrayOf("--sites", "s", "--identity-dir", "ids", "--ingest-url", "u", "--counted-percent", "101")) }
     }
 
     @Test
-    fun `with an identity directory, each site uses its own certificate folder, and without one none does`() {
-        val tokensOnly = siteProperties("fleet-007", "tok-7", parseOptions(arrayOf("--tokens", "t", "--ingest-url", "http://x")))
-        assertEquals(null, tokensOnly["edge.identity.enabled"])
-
-        val options = parseOptions(arrayOf("--tokens", "t", "--ingest-url", "https://x", "--identity-dir", "/tmp/ids", "--ca-url", "https://ca:9000"))
-        val props = siteProperties("fleet-007", "tok-7", options)
+    fun `each site presents the certificate in its own folder of the identity directory`() {
+        val options = parseOptions(arrayOf("--sites", "s", "--ingest-url", "https://x", "--identity-dir", "/tmp/ids", "--ca-url", "https://ca:9000"))
+        val props = siteProperties("fleet-007", options)
         assertEquals(true, props["edge.identity.enabled"])
         assertEquals(File("/tmp/ids/fleet-007").absolutePath, props["edge.identity.dir"])
         assertEquals("https://ca:9000", props["edge.identity.ca-url"])

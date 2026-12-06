@@ -53,7 +53,7 @@ wait_until() { # wait_until <description> <timeout seconds> <command...>; return
 
 # Starts the edge-agent inside the container; $1 is the JDBC URL (empty for the edge's default).
 start_edge() {
-  local url=$1 env=(-e SITE_ID=site-powercut -e SITE_TOKEN=unused -e "EDGE_DEVICE_KEYS=drill=$key"
+  local url=$1 env=(-e SITE_ID=site-powercut -e "EDGE_DEVICE_KEYS=drill=$key"
     -e EDGE_DATA_DIR=/data -e EDGE_SYNC_ENABLED=false -e EDGE_HEARTBEAT_ENABLED=false)
   [[ -n $url ]] && env+=(-e "DATASOURCES_DEFAULT_URL=$url")
   docker exec -d "${env[@]}" "$container" sh -c 'exec java --enable-native-access=ALL-UNNAMED -jar /app/app.jar >>/tmp/edge.log 2>&1'

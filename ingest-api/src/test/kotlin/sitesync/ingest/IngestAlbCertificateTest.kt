@@ -46,7 +46,6 @@ class IngestAlbCertificateTest : TestPropertyProvider {
             "aws.region" to localstack.region,
             "aws.access-key-id" to localstack.accessKey,
             "aws.secret-key" to localstack.secretKey,
-            "ingest.auth.mode" to "certificate",
             "ingest.auth.client-certificate" to "alb",
         )
     }
@@ -70,7 +69,7 @@ class IngestAlbCertificateTest : TestPropertyProvider {
     }
 
     @Test
-    fun `no certificate headers is 401 in certificate mode`() {
+    fun `no certificate headers is 401`() {
         assertEquals(401, post("site-a", batch("site-a"), emptyList()).statusCode())
     }
 

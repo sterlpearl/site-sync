@@ -66,19 +66,19 @@ class IngestRateLimitTest : TestPropertyProvider {
 
     @Test
     fun `a site over its limit gets 429 with Retry-After while another site is unaffected`() {
-        assertEquals(HttpStatus.ACCEPTED, post("site-a", TOKEN_A, batchOf("site-a", 500)).status)
+        assertEquals(HttpStatus.ACCEPTED, post("site-a", SITE_A, batchOf("site-a", 500)).status)
 
-        val throttled = assertThrows<HttpClientResponseException> { post("site-a", TOKEN_A, batchOf("site-a", 100)) }
+        val throttled = assertThrows<HttpClientResponseException> { post("site-a", SITE_A, batchOf("site-a", 100)) }
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, throttled.status)
         // 100 events at 50/s: about 2s, rounded up to whole seconds.
         assertEquals("2", throttled.response.headers.get("Retry-After"))
 
         // Site B has its own bucket.
-        assertEquals(HttpStatus.ACCEPTED, post("site-b", TOKEN_B, batchOf("site-b", 500)).status)
+        assertEquals(HttpStatus.ACCEPTED, post("site-b", SITE_B, batchOf("site-b", 500)).status)
 
         // Waiting out the Retry-After is enough.
         Thread.sleep(2_000)
-        assertEquals(HttpStatus.ACCEPTED, post("site-a", TOKEN_A, batchOf("site-a", 100)).status)
+        assertEquals(HttpStatus.ACCEPTED, post("site-a", SITE_A, batchOf("site-a", 100)).status)
     }
 
     private fun batchOf(site: String, count: Int) = EventBatch(
@@ -88,14 +88,15 @@ class IngestRateLimitTest : TestPropertyProvider {
         },
     )
 
-    private fun post(site: String, token: String, batch: EventBatch): HttpResponse<String> =
-        client.toBlocking().exchange(
-            HttpRequest.POST("/v1/sites/$site/events:batch", json.writeValueAsString(batch)).contentType(MediaType.APPLICATION_JSON_TYPE).header("Authorization", "Bearer $token"),
-            String::class.java,
-        )
+    /** Presents [credential]'s site certificate, as the load balancer forwards it (TestSites). */
+    private fun post(site: String, credential: String, batch: EventBatch): HttpResponse<String> {
+        val request = HttpRequest.POST("/v1/sites/$site/events:batch", json.writeValueAsString(batch)).contentType(MediaType.APPLICATION_JSON_TYPE)
+        TestSites.albHeaders(credential).forEach { (name, value) -> request.header(name, value) }
+        return client.toBlocking().exchange(request, String::class.java)
+    }
 
     private companion object {
-        const val TOKEN_A = "test-token-site-a"
-        const val TOKEN_B = "test-token-site-b"
+        const val SITE_A = "site-a"
+        const val SITE_B = "site-b"
     }
 }

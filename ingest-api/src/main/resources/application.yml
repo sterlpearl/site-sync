@@ -2,7 +2,7 @@ micronaut:
   application:
     name: ingest-api
   server:
-    # Plain HTTP on 8080 always (health checks, the load balancer, token-only clients), and HTTPS
+    # Plain HTTP on 8080 always (health checks, and the load balancer in AWS), and HTTPS
     # on ingest.tls.port when ingest.tls.enabled (SPEC 6.2). Only with TLS on: without it,
     # dual-protocol binds 8080 twice.
     dual-protocol: ${ingest.tls.enabled}
@@ -37,13 +37,12 @@ ingest:
     events-per-second: ${RATE_LIMIT_EVENTS_PER_SECOND:100}
     burst: ${RATE_LIMIT_BURST:2000}
   auth:
-    # token, certificate or both (SPEC 6.2). token until ADR 0013 step 4 puts certificates in AWS.
-    mode: ${INGEST_AUTH_MODE:token}
-    # tls: from ingest-api's own HTTPS connection; alb: from the load balancer's header, in AWS (SPEC 7.1).
+    # Sites authenticate by client certificate only (SPEC 6.2, ADR 0013 amendment 4). tls: from
+    # ingest-api's own HTTPS connection; alb: from the load balancer's header, in AWS (SPEC 7.1).
     client-certificate: ${INGEST_CLIENT_CERTIFICATE:tls}
-  # The sites a certificate may name (SPEC 6.2). Empty means the sites in site-tokens.
-  # Retiring a site removes it from here (SPEC 6.1).
-  sites: ${INGEST_SITES:}
+  # The sites a certificate may name (SPEC 6.2); must not be empty. Retiring a site removes it
+  # from here (SPEC 6.1).
+  sites: ${INGEST_SITES:site-a,site-b}
   tls:
     enabled: ${INGEST_TLS_ENABLED:false}
     port: ${INGEST_TLS_PORT:8443}
@@ -53,10 +52,6 @@ ingest:
     crl-refresh: 1m
     check-every: 10m
     renew-after: 0.67
-  # Bearer token per site. Tokens come from the environment (.env locally); never commit them.
-  site-tokens:
-    site-a: ${SITE_A_TOKEN}
-    site-b: ${SITE_B_TOKEN}
 
 aws:
   region: ${AWS_REGION:us-east-1}

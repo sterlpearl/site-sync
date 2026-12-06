@@ -16,25 +16,22 @@ variable "allowed_cidrs" {
 }
 
 variable "certificate_arn" {
-  description = "ACM certificate for HTTPS on the load balancer. Without one the listener is plain HTTP on port 80, so site tokens cross the network unencrypted: only acceptable for a short test from allowed_cidrs."
+  description = "ACM certificate for HTTPS on the load balancer, issued by step-ca for *.<region>.elb.amazonaws.com and imported by scripts/aws-tls.sh server-certificate (SPEC 7.1)."
   type        = string
-  default     = null
 }
 
 variable "mtls_ca_bundle_file" {
-  description = "PEM file with step-ca's root and intermediate (scripts/aws-tls.sh files). With certificate_arn, the HTTPS listener requires site certificates (mutual TLS, verify mode) and ingest-api takes the site from them (SPEC 7.1)."
+  description = "PEM file with step-ca's root and intermediate (scripts/aws-tls.sh files). The HTTPS listener requires site certificates that chain to it (mutual TLS, verify mode), and ingest-api takes the site from them (SPEC 7.1)."
   type        = string
-  default     = null
 }
 
 variable "mtls_crl_file" {
   description = "step-ca's CRL as PEM (scripts/aws-tls.sh files). Rewrite it and apply again after a revocation."
   type        = string
-  default     = null
 }
 
 variable "site_ids" {
-  description = "Sites that may send to ingest-api. Each needs a SecureString SSM parameter /<name>/site-tokens/<site id> before apply (see README.md)."
+  description = "Sites that may send to ingest-api: ingest-api's known sites (ingest.sites, SPEC 6.2). Each presents a certificate from step-ca."
   type        = list(string)
   default     = ["site-a", "site-b"]
 }
