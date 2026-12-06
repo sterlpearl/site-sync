@@ -31,7 +31,8 @@ step_args=(--ca-url https://localhost:9000 --root /home/step/certs/root_ca.crt)
 tf_output() {
   docker run --rm -v "$PWD/infra/terraform":/w -w /w hashicorp/terraform:1.17.1 output -raw "$1"
 }
-region() { tf_output region; }
+# After destroy there are no outputs, and delete still needs a region.
+region() { local r; r=$(tf_output region 2>/dev/null) || true; echo "${r:-${AWS_REGION:-us-east-1}}"; }
 
 case $1 in
   files)
@@ -53,10 +54,13 @@ case $1 in
     trap 'rm -rf "$work"' EXIT
     chmod 700 "$work"
     remote=/tmp/alb-certificate
+    # step stops reading flags at the first positional argument, so flags go first. It writes the
+    # leaf and the intermediate to one file; ACM takes the leaf alone, and the chain separately.
     ca bash -c "rm -rf $remote && mkdir -p $remote && cd $remote &&
       T=\$(step ca token '$host' --san '$host' --san toxiproxy --san localhost --provisioner servers \
         --provisioner-password-file /run/secrets/stepca-password ${step_args[*]} 2>/dev/null) &&
-      step ca certificate '$host' leaf.crt sec1.key --token \"\$T\" --bundle=false ${step_args[*]} >/dev/null 2>&1 &&
+      step ca certificate --token \"\$T\" ${step_args[*]} '$host' bundle.crt sec1.key >/dev/null 2>&1 &&
+      awk '{ print } /END CERTIFICATE/ { exit }' bundle.crt > leaf.crt &&
       step crypto key format --pkcs8 --pem --no-password --insecure sec1.key > leaf.key &&
       cp /home/step/certs/intermediate_ca.crt chain.crt"
     for file in leaf.crt leaf.key chain.crt; do ca cat "$remote/$file" >"$work/$file"; done

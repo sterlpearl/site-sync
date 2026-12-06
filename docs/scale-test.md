@@ -138,6 +138,44 @@ The next session is one apply. For each of the two ingest-api sizes in #27, it r
 
 #26 is done when scenario 1's oldest message stays under 60s and scenario 2's cloud is complete within 10 minutes. If not, the timing lines show whether applying or deleting takes the time, and so which next step to take. The estimate is about $1.50 with the same procedure as before, including turning off Private Relay.
 
+## AWS rerun results (2026-12-05/06 UTC, issues #26 and #27)
+
+Same procedure, 200 sites at 1 scan/s, one processor task at 0.25 vCPU, RDS `db.t4g.micro`.
+
+| Run | ingest-api | Scenario 1 (steady, 15 min) | Scenario 2 (10-min outage) |
+|---|---|---|---|
+| A | 0.25 vCPU / 512 MB, 60% heap | PASS: 179,553 of 179,553. Oldest message up to **168s** in the first 8 minutes, then 0s. ingest-api at 100% CPU for 3 minutes, memory 95% | **Killed** (`OutOfMemoryError: container killed due to memory usage`, exit 137) when the 200 sites reconnected. The rest of this run doesn't count (see Private Relay below) |
+| B | 0.5 vCPU / 1 GB, 60% heap | PASS: 179,599 of 179,599. Oldest message **0s** throughout; queue peak 274. ingest-api 33% CPU after a 2-minute warm-up, memory 76% | PASS: 179,525 of 179,525, no gap. Everything in the cloud **415s** (6.9 min) after reconnecting. Edge backlogs back to normal in 47s. No kill, no 5xx |
+
+**#26 is met** at run B's size: under 60s in steady state (was 111s), and 6.9 minutes after a 10-minute outage (was 13.6). The processor's timing lines put applying at a 10–11 ms median and a delete batch at about 4 ms. It handled up to about 24,000 messages a minute (about 400/s, twice the old ceiling). It was at 100% CPU through the catch-up, so for a larger fleet the next step is a second processor task or more CPU, not more pollers. RDS peaked at 45% CPU.
+
+**#27:** 0.25 vCPU / 512 MB doesn't hold 200 sites, even at a 60% heap: it survived the steady state at 95% memory and was killed by the reconnect surge. 0.5 vCPU / 1 GB held both scenarios.
+
+Run A's steady-state lag came from the start: ingest-api at 0.25 vCPU spent 3 minutes at 100% CPU warming up while every site sent at once, so edges backed off and then arrived together.
+
+### Problems running it
+- **Private Relay came back on mid-session.** After about 30 minutes, plain HTTP started leaving through a relay address again, and the ALB refused about 150 sites for the last 8 minutes of run A's scenario 2. Check *both* addresses (README) before each run, not once per session.
+- **`scripts/aws-tls.sh server-certificate` failed:** step stops reading flags at the first positional argument, so `--token` and the CA flags were ignored. Fixed: flags first, and the leaf is split from the bundle step writes. `delete` also needed a region once Terraform's outputs were gone.
+- **`scripts/drill-outage.sh` with `CLOUD=aws`:** starting the AWS edge recreated Toxiproxy (a fleet rehearsal had changed its config), which dropped the proxy the drill had just made through its API. It now starts the edge first and then makes the proxy.
+- The first scenario 1 checked RDS a few seconds before the processor had run migration V5, so `drill_reader` didn't exist yet. A rerun passed.
+
+### Site certificates (ADR 0013 amendment 3), tested live
+After run B, a second apply turned on mutual TLS at the load balancer (`scripts/aws-tls.sh`, README):
+
+| Test | Result |
+|---|---|
+| Outage drill (`CLOUD=aws`), edge presenting its step-ca certificate | PASS: 493 events piled up, caught up in 5s, all 20 SKUs match |
+| site-b's certificate, sending as site-b | `202` |
+| No client certificate | Connection reset by the ALB; nothing reaches ingest-api |
+| A certificate from another CA (same CN and site URI) | Connection reset by the ALB |
+| site-b's certificate, sending as site-a | `403` |
+| site-b's certificate plus forged `X-Amzn-Mtls-Clientcert-*` headers carrying site-a's leaf | `403` on site-a's path, `202` on site-b's: the ALB replaced the client's headers |
+| A site-b certificate revoked with `enrol-site.sh retire`, then `aws-tls.sh files` and apply | Connection reset by the ALB on the first try; a fresh site-b certificate still `202` |
+| Plain HTTP on port 80 | `301` to HTTPS |
+
+### Cost
+The environment was up about 5½ hours in two parts, most of it idle while waiting on the owner. Estimate: about $2–3. `terraform destroy` removed all 58 resources; the imported ACM certificate and the SSM token parameters were deleted, and a check found no ECS cluster, RDS instance or snapshot, load balancer, queue, `site-sync` bucket, parameter, VPC or secret left.
+
 ### Problems running it (fixed)
 - **iCloud Private Relay** sends plain-HTTP traffic from every app out through Apple's rotating relay addresses. The ALB only admits `allowed_cidrs`, so it silently dropped all of the Mac's port-80 traffic, while HTTPS (the IP lookup) went out directly. Turn off "Limit IP address tracking" for the network, or Private Relay altogether, for the session. The Terraform README now says this.
 - On the first apply, ECS started tasks before the execution role's new secret permission was in place (`AccessDenied`, then a retry). Both services now depend on that policy.
