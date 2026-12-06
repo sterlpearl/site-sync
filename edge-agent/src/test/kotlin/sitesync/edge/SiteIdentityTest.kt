@@ -151,7 +151,10 @@ class SiteIdentityTest {
     // --- Helpers ----------------------------------------------------------------------------------
 
     private fun worker(dir: Path, site: String, renewAfter: Double = 0.67) =
-        RenewalWorker(SiteIdentityConfig(true, dir, caUrl, Duration.ofMinutes(10), renewAfter), json, Clock.systemUTC(), site)
+        RenewalWorker(
+            SiteIdentityConfig(true, dir, caUrl, Duration.ofMinutes(10), renewAfter, SiteIdentityConfig.KeyStoreKind.FILE, Path.of("unused")),
+            json, Clock.systemUTC(), site, { },
+        )
 
     private fun leaf(dir: Path) = Pem.certificates(Files.readString(dir.resolve("site.crt"))).first()
 

@@ -30,6 +30,9 @@ dependencies {
     implementation("io.micronaut.flyway:micronaut-flyway")
     implementation("io.micronaut.sql:micronaut-jdbc-hikari")
     implementation("io.micronaut:micronaut-http-client")
+    // Already in the jar through Micronaut; TpmCertificateProvider publishes key stores with it,
+    // as Micronaut's own FileCertificateProvider does.
+    implementation("io.projectreactor:reactor-core")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core")
     implementation("org.jetbrains.kotlin:kotlin-reflect:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:${kotlinVersion}")
@@ -107,10 +110,16 @@ tasks.named<Jar>("shadowJar") {
 
 tasks.test {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
-    inputs.files(ingestApiJar, eventProcessorJar)
+    // TpmIdentityTest runs this module's own jar in a container with a software TPM.
+    val edgeJar = tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
+    inputs.files(ingestApiJar, eventProcessorJar, edgeJar)
     val ingest = ingestApiJar.elements.map { it.single().asFile.absolutePath }
     val processor = eventProcessorJar.elements.map { it.single().asFile.absolutePath }
     jvmArgumentProviders += CommandLineArgumentProvider {
-        listOf("-Dsitesync.ingest-api.jar=${ingest.get()}", "-Dsitesync.event-processor.jar=${processor.get()}")
+        listOf(
+            "-Dsitesync.ingest-api.jar=${ingest.get()}",
+            "-Dsitesync.event-processor.jar=${processor.get()}",
+            "-Dsitesync.edge-agent.jar=${edgeJar.get().asFile.absolutePath}",
+        )
     }
 }
