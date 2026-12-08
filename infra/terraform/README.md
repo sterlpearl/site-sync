@@ -38,7 +38,7 @@ That's **about $50/month left running**, and **a few dollars** for an apply, tes
 
 ## Apply
 
-Nothing here has been applied yet. Each step below creates billable resources.
+Each step below creates billable resources. The whole procedure, with mutual TLS in one apply, was last run on 2026-12-07/08 (docs/scale-test.md).
 
 You need the AWS CLI and its Session Manager plugin (`brew install --cask session-manager-plugin`), which ECS Exec uses.
 
