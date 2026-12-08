@@ -184,6 +184,26 @@ The environment was up about 5½ hours in two parts, most of it idle while waiti
 ### Cost
 The environment was up about 4 hours, with ingest-api at 1 vCPU for the last 2. The estimate is about $2: SQS requests for about 900k messages, the ALB, Fargate and RDS by the hour, and RDS burst CPU credits. Cost Explorer lags by about a day, so check it then. `terraform destroy` removed all 49 resources, and the SSM token parameters were deleted.
 
+## One-apply check (2026-12-07/08 UTC, after tokens were removed)
+
+The first session since sites stopped using tokens (ADR 0013 amendment 4). It followed the Terraform README from an empty state: the load balancer's wildcard certificate was issued and imported before anything existed, the image repositories were created and the images pushed, and then one `tf apply` created the other 56 resources with mutual TLS on. No second apply was needed.
+
+| Test | Result |
+|---|---|
+| The load balancer's certificate (`*.us-east-1.elb.amazonaws.com`), checked against step-ca's root | Verified |
+| No client certificate | Refused by the load balancer |
+| site-b's certificate, sending as site-b | `202` |
+| site-b's certificate, sending as site-a | `403` |
+| Outage drill (`CLOUD=aws`) | PASS: 545 events piled up in a 2-minute cut, caught up in 17s, all 20 SKUs match |
+| 10-site fleet with a 30s outage (`CLOUD=aws`): its sites added through the `ingest-extra-config` secret and an ingest-api redeploy | PASS: 1,505 of 1,505 events in the cloud, everything there 88s after reconnecting |
+
+### Problems running it
+- The session paused for about a day after the apply. By then, the load balancer's 24-hour certificate had expired and the Mac's public address had changed. Re-importing into the same ARN (`scripts/aws-tls.sh server-certificate <ARN>`) and an apply with the new `allowed_cidrs` (2 security group rules) fixed both, with no rebuild.
+- RDS's automated snapshots were still listed for a few minutes after `destroy`, then went away by themselves.
+
+### Cost
+The environment was up about 28 hours, almost all of it idle during the pause: an estimate of $3–4. `terraform destroy` removed all 58 resources, the imported ACM certificate was deleted, and a check found no ECS cluster, RDS instance or snapshot, load balancer, trust store, queue, `site-sync` bucket, secret, repository, parameter, log group or non-default VPC left.
+
 ## Local rehearsal results
 
 The stack on Docker Desktop (Apple silicon), on 2026-11-19. One processor with 2 pollers, LocalStack SQS, Postgres 16. These aren't AWS numbers: they show that the tools work and how the system behaves.
