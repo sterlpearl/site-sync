@@ -86,7 +86,8 @@ services:
       - "127.0.0.1:16686:16686"
 
   postgres:
-    image: postgres:16-alpine
+    # Postgres 16 with pgvector, for intake-service's catalog (SPEC 6.8, 7).
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: sitesync
       POSTGRES_USER: sitesync
@@ -157,6 +158,21 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       localstack: { condition: service_healthy }
+    restart: on-failure
+
+  intake-service:
+    # LLM receiving intake (SPEC 6.8, M8). Seeds its catalog, then serves the operator API on
+    # 127.0.0.1:3000. The site API on 3001 isn't published: only ingest-api may reach it (9.15).
+    build: ./intake-service
+    command: ["sh", "-c", "node src/seed.ts && exec node src/main.ts"]
+    environment:
+      DATABASE_URL: postgres://sitesync@postgres:5432/sitesync
+      PGPASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      INTAKE_SITES: site-a,site-b
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres: { condition: service_healthy }
     restart: on-failure
 
   edge-site-a:

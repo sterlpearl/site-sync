@@ -19,6 +19,13 @@ site-sync: multi-site inventory sync in Kotlin and Micronaut. The full design is
 - Configuration in `application.yml`, never hard-coded endpoints, tokens, or queue names.
 - Tests use Testcontainers. No mocks for Postgres or SQS.
 
+## intake-service (TypeScript, M8)
+
+- Strict TypeScript, ES modules, no `any`. Validate every model response and request body with zod.
+- After every change there, also run `npm ci && npm test` in `intake-service/`.
+- Tests use Testcontainers for Postgres (the pgvector image). The LLM is the one thing faked in tests: use the `fake` `LlmClient` (`INTAKE_LLM=fake`). Only the eval suite (`npm run eval`) calls the real model.
+- Never put `ANTHROPIC_API_KEY` anywhere but `.env`.
+
 ## Never
 
 - Name a real client, city, or company anywhere. Sites are "Site A" and "Site B."

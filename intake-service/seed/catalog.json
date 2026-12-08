@@ -1,0 +1,1238 @@
+[
+  {
+    "sku": "SKU-1",
+    "description": "Vinyl gloves, powder-free, small",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-2",
+    "description": "Vinyl gloves, powder-free, medium",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-3",
+    "description": "Vinyl gloves, powder-free, large",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-4",
+    "description": "Vinyl gloves, powder-free, extra large",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-5",
+    "description": "Chemical-resistant gloves, nitrile, 330 mm, medium",
+    "unit": "pair",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-6",
+    "description": "Chemical-resistant gloves, nitrile, 330 mm, large",
+    "unit": "pair",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-7",
+    "description": "Shipping box, single wall, 200 x 150 x 100 mm",
+    "unit": "each",
+    "packSize": 25
+  },
+  {
+    "sku": "SKU-8",
+    "description": "Shipping box, single wall, 700 x 500 x 500 mm",
+    "unit": "each",
+    "packSize": 25
+  },
+  {
+    "sku": "SKU-9",
+    "description": "Kraft paper roll, 750 mm x 200 m",
+    "unit": "roll",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-10",
+    "description": "Document enclosure wallets, A5",
+    "unit": "box of 1000",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-11",
+    "description": "Document enclosure wallets, A4",
+    "unit": "box of 500",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-12",
+    "description": "Shipping labels, thermal, 100 x 100 mm",
+    "unit": "roll",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-13",
+    "description": "Fragile labels, red, 100 x 50 mm",
+    "unit": "roll",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-14",
+    "description": "Rechargeable batteries, NiMH, AA",
+    "unit": "pack of 4",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-15",
+    "description": "Rechargeable batteries, NiMH, AAA",
+    "unit": "pack of 4",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-16",
+    "description": "Lithium coin cell, CR2025",
+    "unit": "each",
+    "packSize": 20
+  },
+  {
+    "sku": "SKU-17",
+    "description": "Wood screws, zinc, countersunk, 3.5 x 25 mm",
+    "unit": "box of 200",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-18",
+    "description": "Wood screws, zinc, countersunk, 6 x 80 mm",
+    "unit": "box of 200",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-19",
+    "description": "Self-tapping screws, pan head, zinc, 4.2 x 13 mm",
+    "unit": "box of 200",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-20",
+    "description": "Self-tapping screws, pan head, zinc, 4.8 x 19 mm",
+    "unit": "box of 200",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-21",
+    "description": "Machine bolts, hex, zinc, M12 x 60",
+    "unit": "box of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-22",
+    "description": "Hex nuts, zinc, M12",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-23",
+    "description": "Nylon lock nuts, zinc, M6",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-24",
+    "description": "Nylon lock nuts, zinc, M8",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-25",
+    "description": "Nylon lock nuts, zinc, M10",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-26",
+    "description": "Spring washers, zinc, M8",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-27",
+    "description": "Spring washers, zinc, M10",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-28",
+    "description": "Bin liners, black, heavy duty, 120 L",
+    "unit": "roll of 25",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-29",
+    "description": "Bin liners, black, heavy duty, 240 L",
+    "unit": "roll of 25",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-30",
+    "description": "Kitchen roll, 2-ply",
+    "unit": "roll",
+    "packSize": 24
+  },
+  {
+    "sku": "SKU-31",
+    "description": "Facial tissues, 2-ply",
+    "unit": "box of 100",
+    "packSize": 24
+  },
+  {
+    "sku": "SKU-32",
+    "description": "Bleach, thick, 750 ml",
+    "unit": "bottle",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-33",
+    "description": "Disinfectant wipes, 100 sheets",
+    "unit": "tub",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-34",
+    "description": "Mop bucket with wringer, 20 L",
+    "unit": "each",
+    "packSize": 2
+  },
+  {
+    "sku": "SKU-35",
+    "description": "Broom, soft bristle, 300 mm",
+    "unit": "each",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-36",
+    "description": "Dustpan and brush set",
+    "unit": "each",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-37",
+    "description": "High-visibility vest, orange, medium",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-38",
+    "description": "High-visibility vest, orange, large",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-39",
+    "description": "High-visibility vest, orange, extra large",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-40",
+    "description": "Safety helmet, white",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-41",
+    "description": "Safety boots, steel toe, size 8",
+    "unit": "pair",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-42",
+    "description": "Safety boots, steel toe, size 9",
+    "unit": "pair",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-43",
+    "description": "Safety boots, steel toe, size 10",
+    "unit": "pair",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-44",
+    "description": "Safety boots, steel toe, size 11",
+    "unit": "pair",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-45",
+    "description": "Hearing defenders, over-head",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-46",
+    "description": "Gel pens, black",
+    "unit": "box of 12",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-47",
+    "description": "Highlighters, assorted",
+    "unit": "pack of 4",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-48",
+    "description": "Spiral notebook, A5, ruled",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-49",
+    "description": "Envelopes, C5, white, self-seal",
+    "unit": "box of 500",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-50",
+    "description": "Envelopes, DL, white, window",
+    "unit": "box of 500",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-51",
+    "description": "Staples, 26/6",
+    "unit": "box of 5000",
+    "packSize": 20
+  },
+  {
+    "sku": "SKU-52",
+    "description": "Stapler, desktop, 25 sheet",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-53",
+    "description": "Scissors, stainless, 210 mm",
+    "unit": "each",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-54",
+    "description": "LED tube, T8, 1500 mm, 22 W",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-55",
+    "description": "LED bulb, GU10, 5 W, warm white",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-56",
+    "description": "LED floodlight, 50 W, IP65",
+    "unit": "each",
+    "packSize": 4
+  },
+  {
+    "sku": "SKU-57",
+    "description": "Extension lead, 6 socket, 3 m",
+    "unit": "each",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-58",
+    "description": "Cable reel, 4 socket, 25 m",
+    "unit": "each",
+    "packSize": 2
+  },
+  {
+    "sku": "SKU-59",
+    "description": "Storage bin, stackable, red, small",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-60",
+    "description": "Storage bin, stackable, red, medium",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-61",
+    "description": "Storage bin, stackable, red, large",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-62",
+    "description": "Storage bin, stackable, yellow, small",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-63",
+    "description": "Storage bin, stackable, yellow, medium",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-64",
+    "description": "Storage bin, stackable, yellow, large",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-65",
+    "description": "Toner cartridge, cyan, laser",
+    "unit": "each",
+    "packSize": 2
+  },
+  {
+    "sku": "SKU-66",
+    "description": "Toner cartridge, magenta, laser",
+    "unit": "each",
+    "packSize": 2
+  },
+  {
+    "sku": "SKU-67",
+    "description": "Toner cartridge, yellow, laser",
+    "unit": "each",
+    "packSize": 2
+  },
+  {
+    "sku": "SKU-68",
+    "description": "Printer ribbon, thermal transfer, resin, 110 mm x 300 m",
+    "unit": "roll",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-69",
+    "description": "Paper cups, 12 oz",
+    "unit": "pack of 50",
+    "packSize": 20
+  },
+  {
+    "sku": "SKU-70",
+    "description": "Plastic cutlery set, compostable",
+    "unit": "pack of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-71",
+    "description": "Drinking water, sparkling, 500 ml",
+    "unit": "bottle",
+    "packSize": 24
+  },
+  {
+    "sku": "SKU-72",
+    "description": "Green tea bags",
+    "unit": "box of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-73",
+    "description": "Grease cartridge, lithium, 400 g",
+    "unit": "each",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-74",
+    "description": "Nitrile gloves, powder-free, small",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-75",
+    "description": "Nitrile gloves, powder-free, medium",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-76",
+    "description": "Nitrile gloves, powder-free, large",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-77",
+    "description": "Nitrile gloves, powder-free, extra large",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-78",
+    "description": "Latex gloves, powder-free, small",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-79",
+    "description": "Latex gloves, powder-free, medium",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-80",
+    "description": "Latex gloves, powder-free, large",
+    "unit": "box",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-81",
+    "description": "Cut-resistant work gloves, medium",
+    "unit": "pair",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-82",
+    "description": "Cut-resistant work gloves, large",
+    "unit": "pair",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-83",
+    "description": "Cut-resistant work gloves, extra large",
+    "unit": "pair",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-84",
+    "description": "Packing tape, clear, 48 mm x 100 m",
+    "unit": "roll",
+    "packSize": 36
+  },
+  {
+    "sku": "SKU-85",
+    "description": "Packing tape, brown, 48 mm x 100 m",
+    "unit": "roll",
+    "packSize": 36
+  },
+  {
+    "sku": "SKU-86",
+    "description": "Masking tape, 24 mm x 50 m",
+    "unit": "roll",
+    "packSize": 48
+  },
+  {
+    "sku": "SKU-87",
+    "description": "Masking tape, 48 mm x 50 m",
+    "unit": "roll",
+    "packSize": 24
+  },
+  {
+    "sku": "SKU-88",
+    "description": "Duct tape, silver, 48 mm x 25 m",
+    "unit": "roll",
+    "packSize": 24
+  },
+  {
+    "sku": "SKU-89",
+    "description": "Floor marking tape, 50 mm x 33 m, yellow",
+    "unit": "roll",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-90",
+    "description": "Floor marking tape, 50 mm x 33 m, red",
+    "unit": "roll",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-91",
+    "description": "Floor marking tape, 50 mm x 33 m, green",
+    "unit": "roll",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-92",
+    "description": "Floor marking tape, 50 mm x 33 m, blue",
+    "unit": "roll",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-93",
+    "description": "Floor marking tape, 50 mm x 33 m, white",
+    "unit": "roll",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-94",
+    "description": "Shipping box, single wall, 300 x 200 x 150 mm",
+    "unit": "each",
+    "packSize": 25
+  },
+  {
+    "sku": "SKU-95",
+    "description": "Shipping box, single wall, 400 x 300 x 200 mm",
+    "unit": "each",
+    "packSize": 25
+  },
+  {
+    "sku": "SKU-96",
+    "description": "Shipping box, single wall, 500 x 400 x 300 mm",
+    "unit": "each",
+    "packSize": 25
+  },
+  {
+    "sku": "SKU-97",
+    "description": "Shipping box, single wall, 600 x 400 x 400 mm",
+    "unit": "each",
+    "packSize": 25
+  },
+  {
+    "sku": "SKU-98",
+    "description": "Shipping box, double wall, 400 x 300 x 300 mm",
+    "unit": "each",
+    "packSize": 15
+  },
+  {
+    "sku": "SKU-99",
+    "description": "Shipping box, double wall, 600 x 400 x 400 mm",
+    "unit": "each",
+    "packSize": 15
+  },
+  {
+    "sku": "SKU-100",
+    "description": "Bubble wrap roll, 500 mm x 50 m",
+    "unit": "roll",
+    "packSize": 4
+  },
+  {
+    "sku": "SKU-101",
+    "description": "Stretch wrap, 500 mm x 300 m, 20 micron",
+    "unit": "roll",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-102",
+    "description": "Void fill paper roll, 380 mm x 300 m",
+    "unit": "roll",
+    "packSize": 2
+  },
+  {
+    "sku": "SKU-103",
+    "description": "Zip-lock bags, 4 mil, 100 x 150 mm",
+    "unit": "pack of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-104",
+    "description": "Zip-lock bags, 4 mil, 150 x 200 mm",
+    "unit": "pack of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-105",
+    "description": "Zip-lock bags, 4 mil, 230 x 300 mm",
+    "unit": "pack of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-106",
+    "description": "Poly mailer bags, white, 250 x 350 mm",
+    "unit": "pack of 100",
+    "packSize": 5
+  },
+  {
+    "sku": "SKU-107",
+    "description": "Poly mailer bags, white, 350 x 450 mm",
+    "unit": "pack of 100",
+    "packSize": 5
+  },
+  {
+    "sku": "SKU-108",
+    "description": "Shipping labels, thermal, 100 x 150 mm",
+    "unit": "roll",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-109",
+    "description": "Barcode labels, thermal, 50 x 25 mm",
+    "unit": "roll",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-110",
+    "description": "Price labels, white, 26 x 12 mm",
+    "unit": "roll",
+    "packSize": 20
+  },
+  {
+    "sku": "SKU-111",
+    "description": "Thermal receipt paper, 80 mm x 80 m",
+    "unit": "roll",
+    "packSize": 20
+  },
+  {
+    "sku": "SKU-112",
+    "description": "Thermal receipt paper, 57 mm x 40 m",
+    "unit": "roll",
+    "packSize": 50
+  },
+  {
+    "sku": "SKU-113",
+    "description": "Copy paper, A4, 80 gsm",
+    "unit": "ream",
+    "packSize": 5
+  },
+  {
+    "sku": "SKU-114",
+    "description": "Copy paper, letter, 75 gsm",
+    "unit": "ream",
+    "packSize": 5
+  },
+  {
+    "sku": "SKU-115",
+    "description": "Alkaline batteries, AA",
+    "unit": "pack of 4",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-116",
+    "description": "Alkaline batteries, AAA",
+    "unit": "pack of 4",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-117",
+    "description": "Alkaline battery, 9 V",
+    "unit": "each",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-118",
+    "description": "Lithium coin cell, CR2032",
+    "unit": "each",
+    "packSize": 20
+  },
+  {
+    "sku": "SKU-119",
+    "description": "Cable ties, black, nylon, 100 mm",
+    "unit": "pack of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-120",
+    "description": "Cable ties, black, nylon, 200 mm",
+    "unit": "pack of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-121",
+    "description": "Cable ties, black, nylon, 300 mm",
+    "unit": "pack of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-122",
+    "description": "Cable ties, natural, nylon, 200 mm",
+    "unit": "pack of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-123",
+    "description": "Hook and loop cable straps, 200 mm",
+    "unit": "pack of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-124",
+    "description": "Wood screws, zinc, countersunk, 4 x 30 mm",
+    "unit": "box of 200",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-125",
+    "description": "Wood screws, zinc, countersunk, 4 x 40 mm",
+    "unit": "box of 200",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-126",
+    "description": "Wood screws, zinc, countersunk, 5 x 50 mm",
+    "unit": "box of 200",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-127",
+    "description": "Wood screws, zinc, countersunk, 5 x 70 mm",
+    "unit": "box of 200",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-128",
+    "description": "Machine bolts, hex, zinc, M6 x 30",
+    "unit": "box of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-129",
+    "description": "Machine bolts, hex, zinc, M8 x 40",
+    "unit": "box of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-130",
+    "description": "Machine bolts, hex, zinc, M10 x 50",
+    "unit": "box of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-131",
+    "description": "Hex nuts, zinc, M6",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-132",
+    "description": "Hex nuts, zinc, M8",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-133",
+    "description": "Hex nuts, zinc, M10",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-134",
+    "description": "Flat washers, zinc, M6",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-135",
+    "description": "Flat washers, zinc, M8",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-136",
+    "description": "Flat washers, zinc, M10",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-137",
+    "description": "Wall plugs, nylon, 6 mm",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-138",
+    "description": "Wall plugs, nylon, 8 mm",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-139",
+    "description": "Paper towel rolls, 2-ply",
+    "unit": "roll",
+    "packSize": 24
+  },
+  {
+    "sku": "SKU-140",
+    "description": "Toilet tissue, 2-ply, 200 sheets",
+    "unit": "roll",
+    "packSize": 48
+  },
+  {
+    "sku": "SKU-141",
+    "description": "Centrefeed wiping roll, blue",
+    "unit": "roll",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-142",
+    "description": "Bin liners, black, 30 L",
+    "unit": "roll of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-143",
+    "description": "Bin liners, black, 60 L",
+    "unit": "roll of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-144",
+    "description": "Bin liners, black, 120 L",
+    "unit": "roll of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-145",
+    "description": "Bin liners, clear, recycling, 60 L",
+    "unit": "roll of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-146",
+    "description": "Hand soap, liquid, 500 ml",
+    "unit": "bottle",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-147",
+    "description": "Hand sanitiser gel, 500 ml",
+    "unit": "bottle",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-148",
+    "description": "Surface cleaner spray, 750 ml",
+    "unit": "bottle",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-149",
+    "description": "Glass cleaner spray, 750 ml",
+    "unit": "bottle",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-150",
+    "description": "Floor cleaner concentrate, 5 L",
+    "unit": "bottle",
+    "packSize": 4
+  },
+  {
+    "sku": "SKU-151",
+    "description": "Dishwashing liquid, 1 L",
+    "unit": "bottle",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-152",
+    "description": "Microfibre cloths, 400 x 400 mm, blue",
+    "unit": "pack of 10",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-153",
+    "description": "Microfibre cloths, 400 x 400 mm, green",
+    "unit": "pack of 10",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-154",
+    "description": "Microfibre cloths, 400 x 400 mm, red",
+    "unit": "pack of 10",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-155",
+    "description": "Microfibre cloths, 400 x 400 mm, yellow",
+    "unit": "pack of 10",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-156",
+    "description": "Mop head, cotton, 400 g",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-157",
+    "description": "Safety glasses, clear lens",
+    "unit": "pair",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-158",
+    "description": "Safety glasses, tinted lens",
+    "unit": "pair",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-159",
+    "description": "Ear plugs, foam, corded",
+    "unit": "pair",
+    "packSize": 200
+  },
+  {
+    "sku": "SKU-160",
+    "description": "High-visibility vest, yellow, medium",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-161",
+    "description": "High-visibility vest, yellow, large",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-162",
+    "description": "High-visibility vest, yellow, extra large",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-163",
+    "description": "Dust masks, FFP2",
+    "unit": "box of 20",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-164",
+    "description": "First aid kit refill, 50 piece",
+    "unit": "each",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-165",
+    "description": "Ballpoint pens, blue",
+    "unit": "box of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-166",
+    "description": "Ballpoint pens, black",
+    "unit": "box of 50",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-167",
+    "description": "Permanent markers, black, bullet tip",
+    "unit": "box of 12",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-168",
+    "description": "Permanent markers, black, chisel tip",
+    "unit": "box of 12",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-169",
+    "description": "Whiteboard markers, assorted",
+    "unit": "pack of 4",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-170",
+    "description": "Sticky notes, 76 x 76 mm, yellow",
+    "unit": "pad",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-171",
+    "description": "Clipboard, A4, hardboard",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-172",
+    "description": "Box cutter, retractable, 18 mm",
+    "unit": "each",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-173",
+    "description": "Snap-off blades, 18 mm",
+    "unit": "pack of 10",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-174",
+    "description": "Tape gun dispenser, 50 mm",
+    "unit": "each",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-175",
+    "description": "LED tube, T8, 1200 mm, 18 W",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-176",
+    "description": "LED bulb, E27, 9 W, warm white",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-177",
+    "description": "LED bulb, E27, 9 W, cool white",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-178",
+    "description": "Extension lead, 4 socket, 2 m",
+    "unit": "each",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-179",
+    "description": "Pallet labels, 150 x 100 mm, removable",
+    "unit": "roll",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-180",
+    "description": "Pallet wrap, hand, black, 400 mm x 250 m",
+    "unit": "roll",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-181",
+    "description": "Strapping, polypropylene, 12 mm x 1000 m",
+    "unit": "roll",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-182",
+    "description": "Strapping seals, 13 mm",
+    "unit": "box of 2000",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-183",
+    "description": "Corner protectors, cardboard, 50 x 50 x 1000 mm",
+    "unit": "each",
+    "packSize": 100
+  },
+  {
+    "sku": "SKU-184",
+    "description": "Storage bin, stackable, blue, small",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-185",
+    "description": "Storage bin, stackable, blue, medium",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-186",
+    "description": "Storage bin, stackable, blue, large",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-187",
+    "description": "Shelf divider, wire, 300 mm",
+    "unit": "each",
+    "packSize": 20
+  },
+  {
+    "sku": "SKU-188",
+    "description": "Label holder, magnetic, 100 x 40 mm",
+    "unit": "each",
+    "packSize": 50
+  },
+  {
+    "sku": "SKU-189",
+    "description": "Ink cartridge, black, inkjet",
+    "unit": "each",
+    "packSize": 5
+  },
+  {
+    "sku": "SKU-190",
+    "description": "Toner cartridge, black, laser",
+    "unit": "each",
+    "packSize": 2
+  },
+  {
+    "sku": "SKU-191",
+    "description": "Printer ribbon, thermal transfer, wax, 110 mm x 300 m",
+    "unit": "roll",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-192",
+    "description": "USB flash drive, 32 GB",
+    "unit": "each",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-193",
+    "description": "Paper cups, 8 oz",
+    "unit": "pack of 50",
+    "packSize": 20
+  },
+  {
+    "sku": "SKU-194",
+    "description": "Coffee stirrers, wooden, 140 mm",
+    "unit": "box of 1000",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-195",
+    "description": "Drinking water, still, 500 ml",
+    "unit": "bottle",
+    "packSize": 24
+  },
+  {
+    "sku": "SKU-196",
+    "description": "Sugar sticks",
+    "unit": "box of 1000",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-197",
+    "description": "Tea bags, black",
+    "unit": "box of 100",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-198",
+    "description": "Instant coffee, 200 g",
+    "unit": "jar",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-199",
+    "description": "Lubricant spray, multi-purpose, 400 ml",
+    "unit": "can",
+    "packSize": 12
+  },
+  {
+    "sku": "SKU-200",
+    "description": "Cable lugs, copper, 16 mm2",
+    "unit": "pack of 10",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-201",
+    "description": "Electrical tape, PVC, 19 mm x 20 m, black",
+    "unit": "roll",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-202",
+    "description": "Electrical tape, PVC, 19 mm x 20 m, red",
+    "unit": "roll",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-203",
+    "description": "Electrical tape, PVC, 19 mm x 20 m, blue",
+    "unit": "roll",
+    "packSize": 10
+  },
+  {
+    "sku": "SKU-204",
+    "description": "Padlock, laminated steel, 40 mm",
+    "unit": "each",
+    "packSize": 6
+  },
+  {
+    "sku": "SKU-205",
+    "description": "Hand truck, folding, 150 kg",
+    "unit": "each",
+    "packSize": 1
+  },
+  {
+    "sku": "SKU-206",
+    "description": "Pallet jack wheel, polyurethane, 200 mm",
+    "unit": "each",
+    "packSize": 2
+  }
+]

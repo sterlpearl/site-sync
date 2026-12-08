@@ -38,3 +38,21 @@ jobs:
           name: build-reports
           path: '**/build/reports'
           if-no-files-found: ignore
+
+  # intake-service (SPEC 6.8): TypeScript, outside the Gradle build. Its tests start the pgvector
+  # image with Testcontainers and download the embedding model.
+  intake:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: intake-service
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: intake-service/package-lock.json
+      - run: npm ci
+      - run: npm test

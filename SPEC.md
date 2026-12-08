@@ -60,6 +60,7 @@ Mapping from the GCP version:
 - Kotlin coroutines for the sync worker and the queue consumer.
 - Micronaut Serde for JSON.
 - Tests: JUnit 5 with Testcontainers (Postgres, LocalStack, Toxiproxy).
+- intake-service (M8, 6.8): TypeScript on Node 24 LTS, Fastify, zod, `@anthropic-ai/sdk`, transformers.js for local embeddings, pgvector, node-pg-migrate. Tests: Vitest with Testcontainers.
 
 ## 4. Modules
 
@@ -70,6 +71,7 @@ site-sync/
 ├── ingest-api/        authenticated batch ingest, publishes to SQS
 ├── event-processor/   SQS consumer, Postgres writes, level recompute
 ├── fleet-sim/         scale-test load generator: many edge-agents in one JVM (docs/scale-test.md)
+├── intake-service/    TypeScript: LLM receiving intake, SKU matching, review queue, evals (M8, 6.8)
 ├── docker-compose.yml
 ├── Dockerfile         one build stage, a runtime target per service
 ├── docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
@@ -137,6 +139,14 @@ Tables (SQLite):
 - `local_inventory(sku PK, on_hand, updated_at)`
 - `outbox(event_id PK, site_seq UNIQUE, payload JSON, created_at, sent_at NULL)`
 - `site_sequence(id PK, next_seq)`: one row, incremented inside the scan transaction
+- `applied_receipt(receipt_id PK, event_id, applied_at)`: receipts from intake already applied (M8, migration V2)
+
+Receipt puller (M8; a fourth coroutine, off unless `edge.receipts.enabled`, default false):
+
+1. After the same random startup delay as the sync worker, then every `edge.receipts.interval` (default 30s), `GET /v1/sites/{siteId}/receipts` from ingest-api (6.2), presenting the site certificate.
+2. For each receipt, in one SQLite transaction: if `applied_receipt` has its `receiptId`, skip it. Otherwise do what `POST /scans` does with `type=RECEIVED` and `deviceId=intake`, and insert into `applied_receipt`. It's as durable as a scan. (Startup fails if a device key is named `intake`.)
+3. Then ack it (`POST /v1/sites/{siteId}/receipts/{receiptId}:ack`). If the ack is lost, the next pull returns the receipt again; it's skipped and acked again.
+4. On failure, log it and wait for the next interval, honoring `Retry-After` as the sync worker does. Scanning and the outbox never depend on it.
 
 Sync worker (coroutine on a loop):
 
@@ -205,6 +215,9 @@ Site certificate (ADR 0013). The edge gets and renews its certificate, and it is
 - Success: `202 { batchId, accepted: <count> }`.
 - `POST /v1/sites/{siteId}/heartbeat` with a `Heartbeat`. Same auth as the batch endpoint; the heartbeat's `siteId` must match too (`403`). `400` for an unknown `schemaVersion` or a negative `highestSiteSeq` or `unsent`. Publishes one `HeartbeatReceived` message with `receivedAt` set to ingest-api's clock, and the message attribute `kind=heartbeat`. `503` if SQS fails. Success: `202`.
 - Event messages carry `kind=event`. The processor treats a message without `kind` as an event.
+- Receipts (M8), only when `ingest.intake.url` (`INTAKE_URL`) is set; otherwise these routes are `404`, so a stack without intake-service is unchanged:
+  - `GET /v1/sites/{siteId}/receipts` and `POST /v1/sites/{siteId}/receipts/{receiptId}:ack`. Same auth as the batch endpoint; the authenticated site must match `{siteId}` (`403`). Each costs 1 from the site's rate limit, like a heartbeat.
+  - ingest-api forwards them to intake-service's site API (6.8), setting `X-Site-Id` to the authenticated site and dropping any `X-Site-Id` the client sent. If intake-service fails or takes longer than 5s: `503` with `Retry-After`. ingest-api still has no database (9.15).
 - `GET /health`: `200` with no auth, for the load balancer. It says only that the process is up; it doesn't check SQS.
 - Stateless. No database.
 
@@ -331,11 +344,69 @@ Span attributes: `site.id`, `event.id`, and `site.seq` on the producer and consu
 
 In compose, every service exports to a Jaeger container (`jaegertracing/jaeger:2.22.0`, UI on `127.0.0.1:16686`). Every span is kept (no sampling), which is fine locally; a deployment should sample.
 
+### 6.8 intake-service (M8)
+
+Turns supplier documents (packing slips, invoices) into receipts that a site applies as `RECEIVED` scans. An LLM reads the document, code checks what it read, and the site records it (9.14). TypeScript on Node, in `intake-service/`, with its own `package.json` and `Dockerfile`; it isn't part of the Gradle build.
+
+```
+operator ──► intake-service :3000 (127.0.0.1 only)
+               1. extract lines (LLM, structured output)
+               2. find candidate SKUs (pgvector, top 5)
+               3. pick a SKU or no match, with a confidence (LLM)
+               4. compute the quantity (code)
+               5. decide: READY (automatic) or REVIEW
+               ▼
+         Postgres, schema `intake` ◄── review API (operator)
+               ▲
+               │ intake-service :3001 (internal), X-Site-Id from ingest-api
+         ingest-api (site certificate, 6.2)
+               ▲
+               │ pull READY receipts, ack
+         edge-agent receipt puller ──► applied as a RECEIVED scan (6.1)
+```
+
+Operator API (port 3000). No auth: compose publishes it on 127.0.0.1 only, like the dashboard, and a deployment must add auth before exposing it.
+
+- `POST /v1/sites/{siteId}/documents` with `{ text }`. `404` for a site not in `INTAKE_SITES`. Synchronous, with a 60s budget for model calls. Returns each line's extraction, candidates, match, confidence, quantity and decision.
+- `GET /v1/documents/{documentId}`.
+- `GET /v1/review?siteId=`: lines waiting for a person, oldest first.
+- `POST /v1/review/{documentId}/{lineNo}` with `{ action: ACCEPT | CORRECT | REJECT, sku?, quantity? }`. ACCEPT and CORRECT make the line's receipt READY. CORRECT needs a catalog `sku` and `quantity > 0`. A line already decided gets `409`.
+
+Site API (port 3001). Only ingest-api calls it (6.2):
+
+- `GET /internal/sites/{siteId}/receipts?limit=`: READY receipts, oldest first, `{ receiptId, sku, quantity }`. Default and maximum 50.
+- `POST /internal/sites/{siteId}/receipts/{receiptId}:ack`: marks it APPLIED. Acking an APPLIED receipt is a no-op `204`; an unknown one is `404`.
+- Both need `X-Site-Id` equal to `{siteId}`, else `403`. intake-service trusts that header because only ingest-api can reach port 3001: compose doesn't publish it, and a deployment must keep it that way (9.15).
+
+Rules:
+
+- `documentId` = SHA-256 of the site ID and the text with whitespace normalized. The same document for the same site returns the first result and creates nothing.
+- `receiptId` = UUIDv5 of `documentId` and the line number, so every retry names the same receipt.
+- The model never does arithmetic (9.17). It extracts `{ description, count, unit, packSize? }`, and code computes `quantity`. A quantity that doesn't parse, or isn't above 0, sends the line to REVIEW.
+- Model output is validated with zod. Invalid output gets one retry; then the line goes to REVIEW.
+- If the model is unavailable, over its 60s budget, or times out, every line goes to REVIEW. Nothing is made READY automatically.
+- A line is READY automatically only when its confidence is at least `INTAKE_AUTO_ACCEPT_THRESHOLD` and its quantity computed cleanly (9.16). A line with no match goes to REVIEW, since a person may know the SKU.
+- Each document stores the model name and prompt version, so any result can be traced to what produced it.
+- The model sits behind a small `LlmClient` interface, chosen by `INTAKE_LLM`: `anthropic` (default, through `@anthropic-ai/sdk`, model from `INTAKE_MODEL`) or `fake` (answers from fixture files, for tests and drills, so they need no API key). `ANTHROPIC_API_KEY` goes in `.env`, and only its name in `.env.example`.
+- Embeddings are computed locally with transformers.js (`all-MiniLM-L6-v2`, 384 dimensions), so the catalog never leaves the machine and no second API key is needed.
+
+Tables (Postgres, schema `intake`). intake-service owns the schema and migrates it at startup with node-pg-migrate; the Kotlin services never touch it.
+
+- `sku_catalog(sku PK, description, unit, pack_size, embedding vector(384))`, seeded from `intake-service/seed/catalog.json` (about 200 synthetic SKUs) by `npm run seed`
+- `document(document_id PK, site_id, text, model, prompt_version, created_at)`
+- `line(document_id, line_no, raw_text, extracted jsonb, candidates jsonb, matched_sku NULL, confidence, quantity NULL, decision, receipt_id UNIQUE, receipt_status, decided_at NULL, applied_at NULL, PRIMARY KEY (document_id, line_no))`
+  - `decision`: AUTO, REVIEW, ACCEPTED, CORRECTED, REJECTED
+  - `receipt_status`: NONE (under review or rejected), READY, APPLIED
+
+Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (set by the M8.5 sweep), `INTAKE_SITES` (default `site-a,site-b`).
+
+Not in M8: tracing (6.7), the AWS environment (7.1), PDFs and images.
+
 ## 7. Local environment
 
 `docker-compose.yml` runs:
 
-- `postgres`
+- `postgres` (`pgvector/pgvector:pg16`: Postgres 16 with pgvector, for intake-service's catalog, 6.8)
 - `localstack` (SQS only), with an init script that creates `inventory-events` and `inventory-events-dlq` (redrive after 5 receives)
 - `toxiproxy`, sitting between each edge-agent and ingest-api. The edges' proxies forward to ingest-api's HTTPS port, so TLS passes through them untouched.
 - `ingest-api`, with TLS on (sites authenticate by certificate only), using the server certificate that `enrol-ingest-api` gets
@@ -351,6 +422,7 @@ In compose, every service exports to a Jaeger container (`jaegertracing/jaeger:2
   Its password comes from `STEPCA_PASSWORD` in `.env`. Locally the root key stays in the CA's volume; in production it's kept offline (ADR 0013).
 - `enrol-site-a`, `enrol-site-b` and `enrol-ingest-api`: one-shot services in the step-ca image that run `docker/step-ca/enrol.sh` to enrol each site, and ingest-api's server certificate, once (6.1, 6.2)
 - `jaeger`, receiving traces from every service (6.7)
+- `intake-service` (M8, 6.8): the operator API on `127.0.0.1:3000`, and the site API on 3001, not published. It's off until `.env` sets `INTAKE_URL=http://intake-service:3001` (for ingest-api) and `EDGE_RECEIPTS_ENABLED=true` (for the edges), so the stack runs without an API key.
 
 The dashboard (6.6) is at `http://localhost:8080/dashboard`, and traces (6.7) at `http://localhost:16686`.
 
@@ -419,6 +491,39 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 **M7. Docs.** README with the diagram, how to run it, and how to run the drill. One ADR per decision in section 9.
 
+**M8. LLM receiving intake.** Design in 6.8, the edge's receipt puller in 6.1, the forwarding routes in 6.2, decisions 9.14 to 9.18. Work through the steps in order, one PR per step. `./gradlew build` and the existing drills must still pass after every step.
+
+- **M8.1 Skeleton and catalog.** `intake-service/` (TypeScript, Node 24 LTS, Fastify, zod, Vitest, Testcontainers), its migrations, the catalog seed, the compose service, the pgvector image, and a CI job running `npm ci && npm test` beside `./gradlew build`.
+  *Done when:* CI is green for both, and a nearest-neighbor query on each SKU's own description returns that SKU first.
+- **M8.2 Extraction.** `LlmClient` with the Anthropic and fake implementations; structured output; zod validation with one retry.
+  *Done when:* tests with the fake cover valid output, invalid then valid, invalid twice (REVIEW), and a timeout (REVIEW).
+- **M8.3 Matching and quantity.** Candidates from pgvector, the model's pick and confidence, quantity computed in code.
+  *Done when:* tests cover an exact match, an abbreviation, a typo, "2 cases of 12" becoming 24, and a line with no catalog SKU going to REVIEW with no match.
+- **M8.4 Review and receipts.** The threshold, the operator review API, the site API, ingest-api's forwarding routes, and the edge's receipt puller.
+  *Done when:* tests show (a) the same document twice creates no new receipts; (b) ingest-api drops a client's `X-Site-Id`, and returns `403` for another site's receipts; (c) a receipt pulled twice produces one event; (d) a model outage sends every line to REVIEW; and (e) a new `scripts/drill-intake.sh` passes, using `INTAKE_LLM=fake`. The drill submits a document for Site A, cuts Site A through Toxiproxy, checks its READY receipts wait, restores the link, then checks each receipt was applied once and Site A's local on-hand matches the cloud's. `scripts/drill-outage.sh` still passes.
+- **M8.5 Eval suite.** The golden set, runner, report and CI gates below.
+  *Done when:* `npm run eval` prints the metrics table, and CI fails a PR that breaks a gate.
+- **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0015 to 0019; the latest report in `intake-service/evals/report.md`.
+
+Eval suite (M8.5), in `intake-service/evals/`:
+
+- **Golden set:** about 100 synthetic documents in `golden/`, each with its text and the expected lines (a SKU or no match, and a quantity).
+  - About 80 come from a seeded generator script. It writes catalog items with abbreviations, typos, reordered words and pack-size phrasings ("12ct", "case/12", "dozen"), and adds freight and tax lines and items that aren't in the catalog.
+  - About 20 are hand-written hard cases: near-duplicate SKUs, ambiguous units, a quantity inside the description, a total line that looks like an item.
+  - No LLM writes the golden set (9.18).
+- **Metrics, per run:**
+  - Extraction: the share of lines found, and field accuracy on count, unit and pack size.
+  - Match precision: automatically READY lines with the right SKU and quantity.
+  - Coverage: the share of matchable lines made READY automatically.
+  - Review rate: the share of lines sent to a person.
+  - **False-accept rate:** automatically READY lines with the wrong SKU or quantity, as a share of all lines. This is the headline number.
+  - Cost and latency per document.
+- **Threshold:** the runner sweeps the threshold from 0.50 to 0.95 and prints the review rate and false-accept rate at each step. Pick the lowest review rate that keeps false accepts under 1%, and commit it as the default `INTAKE_AUTO_ACCEPT_THRESHOLD`.
+- **CI:** runs on PRs that touch `intake-service/`, and nightly, with `ANTHROPIC_API_KEY` from a GitHub secret (skipped, not failed, when the secret isn't there).
+  - It fails if the false-accept rate is above 1%, or if coverage drops more than 3 points below the committed baseline (`baseline.json`).
+  - Changing the baseline is a deliberate commit, with the new report in the PR description.
+  - Each run uploads its report (the metrics, the model and the prompt version) as a build artifact.
+
 Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (not yet). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 
 ## 9. Decisions (write these up as ADRs)
@@ -475,9 +580,30 @@ A scan's trace starts at the edge's `POST /scans` and is carried in the event it
 
 No NAT gateway (tasks get public IPs, with security groups that admit nothing), single-AZ RDS at the smallest class, ARM64 Fargate at the smallest size, and the load balancer's certificate from our own step-ca rather than a domain and ACM-issued one. About $50/month left up, and a few dollars for an apply, test, and destroy. **Cost:** not production. One AZ for the database, tasks with public IPs, and step-ca on the operator's machine.
 
+### 9.14 The LLM proposes; the site records
+
+intake-service could publish events itself, but sites assign `siteSeq` and are the source of truth (9.2, 9.3). So it makes receipts, and the edge pulls them and applies them as ordinary scans. The gapless sequence, the outbox, dedupe and the drills all hold unchanged. **Cost:** a receipt waits until its site is online to pull it.
+
+### 9.15 Receipts go through ingest-api
+
+Sites already prove who they are to ingest-api with their certificates (9.10, ADR 0013). Rather than repeat the certificate, CRL and site-URI checks in TypeScript, ingest-api forwards the two receipt routes with the authenticated site in `X-Site-Id`, as the load balancer passes the client certificate to ingest-api in AWS (7.1). **Cost:** ingest-api gains two forwarding routes, and intake-service's site API must be reachable from ingest-api alone.
+
+### 9.16 Set the threshold by false accepts, not accuracy
+
+A wrong quantity made READY automatically changes inventory without anyone noticing; a line sent to review costs a person a few seconds. So the false-accept rate sets the threshold, and the review rate is what gives. **Cost:** more human review than a threshold tuned for overall accuracy.
+
+### 9.17 Arithmetic and IDs in code, not in the model
+
+The model reads text. Code does the math, builds the IDs and validates the output. Models make plausible-looking arithmetic slips, and IDs must be deterministic for retries to be safe. **Cost:** more parsing code for units and pack sizes.
+
+### 9.18 A golden set the model didn't write
+
+A seeded generator script plus hand-written hard cases. Test data written by a model tends to share that model's blind spots. **Cost:** less natural variety in phrasing; the hand-written cases make up some of it.
+
 ## 10. Out of scope
 
 - Real scanner hardware (the `POST /scans` endpoint stands in for it)
 - Multi-tenancy
 - Edge fleet management and rollouts, including handing out and rotating device keys
 - A production cloud deployment. 7.1 is a test environment only.
+- For intake (M8): PDFs, scanned images and OCR (it takes text only); fine-tuning; documents not in English
