@@ -1,0 +1,33 @@
+{
+  "id": "gen-013",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-9110\nSupplier 7\nShip to: Site A, receiving dock 4\nDate: 2026-11-02\nPO 341217\n\n1 cs Padlock laminated stl 40 mm 6ct\n1 ea Microwave oven, 20 L\n5 cases Electrical tape PVC 19 mm x 20 m rd (case/10)\nInterior paint, white, 5 L - 4\n5 ea Headset, noise-cancelling\n\nTax 6%: 16.60",
+  "expected": [
+    {
+      "rawText": "1 cs Padlock laminated stl 40 mm 6ct",
+      "sku": "SKU-204",
+      "quantity": 6
+    },
+    {
+      "rawText": "1 ea Microwave oven, 20 L",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "5 cases Electrical tape PVC 19 mm x 20 m rd (case/10)",
+      "sku": "SKU-202",
+      "quantity": 50
+    },
+    {
+      "rawText": "Interior paint, white, 5 L - 4",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "5 ea Headset, noise-cancelling",
+      "sku": null,
+      "quantity": null
+    }
+  ]
+}

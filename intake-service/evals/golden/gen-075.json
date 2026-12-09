@@ -1,0 +1,18 @@
+{
+  "id": "gen-075",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-61754\nSupplier 9\nShip to: Site A, receiving dock 1\n\nS3-5455  5 cs A4 80 gsm Copy paper 5/cs\nS4-2379  5 dozen 6 socket 3 m Extension lead\n\nTax 10%: 58.24\nSubtotal 250.82\nTotal 309.06",
+  "expected": [
+    {
+      "rawText": "S3-5455  5 cs A4 80 gsm Copy paper 5/cs",
+      "sku": "SKU-113",
+      "quantity": 25
+    },
+    {
+      "rawText": "S4-2379  5 dozen 6 socket 3 m Extension lead",
+      "sku": "SKU-57",
+      "quantity": 60
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "gen-077",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-25455\nSupplier 4\nShip to: Site A, receiving dock 4\nPO 653513\n\n5 x Microwave oven, 20 L  @ 11.56\n1 cs Cut-resistant work glvs extra lg 12/cs  @ 50.53\n6 cs Latex glv, PF, sm 10ct  @ 37.07\nRechargeable batteries, NiMH, AA - 4 ctn x 10  @ 12.77\n3 cs Hearing defenders, over-head 10/cs  @ 8.73\n\nVAT 46.02\nSubtotal 152.37\nTotal 198.39",
+  "expected": [
+    {
+      "rawText": "5 x Microwave oven, 20 L  @ 11.56",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "1 cs Cut-resistant work glvs extra lg 12/cs  @ 50.53",
+      "sku": "SKU-83",
+      "quantity": 12
+    },
+    {
+      "rawText": "6 cs Latex glv, PF, sm 10ct  @ 37.07",
+      "sku": "SKU-78",
+      "quantity": 60
+    },
+    {
+      "rawText": "Rechargeable batteries, NiMH, AA - 4 ctn x 10  @ 12.77",
+      "sku": "SKU-14",
+      "quantity": 40
+    },
+    {
+      "rawText": "3 cs Hearing defenders, over-head 10/cs  @ 8.73",
+      "sku": "SKU-45",
+      "quantity": 30
+    }
+  ]
+}

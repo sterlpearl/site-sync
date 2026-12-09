@@ -1,0 +1,38 @@
+{
+  "id": "gen-049",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-97448\nSupplier 8\nShip to: Site A, receiving dock 3\nDate: 2026-11-15\n\n5 doz LED TUBE T8 1200 MM 18 W  @ 62.77\n2 cs 2-ply 200 sheets Toilet tissue 48/cs  @ 70.29\n2 doz HAND TRUCK FOLDING 150 KG  @ 43.24\nPaper cups, 12 oz - 5 ctn x 20  @ 42.18\n5 cases Coffee stirrers wooden 140 mm  @ 26.86\n7 rolls Barcode lbls thermal 50 x 25 mm  @ 4.52\n\nShipping & handling 25.84\nVAT 16.64\nSubtotal 211.64\nTotal 254.12",
+  "expected": [
+    {
+      "rawText": "5 doz LED TUBE T8 1200 MM 18 W  @ 62.77",
+      "sku": "SKU-175",
+      "quantity": 60
+    },
+    {
+      "rawText": "2 cs 2-ply 200 sheets Toilet tissue 48/cs  @ 70.29",
+      "sku": "SKU-140",
+      "quantity": 96
+    },
+    {
+      "rawText": "2 doz HAND TRUCK FOLDING 150 KG  @ 43.24",
+      "sku": "SKU-205",
+      "quantity": 24
+    },
+    {
+      "rawText": "Paper cups, 12 oz - 5 ctn x 20  @ 42.18",
+      "sku": "SKU-69",
+      "quantity": 100
+    },
+    {
+      "rawText": "5 cases Coffee stirrers wooden 140 mm  @ 26.86",
+      "sku": "SKU-194",
+      "quantity": 50
+    },
+    {
+      "rawText": "7 rolls Barcode lbls thermal 50 x 25 mm  @ 4.52",
+      "sku": "SKU-109",
+      "quantity": 7
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "gen-014",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-1867\nSupplier 2\nShip to: Site B, receiving dock 3\nDate: 2026-11-22\n\n2 doz Stapler desktop 25 sheet\nDishwashing liquid, 1 L - 6 ctn x 12\n1 cs Duct tape, silver, 48 mm x 25 m 24/cs",
+  "expected": [
+    {
+      "rawText": "2 doz Stapler desktop 25 sheet",
+      "sku": "SKU-52",
+      "quantity": 24
+    },
+    {
+      "rawText": "Dishwashing liquid, 1 L - 6 ctn x 12",
+      "sku": "SKU-151",
+      "quantity": 72
+    },
+    {
+      "rawText": "1 cs Duct tape, silver, 48 mm x 25 m 24/cs",
+      "sku": "SKU-88",
+      "quantity": 24
+    }
+  ]
+}

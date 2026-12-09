@@ -1,0 +1,23 @@
+{
+  "id": "gen-050",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-5120\nSupplier 7\nShip to: Site B, receiving dock 4\nPO 892862\n\nS1-0575  Folding umbrella, navy - 1\nS2-4008  2 cs Shipping box, sgl wall, 300 x 200 x 150 mm 25ct\nS4-2333  2 cases of 12 Aklaline batteries, AAA",
+  "expected": [
+    {
+      "rawText": "S1-0575  Folding umbrella, navy - 1",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S2-4008  2 cs Shipping box, sgl wall, 300 x 200 x 150 mm 25ct",
+      "sku": "SKU-94",
+      "quantity": 50
+    },
+    {
+      "rawText": "S4-2333  2 cases of 12 Aklaline batteries, AAA",
+      "sku": "SKU-116",
+      "quantity": 24
+    }
+  ]
+}

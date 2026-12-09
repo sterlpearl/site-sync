@@ -1,0 +1,38 @@
+{
+  "id": "gen-039",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-27522\nSupplier 8\nShip to: Site A, receiving dock 3\nDate: 2026-11-22\n\n6 cases Paallet wrap, hand, black, 400 mm x 250 m\nOffice chair, ergonomic, mesh back - 5\n6 cases WOOD SCREWS ZINC COUNTERSUNK 5 X 50 MM (case/10)\nFolding umbrella, navy - 3\n2 cs CABLE REEL 4 SOCKET 25 M 2ct\n2 cs Pallet lbls, 150 x 100 mm, removable 6ct\n\nTax 18%: 52.50\nSubtotal 60.63\nTotal 113.13",
+  "expected": [
+    {
+      "rawText": "6 cases Paallet wrap, hand, black, 400 mm x 250 m",
+      "sku": "SKU-180",
+      "quantity": 36
+    },
+    {
+      "rawText": "Office chair, ergonomic, mesh back - 5",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "6 cases WOOD SCREWS ZINC COUNTERSUNK 5 X 50 MM (case/10)",
+      "sku": "SKU-126",
+      "quantity": 60
+    },
+    {
+      "rawText": "Folding umbrella, navy - 3",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "2 cs CABLE REEL 4 SOCKET 25 M 2ct",
+      "sku": "SKU-58",
+      "quantity": 4
+    },
+    {
+      "rawText": "2 cs Pallet lbls, 150 x 100 mm, removable 6ct",
+      "sku": "SKU-179",
+      "quantity": 12
+    }
+  ]
+}

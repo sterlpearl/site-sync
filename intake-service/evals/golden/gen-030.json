@@ -1,0 +1,28 @@
+{
+  "id": "gen-030",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-8913\nSupplier 1\nShip to: Site B, receiving dock 4\nDate: 2026-11-24\n\n5 cases stor bin, stackable, blue, small\n4 dozen folding 150 kg Hand truck\nhi-vis vest yellow lg - 5 each\n4 cases Permanent markers blk chisel tip (case/10)",
+  "expected": [
+    {
+      "rawText": "5 cases stor bin, stackable, blue, small",
+      "sku": "SKU-184",
+      "quantity": 50
+    },
+    {
+      "rawText": "4 dozen folding 150 kg Hand truck",
+      "sku": "SKU-205",
+      "quantity": 48
+    },
+    {
+      "rawText": "hi-vis vest yellow lg - 5 each",
+      "sku": "SKU-161",
+      "quantity": 5
+    },
+    {
+      "rawText": "4 cases Permanent markers blk chisel tip (case/10)",
+      "sku": "SKU-168",
+      "quantity": 40
+    }
+  ]
+}

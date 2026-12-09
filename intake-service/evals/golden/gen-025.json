@@ -1,0 +1,28 @@
+{
+  "id": "gen-025",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-7438\nSupplier 3\nShip to: Site A, receiving dock 3\n\n1 doz LED tube, T8, 1200 mm, 18 W\n3 doz Heaaring defenders, over-head\n12 pr sfty boots stl toe size 9\n1 cs Ballpoint pens, blk 10/cs",
+  "expected": [
+    {
+      "rawText": "1 doz LED tube, T8, 1200 mm, 18 W",
+      "sku": "SKU-175",
+      "quantity": 12
+    },
+    {
+      "rawText": "3 doz Heaaring defenders, over-head",
+      "sku": "SKU-45",
+      "quantity": 36
+    },
+    {
+      "rawText": "12 pr sfty boots stl toe size 9",
+      "sku": "SKU-42",
+      "quantity": 12
+    },
+    {
+      "rawText": "1 cs Ballpoint pens, blk 10/cs",
+      "sku": "SKU-166",
+      "quantity": 10
+    }
+  ]
+}

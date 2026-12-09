@@ -1,0 +1,18 @@
+{
+  "id": "gen-065",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-8636\nSupplier 1\nShip to: Site A, receiving dock 3\nPO 583639\n\nWireless keyboard, full size - 4\n3 cases Wood scr zinc csk 6 x 80 mm\n\nDelivery charge 34.38\nVAT 30.39",
+  "expected": [
+    {
+      "rawText": "Wireless keyboard, full size - 4",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "3 cases Wood scr zinc csk 6 x 80 mm",
+      "sku": "SKU-18",
+      "quantity": 30
+    }
+  ]
+}

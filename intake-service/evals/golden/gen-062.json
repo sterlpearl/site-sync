@@ -1,0 +1,28 @@
+{
+  "id": "gen-062",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-34870\nSupplier 1\nShip to: Site B, receiving dock 3\n\nmulti-purpose 400 ml Lubricant spray - 2 cans  @ 72.58\nTAPE GUN DISPENSER 50 MM x4  @ 80.63\n3 rl Floor marking tape, 50 mm x 33 m, white  @ 57.35\n5 x Fire extinguisher, CO2, 2 kg  @ 60.11\n\nFreight 34.36\nVAT 75.08\nSubtotal 570.73\nTotal 680.17",
+  "expected": [
+    {
+      "rawText": "multi-purpose 400 ml Lubricant spray - 2 cans  @ 72.58",
+      "sku": "SKU-199",
+      "quantity": 2
+    },
+    {
+      "rawText": "TAPE GUN DISPENSER 50 MM x4  @ 80.63",
+      "sku": "SKU-174",
+      "quantity": 4
+    },
+    {
+      "rawText": "3 rl Floor marking tape, 50 mm x 33 m, white  @ 57.35",
+      "sku": "SKU-93",
+      "quantity": 3
+    },
+    {
+      "rawText": "5 x Fire extinguisher, CO2, 2 kg  @ 60.11",
+      "sku": null,
+      "quantity": null
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "gen-003",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-28529\nSupplier 5\nShip to: Site A, receiving dock 4\nDate: 2026-11-11\n\nS3-2565  HIGH-VISIBILITY VEST ORANGE LARGE, 1 dz\nS9-6368  19 ea Brooom, soft bristle, 300 mm\nS7-7669  3 x Wireless keyboard, full size\nS6-6949  3 x Step stool, 2-step, steel\n\nDelivery charge 18.37\nTax 14%: 10.32\nSubtotal 297.54\nTotal 326.23\nTotal items: 4",
+  "expected": [
+    {
+      "rawText": "S3-2565  HIGH-VISIBILITY VEST ORANGE LARGE, 1 dz",
+      "sku": "SKU-38",
+      "quantity": 12
+    },
+    {
+      "rawText": "S9-6368  19 ea Brooom, soft bristle, 300 mm",
+      "sku": "SKU-35",
+      "quantity": 19
+    },
+    {
+      "rawText": "S7-7669  3 x Wireless keyboard, full size",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S6-6949  3 x Step stool, 2-step, steel",
+      "sku": null,
+      "quantity": null
+    }
+  ]
+}

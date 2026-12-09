@@ -1,0 +1,18 @@
+{
+  "id": "gen-035",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-52843\nSupplier 6\nShip to: Site A, receiving dock 4\nDate: 2026-11-08\nPO 944869\n\n5 cases of 10 Gel pens blk  @ 16.59\nMop bucket with wringer 20 L, 4 dz  @ 46.38\n\nTax 20%: 73.91\nSubtotal 829.94\nTotal 903.85",
+  "expected": [
+    {
+      "rawText": "5 cases of 10 Gel pens blk  @ 16.59",
+      "sku": "SKU-46",
+      "quantity": 50
+    },
+    {
+      "rawText": "Mop bucket with wringer 20 L, 4 dz  @ 46.38",
+      "sku": "SKU-34",
+      "quantity": 48
+    }
+  ]
+}

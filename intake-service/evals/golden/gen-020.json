@@ -1,0 +1,33 @@
+{
+  "id": "gen-020",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-49755\nSupplier 4\nShip to: Site B, receiving dock 3\nDate: 2026-11-14\nPO 192494\n\n2 cases of 10 4 mil 230 x 300 mm Zip-lock bags  @ 24.73\n4 ea Padlock, laminated steel, 40 mm  @ 39.69\n5 cases Floor mkg tape 50 mm x 33 m blu (case/12)  @ 16.46\n12 x shpg box double wall 600 x 400 x 400 mm  @ 81.50\n1 cs Toner cartridge, yellow, laser 2ct  @ 56.55\n\nSales tax 76.44\nSubtotal 53.11\nTotal 129.55\nTotal items: 5",
+  "expected": [
+    {
+      "rawText": "2 cases of 10 4 mil 230 x 300 mm Zip-lock bags  @ 24.73",
+      "sku": "SKU-105",
+      "quantity": 20
+    },
+    {
+      "rawText": "4 ea Padlock, laminated steel, 40 mm  @ 39.69",
+      "sku": "SKU-204",
+      "quantity": 4
+    },
+    {
+      "rawText": "5 cases Floor mkg tape 50 mm x 33 m blu (case/12)  @ 16.46",
+      "sku": "SKU-92",
+      "quantity": 60
+    },
+    {
+      "rawText": "12 x shpg box double wall 600 x 400 x 400 mm  @ 81.50",
+      "sku": "SKU-99",
+      "quantity": 12
+    },
+    {
+      "rawText": "1 cs Toner cartridge, yellow, laser 2ct  @ 56.55",
+      "sku": "SKU-67",
+      "quantity": 2
+    }
+  ]
+}

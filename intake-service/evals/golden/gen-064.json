@@ -1,0 +1,28 @@
+{
+  "id": "gen-064",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-41799\nSupplier 1\nShip to: Site B, receiving dock 1\nDate: 2026-11-21\nPO 677469\n\nDustpan and brush set - 3 ctn x 6\n3 x Cordless drill, 18 V\n3 cases Wood scr, zinc, csk, 6 x 80 mm\n6 cs Green tea bags 10/cs\n\nSales tax 51.79\nSubtotal 179.40\nTotal 231.19",
+  "expected": [
+    {
+      "rawText": "Dustpan and brush set - 3 ctn x 6",
+      "sku": "SKU-36",
+      "quantity": 18
+    },
+    {
+      "rawText": "3 x Cordless drill, 18 V",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "3 cases Wood scr, zinc, csk, 6 x 80 mm",
+      "sku": "SKU-18",
+      "quantity": 30
+    },
+    {
+      "rawText": "6 cs Green tea bags 10/cs",
+      "sku": "SKU-72",
+      "quantity": 60
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "gen-001",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-42708\nSupplier 8\nShip to: Site A, receiving dock 2\nDate: 2026-11-14\nPO 848386\n\n3 x Mop bucket with wringer, 20 L  @ 70.14\nStapler desktop 25 sheet - 19 each  @ 17.01\n\nFreight 28.27\nVAT 31.23\nSubtotal 91.20\nTotal 150.70\nTotal items: 2",
+  "expected": [
+    {
+      "rawText": "3 x Mop bucket with wringer, 20 L  @ 70.14",
+      "sku": "SKU-34",
+      "quantity": 3
+    },
+    {
+      "rawText": "Stapler desktop 25 sheet - 19 each  @ 17.01",
+      "sku": "SKU-52",
+      "quantity": 19
+    }
+  ]
+}

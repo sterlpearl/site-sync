@@ -1,0 +1,28 @@
+{
+  "id": "gen-058",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-1821\nSupplier 9\nShip to: Site B, receiving dock 3\nDate: 2026-11-03\n\nS3-2135  3 x Fire extinguisher, CO2, 2 kg\nS2-2820  8 boxes Vinyl glvs PF small\nS1-8456  Step stool, 2-step, steel - 4\nS8-9648  4 doz Shipping box, single wall, 500 x 400 x 300 mm\n\nFreight 54.37\nTax 7%: 40.07\nTotal items: 4",
+  "expected": [
+    {
+      "rawText": "S3-2135  3 x Fire extinguisher, CO2, 2 kg",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S2-2820  8 boxes Vinyl glvs PF small",
+      "sku": "SKU-1",
+      "quantity": 8
+    },
+    {
+      "rawText": "S1-8456  Step stool, 2-step, steel - 4",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S8-9648  4 doz Shipping box, single wall, 500 x 400 x 300 mm",
+      "sku": "SKU-96",
+      "quantity": 48
+    }
+  ]
+}

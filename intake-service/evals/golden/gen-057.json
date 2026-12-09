@@ -1,0 +1,23 @@
+{
+  "id": "gen-057",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-1124\nSupplier 3\nShip to: Site A, receiving dock 2\nDate: 2026-11-15\n\nShipping box, sgl wall, 600 x 400 x 400 mm, 2 dz\n3 dozen SHIPPING BOX SINGLE WALL 200 X 150 X 100 MM\n1 case of 25 ship box, single wall, 500 x 400 x 300 mm\n\nTotal items: 3",
+  "expected": [
+    {
+      "rawText": "Shipping box, sgl wall, 600 x 400 x 400 mm, 2 dz",
+      "sku": "SKU-97",
+      "quantity": 24
+    },
+    {
+      "rawText": "3 dozen SHIPPING BOX SINGLE WALL 200 X 150 X 100 MM",
+      "sku": "SKU-7",
+      "quantity": 36
+    },
+    {
+      "rawText": "1 case of 25 ship box, single wall, 500 x 400 x 300 mm",
+      "sku": "SKU-96",
+      "quantity": 25
+    }
+  ]
+}

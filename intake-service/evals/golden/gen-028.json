@@ -1,0 +1,18 @@
+{
+  "id": "gen-028",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-1334\nSupplier 4\nShip to: Site B, receiving dock 4\nDate: 2026-11-23\n\nS4-7343  nine rl Kitchen roll, 2-ply\nS2-8010  6 each SPIRAL NOTEBOOK A5 RULED\n\nShipping & handling 13.71\nVAT 44.01",
+  "expected": [
+    {
+      "rawText": "S4-7343  nine rl Kitchen roll, 2-ply",
+      "sku": "SKU-30",
+      "quantity": 9
+    },
+    {
+      "rawText": "S2-8010  6 each SPIRAL NOTEBOOK A5 RULED",
+      "sku": "SKU-48",
+      "quantity": 6
+    }
+  ]
+}

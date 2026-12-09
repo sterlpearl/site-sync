@@ -1,0 +1,28 @@
+{
+  "id": "gen-042",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-5368\nSupplier 5\nShip to: Site B, receiving dock 3\n\n6 cases Mop head cotton 400 g (case/10)\n4 ea Cordless drill, 18 V\n3 cs Hook and loop cable straps, 200 mm 10/cs\n1 cs SAFETY GLASSES CLEAR LENS 12/cs\n\nDelivery charge 12.84\nTax 12%: 10.66",
+  "expected": [
+    {
+      "rawText": "6 cases Mop head cotton 400 g (case/10)",
+      "sku": "SKU-156",
+      "quantity": 60
+    },
+    {
+      "rawText": "4 ea Cordless drill, 18 V",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "3 cs Hook and loop cable straps, 200 mm 10/cs",
+      "sku": "SKU-123",
+      "quantity": 30
+    },
+    {
+      "rawText": "1 cs SAFETY GLASSES CLEAR LENS 12/cs",
+      "sku": "SKU-157",
+      "quantity": 12
+    }
+  ]
+}

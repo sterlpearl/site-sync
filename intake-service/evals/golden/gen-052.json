@@ -1,0 +1,28 @@
+{
+  "id": "gen-052",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-3443\nSupplier 1\nShip to: Site B, receiving dock 2\nDate: 2026-11-21\n\nS1-5627  Broom, soft bristle, 300 mm, 4 dz\nS9-4336  6 ea Claw hammer, 450 g\nS2-2679  2 packs of 100 ZIP-LOCK BAGS 4 MIL 230 X 300 MM\nS1-7911  orange medium High-visibility vest, 2 dz",
+  "expected": [
+    {
+      "rawText": "S1-5627  Broom, soft bristle, 300 mm, 4 dz",
+      "sku": "SKU-35",
+      "quantity": 48
+    },
+    {
+      "rawText": "S9-4336  6 ea Claw hammer, 450 g",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S2-2679  2 packs of 100 ZIP-LOCK BAGS 4 MIL 230 X 300 MM",
+      "sku": "SKU-105",
+      "quantity": 2
+    },
+    {
+      "rawText": "S1-7911  orange medium High-visibility vest, 2 dz",
+      "sku": "SKU-37",
+      "quantity": 24
+    }
+  ]
+}

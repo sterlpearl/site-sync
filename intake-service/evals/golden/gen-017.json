@@ -1,0 +1,18 @@
+{
+  "id": "gen-017",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-3358\nSupplier 8\nShip to: Site A, receiving dock 4\nDate: 2026-11-28\nPO 528747\n\n5 dozen stor bin stack blu sm\n22 boxes of 100 Spring wahsers, zinc, M10",
+  "expected": [
+    {
+      "rawText": "5 dozen stor bin stack blu sm",
+      "sku": "SKU-184",
+      "quantity": 60
+    },
+    {
+      "rawText": "22 boxes of 100 Spring wahsers, zinc, M10",
+      "sku": "SKU-27",
+      "quantity": 22
+    }
+  ]
+}

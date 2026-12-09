@@ -1,0 +1,18 @@
+{
+  "id": "gen-006",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-2205\nSupplier 1\nShip to: Site B, receiving dock 2\nDate: 2026-11-16\n\n1 case Poly mailer bags, white, 350 x 450 mm (case/5)\n5 cs CABLE TIES BLACK NYLON 100 MM 10/cs",
+  "expected": [
+    {
+      "rawText": "1 case Poly mailer bags, white, 350 x 450 mm (case/5)",
+      "sku": "SKU-107",
+      "quantity": 5
+    },
+    {
+      "rawText": "5 cs CABLE TIES BLACK NYLON 100 MM 10/cs",
+      "sku": "SKU-119",
+      "quantity": 50
+    }
+  ]
+}

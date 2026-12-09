@@ -1,0 +1,33 @@
+{
+  "id": "gen-044",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-8303\nSupplier 2\nShip to: Site B, receiving dock 4\nPO 434081\n\n24 rolls Masking tape 48 mm x 50 m\n1 case Flat wshr zinc M6 (case/10)\n5 cases Floor mkg tape, 50 mm x 33 m, green\n3 cs A5 ruled Spiral notebook 10ct\n15 pads Sticky notes, 76 x 76 mm, yelloow",
+  "expected": [
+    {
+      "rawText": "24 rolls Masking tape 48 mm x 50 m",
+      "sku": "SKU-87",
+      "quantity": 24
+    },
+    {
+      "rawText": "1 case Flat wshr zinc M6 (case/10)",
+      "sku": "SKU-134",
+      "quantity": 10
+    },
+    {
+      "rawText": "5 cases Floor mkg tape, 50 mm x 33 m, green",
+      "sku": "SKU-91",
+      "quantity": 60
+    },
+    {
+      "rawText": "3 cs A5 ruled Spiral notebook 10ct",
+      "sku": "SKU-48",
+      "quantity": 30
+    },
+    {
+      "rawText": "15 pads Sticky notes, 76 x 76 mm, yelloow",
+      "sku": "SKU-170",
+      "quantity": 15
+    }
+  ]
+}

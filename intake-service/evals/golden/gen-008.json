@@ -1,0 +1,33 @@
+{
+  "id": "gen-008",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-8622\nSupplier 2\nShip to: Site B, receiving dock 4\nPO 600562\n\nS4-2185  5 doz Lithim coin cell, CR2032\nS8-1158  Safety boots, steel toe, size 11 - 18 pairs\nS6-9407  13 ea GU10 5 W warm white LED bulb\nS8-9011  21 x Extenion lead, 4 socket, 2 m\nS6-1694  23 rl Flor marking tape, 50 mm x 33 m, green\n\nShipping & handling 20.63\nTotal items: 5",
+  "expected": [
+    {
+      "rawText": "S4-2185  5 doz Lithim coin cell, CR2032",
+      "sku": "SKU-118",
+      "quantity": 60
+    },
+    {
+      "rawText": "S8-1158  Safety boots, steel toe, size 11 - 18 pairs",
+      "sku": "SKU-44",
+      "quantity": 18
+    },
+    {
+      "rawText": "S6-9407  13 ea GU10 5 W warm white LED bulb",
+      "sku": "SKU-55",
+      "quantity": 13
+    },
+    {
+      "rawText": "S8-9011  21 x Extenion lead, 4 socket, 2 m",
+      "sku": "SKU-178",
+      "quantity": 21
+    },
+    {
+      "rawText": "S6-1694  23 rl Flor marking tape, 50 mm x 33 m, green",
+      "sku": "SKU-91",
+      "quantity": 23
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "gen-033",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-6302\nSupplier 6\nShip to: Site A, receiving dock 1\nDate: 2026-11-01\n\n9 pack/100 Cable ties, natural, nyllon, 200 mm\n2 cases of 6 CENTREFEED WIPING ROLL BLUE\n4 cases High-visibility vest orange med\n16 ea Storage bin, stackable, yellow, medium\n\nFreight 40.25",
+  "expected": [
+    {
+      "rawText": "9 pack/100 Cable ties, natural, nyllon, 200 mm",
+      "sku": "SKU-122",
+      "quantity": 9
+    },
+    {
+      "rawText": "2 cases of 6 CENTREFEED WIPING ROLL BLUE",
+      "sku": "SKU-141",
+      "quantity": 12
+    },
+    {
+      "rawText": "4 cases High-visibility vest orange med",
+      "sku": "SKU-37",
+      "quantity": 40
+    },
+    {
+      "rawText": "16 ea Storage bin, stackable, yellow, medium",
+      "sku": "SKU-63",
+      "quantity": 16
+    }
+  ]
+}

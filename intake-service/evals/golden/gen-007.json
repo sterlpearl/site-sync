@@ -1,0 +1,23 @@
+{
+  "id": "gen-007",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-2710\nSupplier 3\nShip to: Site A, receiving dock 2\n\n4 cases Hex nuts, zinc, M10\n6 cases Bin liners, black, 30 L\n19 box/50 hex zinc M6 x 30 Machine bolts",
+  "expected": [
+    {
+      "rawText": "4 cases Hex nuts, zinc, M10",
+      "sku": "SKU-133",
+      "quantity": 40
+    },
+    {
+      "rawText": "6 cases Bin liners, black, 30 L",
+      "sku": "SKU-142",
+      "quantity": 60
+    },
+    {
+      "rawText": "19 box/50 hex zinc M6 x 30 Machine bolts",
+      "sku": "SKU-128",
+      "quantity": 19
+    }
+  ]
+}
