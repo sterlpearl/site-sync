@@ -8,28 +8,9 @@ permissions:
   contents: read
 
 jobs:
-  runner:
+  concurrent-scan-dumps:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Machine
-        run: |
-          nproc
-          lscpu | grep -E 'Model name|^CPU\(s\)|Thread|MHz'
-          free -h
-          df -h "$GITHUB_WORKSPACE" /tmp
-          findmnt -T "$GITHUB_WORKSPACE"
-      # Each write waits for the disk, like a SQLite commit with synchronous=FULL.
-      - name: Synced write speed (workspace)
-        run: dd if=/dev/zero of=dsync.bin bs=4k count=500 oflag=dsync 2>&1 | tail -1
-      - name: Synced write speed (/tmp)
-        run: dd if=/dev/zero of=/tmp/dsync.bin bs=4k count=500 oflag=dsync 2>&1 | tail -1
-      - name: Unsynced write speed (workspace)
-        run: dd if=/dev/zero of=plain.bin bs=4k count=500 2>&1 | tail -1
-
-  concurrent-scan-test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -37,14 +18,42 @@ jobs:
           java-version: 25
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v6
-      - name: ConcurrentScanTest only
+      - name: Compile first, so the dumps land while the test runs
+        run: ./gradlew :edge-agent:testClasses -q
+      # Start only ConcurrentScanTest, then take three thread dumps of the test JVM, 20s apart, while it's stuck.
+      - name: Run the test and dump its threads
         run: |
-          start=$(date +%s)
-          ./gradlew :edge-agent:test --tests 'sitesync.edge.ConcurrentScanTest' || true
-          echo "seconds=$(( $(date +%s) - start ))"
-      - name: Test durations
+          mkdir -p dumps
+          ./gradlew :edge-agent:test --tests 'sitesync.edge.ConcurrentScanTest' > dumps/gradle.log 2>&1 &
+          gradle_pid=$!
+          worker=""
+          for i in $(seq 1 120); do
+            worker=$(jps -l | awk '/GradleWorkerMain/ {print $1}' | head -1)
+            [ -n "$worker" ] && break
+            sleep 1
+          done
+          echo "test JVM pid: ${worker:-none}"
+          sleep 45
+          for n in 1 2 3; do
+            jcmd "$worker" Thread.print -l > "dumps/dump-$n.txt" 2>&1 || true
+            jcmd "$worker" Thread.dump_to_file -format=text "$PWD/dumps/vthreads-$n.txt" > /dev/null 2>&1 || true
+            echo "dump $n: $(wc -l < dumps/dump-$n.txt) lines, vthreads $(wc -l < dumps/vthreads-$n.txt 2>/dev/null || echo 0) lines"
+            sleep 20
+          done
+          kill "$gradle_pid" 2>/dev/null || true
+          ./gradlew --stop -q || true
+      - name: Summary of the last dump
         if: always()
         run: |
-          for f in edge-agent/build/reports/tests/test/sitesync.edge.ConcurrentScanTest/*.html; do
-            echo "$(sed -e 's/<[^>]*>//g' "$f" | grep -B1 '^duration' | head -1) $f"
-          done
+          f=dumps/dump-3.txt
+          echo "== thread states"; grep -oE 'java.lang.Thread.State: [A-Z_]+( \([a-z ]+\))?' "$f" | sort | uniq -c | sort -rn
+          echo "== top frames of non-idle threads"
+          awk '/^"/{name=$0; getline; getline; print $0}' "$f" | sed 's/^\s*//' | sort | uniq -c | sort -rn | head -25
+          echo "== virtual threads (top frames)"
+          grep -A2 -E '^#[0-9]+ "" virtual' dumps/vthreads-3.txt 2>/dev/null | grep -vE '^#|^--' | sed 's/^\s*//' | sort | uniq -c | sort -rn | head -15 || true
+      - name: Upload dumps
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: thread-dumps
+          path: dumps
