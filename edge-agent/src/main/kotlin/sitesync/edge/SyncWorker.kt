@@ -183,7 +183,7 @@ fun randomDelayUpTo(max: Duration, random: Random = Random.Default): Duration =
     Duration.ofMillis(random.nextLong(max.toMillis() + 1))
 
 @Controller("/sync")
-@ExecuteOn(TaskExecutors.BLOCKING)
+@ExecuteOn(TaskExecutors.IO)
 class SyncStatusController(private val worker: SyncWorker, private val identity: SiteIdentity) {
 
     /** Unsent count, last successful sync, the current backoff (zero when healthy), and the certificate's expiry. */

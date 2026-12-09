@@ -109,7 +109,13 @@ tasks.named<Jar>("shadowJar") {
 }
 
 tasks.test {
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    jvmArgs(
+        "--enable-native-access=ALL-UNNAMED",
+        // One carrier for virtual threads, like a small edge box under load. If SQLite work ever runs on virtual
+        // threads again, ConcurrentScanTest stalls here instead of only on some machines (SPEC 6.1).
+        "-Djdk.virtualThreadScheduler.parallelism=1",
+        "-Djdk.virtualThreadScheduler.maxPoolSize=1",
+    )
     // TpmIdentityTest runs this module's own jar in a container with a software TPM.
     val edgeJar = tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
     inputs.files(ingestApiJar, eventProcessorJar, edgeJar)

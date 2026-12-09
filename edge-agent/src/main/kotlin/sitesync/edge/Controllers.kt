@@ -25,9 +25,15 @@ data class OnHand(val sku: String, val onHand: Int, val updatedAt: Instant)
 
 private fun LocalInventory.toOnHand() = OnHand(sku, onHand, updatedAt)
 
-/** Local scan API. [DeviceAuthFilter] has already checked the device key and set [DEVICE_ID]. */
+/**
+ * Local scan API. [DeviceAuthFilter] has already checked the device key and set [DEVICE_ID].
+ *
+ * Every controller that touches SQLite runs on [TaskExecutors.IO] (platform threads), not BLOCKING (virtual threads):
+ * the driver waits for the write lock in native code, which pins the carrier, so the scan holding the lock could be
+ * left with no carrier and every scan stalled until the busy timeout (SPEC 6.1).
+ */
 @Controller("/scans")
-@ExecuteOn(TaskExecutors.BLOCKING)
+@ExecuteOn(TaskExecutors.IO)
 class ScanController(private val scans: ScanService) {
 
     @Post
@@ -40,7 +46,7 @@ class ScanController(private val scans: ScanService) {
 
 /** Local on-hand. Reads only the local SQLite store, so it works offline. */
 @Controller("/inventory")
-@ExecuteOn(TaskExecutors.BLOCKING)
+@ExecuteOn(TaskExecutors.IO)
 class InventoryController(private val inventory: LocalInventoryRepository) {
 
     @Get
