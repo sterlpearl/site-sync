@@ -1,6 +1,12 @@
+import type { Candidate } from './catalog.ts';
+import type { ExtractedLine } from './extraction.ts';
+
 /** The model behind intake (SPEC 6.8), chosen by INTAKE_LLM. Callers validate every output with zod. */
 export interface LlmClient {
+  /** Reads a document's item lines. */
   extract(documentText: string, signal: AbortSignal): Promise<ModelCall>;
+  /** Picks the candidate that is the same product as the line, or none, with a confidence. */
+  match(line: ExtractedLine, candidates: Candidate[], signal: AbortSignal): Promise<ModelCall>;
 }
 
 /** One model answer: its output, parsed from JSON if it was JSON, and the model that gave it. */
