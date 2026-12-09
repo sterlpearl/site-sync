@@ -67,7 +67,7 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb" {
-  for_each          = toset(flatten([for cidr in var.allowed_cidrs : [for port in(var.certificate_arn == null ? [80] : [80, 443]) : "${cidr}|${port}"]]))
+  for_each          = toset(flatten([for cidr in var.allowed_cidrs : [for port in [80, 443] : "${cidr}|${port}"]]))
   security_group_id = aws_security_group.alb.id
   cidr_ipv4         = split("|", each.value)[0]
   from_port         = tonumber(split("|", each.value)[1])

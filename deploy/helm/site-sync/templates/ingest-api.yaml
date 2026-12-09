@@ -61,10 +61,11 @@ spec:
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:MaxRAMPercentage={{ $v.maxRamPercent }}"
           envFrom:
-            # AWS_REGION, SQS_ENDPOINT, SQS_QUEUE_NAME (scripts/eks-bootstrap.sh)
+            # AWS_REGION, SQS_ENDPOINT, SQS_QUEUE_NAME, and INGEST_CLIENT_CERTIFICATE=alb: the load
+            # balancer verifies site certificates and forwards the leaf, as on ECS (scripts/eks-bootstrap.sh)
             - configMapRef:
                 name: ingest-api-config
-            # SITE_<ID>_TOKEN per site, and MICRONAUT_APPLICATION_JSON (as on ECS)
+            # MICRONAUT_APPLICATION_JSON: the known sites (as on ECS, ingest_config.tf)
             - secretRef:
                 name: ingest-api-secrets
           # /health says only that the process is up (SPEC 6.2). The startup probe gives the JVM

@@ -48,7 +48,7 @@ Mapping from the GCP version:
 | Pub/Sub | SQS standard queue + DLQ |
 | Dataflow | event-processor |
 | BigQuery | Postgres with reporting views |
-| Workload Identity Federation | Per-site bearer tokens (planned: 24-hour per-site client certificates over mutual TLS, ADR 0013) |
+| Workload Identity Federation | 24-hour per-site client certificates over mutual TLS, from step-ca (ADR 0013) |
 
 ## 3. Tech stack
 
@@ -60,6 +60,7 @@ Mapping from the GCP version:
 - Kotlin coroutines for the sync worker and the queue consumer.
 - Micronaut Serde for JSON.
 - Tests: JUnit 5 with Testcontainers (Postgres, LocalStack, Toxiproxy).
+- intake-service (M8, 6.8): TypeScript on Node 24 LTS, Fastify, zod, `@anthropic-ai/sdk`, transformers.js for local embeddings, pgvector, node-pg-migrate. Tests: Vitest with Testcontainers.
 
 ## 4. Modules
 
@@ -70,6 +71,7 @@ site-sync/
 ├── ingest-api/        authenticated batch ingest, publishes to SQS
 ├── event-processor/   SQS consumer, Postgres writes, level recompute
 ├── fleet-sim/         scale-test load generator: many edge-agents in one JVM (docs/scale-test.md)
+├── intake-service/    TypeScript: LLM receiving intake, SKU matching, review queue, evals (M8, 6.8)
 ├── docker-compose.yml
 ├── Dockerfile         one build stage, a runtime target per service
 ├── docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
@@ -137,11 +139,19 @@ Tables (SQLite):
 - `local_inventory(sku PK, on_hand, updated_at)`
 - `outbox(event_id PK, site_seq UNIQUE, payload JSON, created_at, sent_at NULL)`
 - `site_sequence(id PK, next_seq)`: one row, incremented inside the scan transaction
+- `applied_receipt(receipt_id PK, event_id, applied_at)`: receipts from intake already applied (M8, migration V2)
+
+Receipt puller (M8; a fourth coroutine, off unless `edge.receipts.enabled`, default false):
+
+1. After the same random startup delay as the sync worker, then every `edge.receipts.interval` (default 30s), `GET /v1/sites/{siteId}/receipts` from ingest-api (6.2), presenting the site certificate.
+2. For each receipt, in one SQLite transaction: if `applied_receipt` has its `receiptId`, skip it. Otherwise do what `POST /scans` does with `type=RECEIVED` and `deviceId=intake`, and insert into `applied_receipt`. It's as durable as a scan. (Startup fails if a device key is named `intake`.)
+3. Then ack it (`POST /v1/sites/{siteId}/receipts/{receiptId}:ack`). If the ack is lost, the next pull returns the receipt again; it's skipped and acked again.
+4. On failure, log it and wait for the next interval, honoring `Retry-After` as the sync worker does. Scanning and the outbox never depend on it.
 
 Sync worker (coroutine on a loop):
 
 1. Read up to 100 unsent outbox rows ordered by `site_seq`.
-2. `POST` them as one `EventBatch` to ingest-api with the site's bearer token.
+2. `POST` them as one `EventBatch` to ingest-api, presenting the site certificate (below).
 3. On `202`, mark those rows sent. On any failure, leave them unsent.
 4. Back off on failure: exponential with full jitter, base 1s, cap 60s. Reset on success. If the failure is a `503` or `429` with a `Retry-After` header (seconds or an HTTP date), wait that long **plus** the jittered backoff, so the site waits at least as long as the cloud asked and sites still spread out. A hint above `edge.sync.retry-after-max` (default 5m) is capped there, so a bad header can't stall a site for hours. An unreadable `Retry-After` is ignored.
 5. Add a random startup delay (0-10s) so sites restarting together don't sync in lockstep.
@@ -150,12 +160,12 @@ Resending is always safe because the cloud dedupes on `eventId`.
 
 Heartbeat (a second coroutine, independent of the sync loop, so a backlog can't delay it):
 
-1. After the same random startup delay as the sync worker, then every `edge.heartbeat.interval` (default 60s), `POST` a `Heartbeat` to ingest-api with the site's bearer token.
+1. After the same random startup delay as the sync worker, then every `edge.heartbeat.interval` (default 60s), `POST` a `Heartbeat` to ingest-api, presenting the site certificate.
 2. `highestSiteSeq` is `next_seq - 1` from `site_sequence`; `unsent` is the outbox's unsent count.
 3. On failure, log it and wait for the next interval. No backoff and no retry: the next heartbeat replaces this one.
 4. `edge.heartbeat.enabled` (default true) turns it off.
 
-Site certificate (ADR 0013). This is step 1 of its implementation: the edge gets and renews its certificate, but sync and heartbeat still use the bearer token until ingest-api requires certificates.
+Site certificate (ADR 0013). The edge gets and renews its certificate, and it is the site's only credential: there are no site tokens (ADR 0013 step 3). Sync and heartbeat present it to ingest-api (6.2) over HTTPS (`INGEST_URL` is `https`) and trust ingest-api's server certificate through `ca-root.crt`.
 
 1. **Enrolment** happens once per site, at install. `scripts/enrol-site.sh <site>` asks step-ca for a one-time token, valid for 1 hour, and runs `step ca certificate` with it on the edge's side, so the private key is generated there and never leaves. It writes three files into the site's identity directory (`EDGE_IDENTITY_DIR`):
    - `site.crt`: the site certificate followed by the intermediate;
@@ -168,9 +178,16 @@ Site certificate (ADR 0013). This is step 1 of its implementation: the edge gets
    If the certificate has already expired, it renews with a bearer JWT instead: ES256, signed with the site key, with the certificate chain in the `x5cInsecure` header, `aud` = `<ca-url>/1.0/renew` and `sub` = the site ID. step-ca accepts that however long ago it expired, unless the certificate has been revoked (ADR 0013 amendment 1).
 
    A failure is logged once and retried at the next check. Scanning and the outbox never depend on it.
-3. **The key** sits behind a small interface (`SiteKeyStore`). The only store so far is `file`. A TPM-backed store, for edges that have one, is a follow-up: it needs a TPM, or a software TPM, to test against.
+
+   A TLS connection keeps the certificate it was opened with, and heartbeats keep the connection to ingest-api busy. So the edge's HTTP client closes each connection to ingest-api 10 minutes after opening it (`connect-ttl`), and a renewed certificate is presented within 10 minutes.
+3. **The key** sits behind a small interface (`SiteKeyStore`), chosen by `edge.identity.key-store` (`EDGE_KEY_STORE`): `file` (default) or `tpm` (ADR 0013 amendment 5).
+   - `file`: `site.key`, as enrolment above writes it.
+   - `tpm`, for edges that have a TPM 2.0: the key is generated inside the TPM and can't be read out of it, so there is no `site.key`. The agent uses it through PKCS#11: the JDK's own SunPKCS11 provider, loading tpm2-pkcs11 (`edge.identity.pkcs11-library`, `EDGE_PKCS11_LIBRARY`). tpm2-pkcs11 keeps one token, labelled `site`, in `<identity dir>/tpm2-pkcs11` (`TPM2_PKCS11_STORE`). The token holds the key only as a blob that this TPM alone can load, so a copied identity directory is useless without the TPM. It reaches the TPM through `TPM2_PKCS11_TCTI` (default `device:/dev/tpmrm0`, the kernel's resource manager). The token's user PIN is in `tpm.pin` in the identity directory, readable only by the agent.
+   - **Enrolment with a TPM** runs on the edge in the `edge-agent-tpm` image: `scripts/enrol-site.sh install-tpm`, which runs `docker/tpm/enrol-tpm.sh`. That script creates the token with a random user PIN, and a random SO PIN that it doesn't keep: a lost PIN means enrolling again. Then `edge-agent enrol-tpm` generates the key in the TPM, sends step-ca a certificate request signed with it (`POST /1.0/sign` with the one-time token), and writes `site.crt` and `ca-root.crt` as above. The certificate is also stored in the token next to the key (alias `site`), because PKCS#11 finds a key through its certificate. A site that already has `site.crt` and its key in the token is left alone.
+   - Renewal (2) and TLS to ingest-api use the TPM key the same way. The certificate presented is always the one in `site.crt`, re-read when it changes; the copy in the token isn't updated.
+   - The `edge-agent-tpm` image target is the edge image plus tpm2-pkcs11 and its tools. Compose doesn't use it. Its test runs it against swtpm, a software TPM, with tpm2-abrmd as the resource manager in place of the kernel's.
 4. `GET /sync/status` adds `certificateExpiresAt`, which is null when there's no certificate.
-5. `edge.identity.enabled` defaults to false. Compose sets it to true.
+5. `edge.identity.enabled` defaults to false, for tests and drills that never reach ingest-api. Without it the edge sends no credential, which ingest-api refuses (`401`), so every real edge sets it. Compose does.
 6. **Retiring a site, or replacing its device.** Revocation in step-ca works one serial at a time, and every renewal makes a new serial with the same key, so revoking doesn't block a site by itself (ADR 0013 amendment 1).
    - To retire a site: remove it from ingest-api's known sites (6.2), which refuses any certificate for it, then revoke its current certificate with `scripts/enrol-site.sh retire <site> <serial or certificate file>`.
    - To replace a site's device and keep its site ID: enrol the new device, then revoke the old device's current certificate the same way.
@@ -178,14 +195,29 @@ Site certificate (ADR 0013). This is step 1 of its implementation: the edge gets
 ### 6.2 ingest-api
 
 - `POST /v1/sites/{siteId}/events:batch`
-- Auth: bearer token per site, from config. The token's site must match `{siteId}` and every event's `siteId`; otherwise `403`. A missing, malformed, or unknown token gets `401`.
+- Auth (ADR 0013). A site proves who it is with its client certificate: the site is the certificate's CN, checked as below. No certificate, or one that fails a check, gets `401`. There are no bearer tokens (ADR 0013 step 3), and an `Authorization` header is ignored.
+
+  The authenticated site must match `{siteId}` and every event's `siteId`; otherwise `403`.
+- Where the client certificate comes from: `ingest.auth.client-certificate` is `tls` (default: ingest-api's own TLS connection, below) or `alb` (the load balancer's `X-Amzn-Mtls-Clientcert-Leaf` header, in AWS, 7.1). With `tls`, `ingest.tls.enabled` must be on, or ingest-api refuses to start.
+- Certificates. With `ingest.tls.enabled`, ingest-api also serves HTTPS on `ingest.tls.port` (default 8443), next to plain HTTP on 8080. Plain HTTP carries no client certificate, so with `tls` it serves only `/health` usefully: the site routes answer `401` there.
+  - It asks for a client certificate but doesn't require one at the TLS layer. A certificate that doesn't chain to the CA root (`ca-root.crt`) fails the handshake.
+  - A certificate that does chain to the root still gets `401` if:
+    - it's outside its validity at the time of the request. The handshake checked that too, but a connection can outlive its certificate.
+    - its CN isn't a known site. Known sites are `ingest.sites` (`INGEST_SITES`, comma-separated; default `site-a,site-b`), which must not be empty. Retiring a site removes it from this list (6.1).
+    - it doesn't carry exactly the site's URI, `spiffe://site-sync/site/<CN>`. Only the site template adds it, so a certificate from the `servers` provisioner that names a site isn't taken for that site.
+    - its serial is in step-ca's CRL. ingest-api fetches `<ca-url>/1.0/crl` at startup and every `ingest.tls.crl-refresh` (default 1m), over TLS checked against the root. If a fetch fails, it keeps the last CRL it got. Until it has had one, it refuses every certificate.
+  - The first time it sees each certificate serial for a site, ingest-api logs the site and serial at INFO, so a lost device's last serial can be found and revoked.
+  - ingest-api's own server certificate comes from step-ca's `servers` provisioner: `CN=ingest-api`, DNS SANs `ingest-api`, `toxiproxy` and `localhost`, `serverAuth` and `clientAuth`. It's enrolled like a site (6.1) into `ingest.tls.dir` (`site.crt`, `site.key`, `ca-root.crt`), renewed by the same renewal worker as the edge at two-thirds of its lifetime, and reloaded from the files when they change. It is checked at startup too, so a certificate that expired while ingest-api was down is renewed before it is served for long.
 - Validate: 1-500 events, known `schemaVersion`, `quantity >= 0`. Invalid batch: `400` with details.
 - Publish with `SendMessageBatch` in chunks of 10. One SQS message per event. Message attributes: `siteId`, `eventId`, `batchId`.
-- Rate limit per site (the token's site), counted in events: a token bucket refilling at `ingest.rate-limit.events-per-second` (default 100) and holding up to `ingest.rate-limit.burst` (default 2000, and at least one full batch of 500). A batch costs its event count and a heartbeat costs 1. Over the limit: `429` with `Retry-After` set to the seconds until the request would fit, rounded up. A refused request costs nothing. The check comes after validation and before publishing, so a bad batch gets `400`, not `429`. The buckets live in memory, so each ingest-api instance limits on its own.
+- Rate limit per site (the authenticated site), counted in events: a token bucket refilling at `ingest.rate-limit.events-per-second` (default 100) and holding up to `ingest.rate-limit.burst` (default 2000, and at least one full batch of 500). A batch costs its event count and a heartbeat costs 1. Over the limit: `429` with `Retry-After` set to the seconds until the request would fit, rounded up. A refused request costs nothing. The check comes after validation and before publishing, so a bad batch gets `400`, not `429`. The buckets live in memory, so each ingest-api instance limits on its own.
 - If SQS fails after SDK retries, return `503` with `Retry-After: <seconds>` (`ingest.retry-after`, default 10s). The edge will retry the whole batch, and duplicates are harmless.
 - Success: `202 { batchId, accepted: <count> }`.
 - `POST /v1/sites/{siteId}/heartbeat` with a `Heartbeat`. Same auth as the batch endpoint; the heartbeat's `siteId` must match too (`403`). `400` for an unknown `schemaVersion` or a negative `highestSiteSeq` or `unsent`. Publishes one `HeartbeatReceived` message with `receivedAt` set to ingest-api's clock, and the message attribute `kind=heartbeat`. `503` if SQS fails. Success: `202`.
 - Event messages carry `kind=event`. The processor treats a message without `kind` as an event.
+- Receipts (M8), only when `ingest.intake.url` (`INTAKE_URL`) is set; otherwise these routes are `404`, so a stack without intake-service is unchanged:
+  - `GET /v1/sites/{siteId}/receipts` and `POST /v1/sites/{siteId}/receipts/{receiptId}:ack`. Same auth as the batch endpoint; the authenticated site must match `{siteId}` (`403`). Each costs 1 from the site's rate limit, like a heartbeat.
+  - ingest-api forwards them to intake-service's site API (6.8), setting `X-Site-Id` to the authenticated site and dropping any `X-Site-Id` the client sent. If intake-service fails or takes longer than 5s: `503` with `Retry-After`. ingest-api still has no database (9.15).
 - `GET /health`: `200` with no auth, for the load balancer. It says only that the process is up; it doesn't check SQS.
 - Stateless. No database.
 
@@ -312,26 +344,85 @@ Span attributes: `site.id`, `event.id`, and `site.seq` on the producer and consu
 
 In compose, every service exports to a Jaeger container (`jaegertracing/jaeger:2.22.0`, UI on `127.0.0.1:16686`). Every span is kept (no sampling), which is fine locally; a deployment should sample.
 
+### 6.8 intake-service (M8)
+
+Turns supplier documents (packing slips, invoices) into receipts that a site applies as `RECEIVED` scans. An LLM reads the document, code checks what it read, and the site records it (9.14). TypeScript on Node, in `intake-service/`, with its own `package.json` and `Dockerfile`; it isn't part of the Gradle build.
+
+```
+operator ──► intake-service :3000 (127.0.0.1 only)
+               1. extract lines (LLM, structured output)
+               2. find candidate SKUs (pgvector, top 5)
+               3. pick a SKU or no match, with a confidence (LLM)
+               4. compute the quantity (code)
+               5. decide: READY (automatic) or REVIEW
+               ▼
+         Postgres, schema `intake` ◄── review API (operator)
+               ▲
+               │ intake-service :3001 (internal), X-Site-Id from ingest-api
+         ingest-api (site certificate, 6.2)
+               ▲
+               │ pull READY receipts, ack
+         edge-agent receipt puller ──► applied as a RECEIVED scan (6.1)
+```
+
+Operator API (port 3000). No auth: compose publishes it on 127.0.0.1 only, like the dashboard, and a deployment must add auth before exposing it.
+
+- `POST /v1/sites/{siteId}/documents` with `{ text }`. `404` for a site not in `INTAKE_SITES`. Synchronous, with a 60s budget for model calls. Returns each line's extraction, candidates, match, confidence, quantity and decision.
+- `GET /v1/documents/{documentId}`.
+- `GET /v1/review?siteId=`: lines waiting for a person, oldest first.
+- `POST /v1/review/{documentId}/{lineNo}` with `{ action: ACCEPT | CORRECT | REJECT, sku?, quantity? }`. ACCEPT and CORRECT make the line's receipt READY. CORRECT needs a catalog `sku` and `quantity > 0`. A line already decided gets `409`.
+
+Site API (port 3001). Only ingest-api calls it (6.2):
+
+- `GET /internal/sites/{siteId}/receipts?limit=`: READY receipts, oldest first, `{ receiptId, sku, quantity }`. Default and maximum 50.
+- `POST /internal/sites/{siteId}/receipts/{receiptId}:ack`: marks it APPLIED. Acking an APPLIED receipt is a no-op `204`; an unknown one is `404`.
+- Both need `X-Site-Id` equal to `{siteId}`, else `403`. intake-service trusts that header because only ingest-api can reach port 3001: compose doesn't publish it, and a deployment must keep it that way (9.15).
+
+Rules:
+
+- `documentId` = SHA-256 of the site ID and the text with whitespace normalized. The same document for the same site returns the first result and creates nothing.
+- `receiptId` = UUIDv5 of `documentId` and the line number, so every retry names the same receipt.
+- The model never does arithmetic (9.17). It extracts `{ description, count, unit, packSize? }`, and code computes `quantity`. A quantity that doesn't parse, or isn't above 0, sends the line to REVIEW.
+- Model output is validated with zod. Invalid output gets one retry; then the line goes to REVIEW.
+- If the model is unavailable, over its 60s budget, or times out, every line goes to REVIEW. Nothing is made READY automatically.
+- A line is READY automatically only when its confidence is at least `INTAKE_AUTO_ACCEPT_THRESHOLD` and its quantity computed cleanly (9.16). A line with no match goes to REVIEW, since a person may know the SKU.
+- Each document stores the model name and prompt version, so any result can be traced to what produced it.
+- The model sits behind a small `LlmClient` interface, chosen by `INTAKE_LLM`: `anthropic` (default, through `@anthropic-ai/sdk`, model from `INTAKE_MODEL`) or `fake` (answers from fixture files, for tests and drills, so they need no API key). `ANTHROPIC_API_KEY` goes in `.env`, and only its name in `.env.example`.
+- Embeddings are computed locally with transformers.js (`all-MiniLM-L6-v2`, 384 dimensions), so the catalog never leaves the machine and no second API key is needed.
+
+Tables (Postgres, schema `intake`). intake-service owns the schema and migrates it at startup with node-pg-migrate; the Kotlin services never touch it.
+
+- `sku_catalog(sku PK, description, unit, pack_size, embedding vector(384))`, seeded from `intake-service/seed/catalog.json` (about 200 synthetic SKUs) by `npm run seed`
+- `document(document_id PK, site_id, text, model, prompt_version, created_at)`
+- `line(document_id, line_no, raw_text, extracted jsonb, candidates jsonb, matched_sku NULL, confidence, quantity NULL, decision, receipt_id UNIQUE, receipt_status, decided_at NULL, applied_at NULL, PRIMARY KEY (document_id, line_no))`
+  - `decision`: AUTO, REVIEW, ACCEPTED, CORRECTED, REJECTED
+  - `receipt_status`: NONE (under review or rejected), READY, APPLIED
+
+Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (set by the M8.5 sweep), `INTAKE_SITES` (default `site-a,site-b`).
+
+Not in M8: tracing (6.7), the AWS environment (7.1), PDFs and images.
+
 ## 7. Local environment
 
 `docker-compose.yml` runs:
 
-- `postgres`
+- `postgres` (`pgvector/pgvector:pg16`: Postgres 16 with pgvector, for intake-service's catalog, 6.8)
 - `localstack` (SQS only), with an init script that creates `inventory-events` and `inventory-events-dlq` (redrive after 5 receives)
-- `toxiproxy`, sitting between each edge-agent and ingest-api
-- `ingest-api`
+- `toxiproxy`, sitting between each edge-agent and ingest-api. The edges' proxies forward to ingest-api's HTTPS port, so TLS passes through them untouched.
+- `ingest-api`, with TLS on (sites authenticate by certificate only), using the server certificate that `enrol-ingest-api` gets
 - `event-processor`
-- `edge-site-a` and `edge-site-b`, each with its own SQLite volume and token, and an identity volume holding its certificate (6.1)
+- `edge-site-a` and `edge-site-b`, each with its own SQLite volume and an identity volume holding its certificate (6.1)
 - `step-ca` (`smallstep/step-ca:0.30.2`), the site CA from ADR 0013. On first start it creates a root and an intermediate. Each start applies `docker/step-ca/start.sh`:
-  - a JWK provisioner, `enrol`, for one-time enrolment tokens;
+  - a JWK provisioner, `enrol`, for one-time enrolment tokens, and a second one, `servers`, for ingest-api's server certificate (6.2);
   - certificates of 24h by default (1 minute to 24 hours allowed);
   - renewal after expiry, with no time limit (ADR 0013 amendment 1);
   - the site template: `CN=<site>`, the URI `spiffe://site-sync/site/<site>`, `clientAuth` only;
   - a CRL at `/1.0/crl`.
 
   Its password comes from `STEPCA_PASSWORD` in `.env`. Locally the root key stays in the CA's volume; in production it's kept offline (ADR 0013).
-- `enrol-site-a` and `enrol-site-b`: one-shot services in the step-ca image that run `docker/step-ca/enrol.sh` to enrol each site once (6.1)
+- `enrol-site-a`, `enrol-site-b` and `enrol-ingest-api`: one-shot services in the step-ca image that run `docker/step-ca/enrol.sh` to enrol each site, and ingest-api's server certificate, once (6.1, 6.2)
 - `jaeger`, receiving traces from every service (6.7)
+- `intake-service` (M8, 6.8): the operator API on `127.0.0.1:3000`, and the site API on 3001, not published. It's off until `.env` sets `INTAKE_URL=http://intake-service:3001` (for ingest-api) and `EDGE_RECEIPTS_ENABLED=true` (for the edges), so the stack runs without an API key.
 
 The dashboard (6.6) is at `http://localhost:8080/dashboard`, and traces (6.7) at `http://localhost:16686`.
 
@@ -342,22 +433,26 @@ Scripts:
 - `scripts/drill-crash.sh`: scans continuously at Site A while force-killing its edge-agent (SIGKILL) at random moments and restarting it, 20 times by default. Then it checks that every scan Site A acknowledged reached the cloud, no `siteSeq` was handed out twice, Site A's local on-hand matches the cloud's for every SKU, and the cloud has no gap. Prints pass or fail.
 - `scripts/drill-alerts.sh`: makes each alert fire and then resolve on the running stack. It cuts Site A off (`SITE_OFFLINE`), sends a drill site's events with a missing sequence number straight to SQS (`SITE_GAP`), and sends a poison message that gets dead-lettered (`DLQ_NOT_EMPTY`). It removes the drill site's rows and its dead-lettered message afterwards. Compose runs the processor with short thresholds (`ALERTS_OFFLINE_AFTER` 45s, `ALERTS_GAP_FOR` 30s, check every 5s) and the edge with a 10s heartbeat, so the drill takes minutes.
 - `scripts/drill-powercut.sh`: runs its own edge-agent, outside the stack, with its data directory on LazyFS, a FUSE file system that drops writes that weren't fsynced. It scans continuously, then cuts the power (SIGKILL, then LazyFS drops its unsynced data) and restarts, 10 times by default. Then it checks that no `siteSeq` was acknowledged twice, a new scan's `siteSeq` is above every acknowledged one, the outbox holds exactly that many events, and on-hand per SKU covers the acknowledged scans. It first runs a control with `synchronous=OFF`, which must fail those checks, or the drill can't detect loss. Sync is off, so the cloud isn't touched. Prints pass or fail.
-- `scripts/fleet-rehearsal.sh`: the scale test's local rehearsal (docs/scale-test.md). It runs `fleet-sim`, one edge-agent context per simulated site (50 by default, each with its own token and SQLite file), through its own Toxiproxy proxy. It cuts that link mid-run, then checks that every site ends complete in the cloud and reports catch-up time, peak backlog, queue depth, and throughput. It generates the fleet's tokens for each run, and removes the fleet's rows from Postgres afterwards. Prints pass or fail. Both this and the outage drill also run against AWS with `CLOUD=aws` (7.1).
+- `scripts/fleet-rehearsal.sh`: the scale test's local rehearsal (docs/scale-test.md). It runs `fleet-sim`, one edge-agent context per simulated site (50 by default, each with its own certificate and SQLite file), through its own Toxiproxy proxy. It cuts that link mid-run, then checks that every site ends complete in the cloud and reports catch-up time, peak backlog, queue depth, and throughput. It enrols every fleet site with step-ca before the run (skipped for sites that already have a key), adds the fleet's sites to ingest-api's known sites, and removes the fleet's rows from Postgres afterwards. The fleet syncs over HTTPS with those certificates, as real edges do. Prints pass or fail. Both this and the outage drill also run against AWS with `CLOUD=aws` (7.1).
 - `scripts/replay-dlq.sh`: moves DLQ messages back.
 
 ### 7.1 AWS test environment (`infra/terraform`)
 
-Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It hasn't been applied yet, and applying it needs the owner's approval each time because it costs money.
+Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It's applied for test sessions and destroyed after; applying it needs the owner's approval each time because it costs money.
 
 - **SQS:** `inventory-events`, and `inventory-events-dlq` after 5 receives, as locally.
 - **RDS:** Postgres 16, `db.t4g.micro`, single-AZ, in private subnets. The password is managed by RDS in Secrets Manager.
-- **ECS Fargate (ARM64, 0.25 vCPU / 0.5 GB):** ingest-api behind an ALB, and event-processor with no inbound traffic, so the dashboard (6.6) isn't reachable from the internet. ingest-api's size and heap share are variables (`ingest_cpu`, `ingest_memory`, `ingest_max_ram_percent`, default 60%). The scale test ran it at 1 vCPU / 2 GB, because 0.25 vCPU / 512 MB was killed for running out of memory under 200 sites (docs/scale-test.md).
-- **ALB:** health checks `GET /health` (6.2). It accepts traffic only from `allowed_cidrs`, uses HTTPS when given a certificate, and plain HTTP otherwise, for a short test only.
+- **ECS Fargate (ARM64, 0.25 vCPU / 0.5 GB):** ingest-api behind an ALB, and event-processor with no inbound traffic, so the dashboard (6.6) isn't reachable from the internet. ingest-api's size and heap share are variables (`ingest_cpu`, `ingest_memory`, `ingest_max_ram_percent`, default 60%). The default suits a couple of sites. For 200 sites use 0.5 vCPU / 1 GB: 0.25 vCPU / 512 MB was killed for running out of memory under 200 sites, and 0.5 vCPU / 1 GB held both the steady state and a 10-minute outage of all of them (docs/scale-test.md, 2026-12-06).
+- **ALB:** health checks `GET /health` (6.2). It accepts traffic only from `allowed_cidrs`. It serves HTTPS on 443, and port 80 only redirects there.
+- **Site certificates (ADR 0013 step 4, amendments 3 and 4).** `certificate_arn`, `mtls_ca_bundle_file` and `mtls_crl_file` are required. The HTTPS listener checks client certificates itself (mutual TLS, `verify` mode) and ingest-api takes the site from the certificate:
+  - step-ca stays on the operator's machine, the one in compose. The test fleet and the AWS drill edge get their certificates there, as locally.
+  - The load balancer's own certificate is issued by that step-ca's `servers` provisioner, for `*.<region>.elb.amazonaws.com`, which matches any load balancer's DNS name in the region (and `toxiproxy` and `localhost`, which the drills connect through). Only clients that trust our step-ca root accept it, and those are our own edges. `scripts/aws-tls.sh server-certificate` issues it and imports it into ACM, outside Terraform, so its key never enters Terraform state. It lasts 24 hours, longer than a session. It needs no load balancer to exist first, so a session is one apply (ADR 0013 amendment 4).
+  - The trust store is the CA's root and intermediate (`mtls_ca_bundle_file`), and the revocation list is step-ca's CRL converted to PEM (`mtls_crl_file`). Terraform uploads both to a private S3 bucket. `scripts/aws-tls.sh files` writes them from the local step-ca. After a revocation, running it again and applying replaces the CRL in AWS, so a revoked certificate is refused at the load balancer within one apply.
+  - The load balancer passes the verified leaf certificate to ingest-api in `X-Amzn-Mtls-Clientcert-Leaf` (URL-encoded PEM). ingest-api runs with `ingest.auth.client-certificate: alb` (6.2): it takes the certificate from that header instead of its own TLS connection, and applies the same known-site and site-URI checks. It skips its own CRL check, since the load balancer has done it and step-ca isn't reachable from AWS. It refuses (`401`) a request with more than one value for any `X-Amzn-Mtls-Clientcert-*` header, or whose `X-Amzn-Mtls-Clientcert-Serial-Number` doesn't match the leaf, so a header a client sends itself can't be passed off as the load balancer's. Its security group admits only the load balancer.
 - **No NAT gateway:** tasks run in public subnets with public IPs, and their security groups admit nothing from the internet (the ALB is the only way into ingest-api).
-- **Site tokens:** SSM SecureString parameters created outside Terraform, so no secret is in its state.
 - **Operator access:** ECS Exec on event-processor, used as a port forward to RDS and to the dashboard. No bastion host, no SSH, and no inbound port.
 - **Budget:** an AWS Budget of $10/month on resource costs (support fees excluded), emailing at 80% and 100% of actual spend.
-- **Extra ingest-api config:** a Secrets Manager secret, `<name>/ingest-extra-config`, passed to ingest-api as `MICRONAUT_APPLICATION_JSON`. Terraform creates it holding `{}` and ignores later values. The fleet rehearsal writes the simulated sites' tokens into it, then redeploys ingest-api, so the tokens never enter Terraform state.
+- **Extra ingest-api config:** a Secrets Manager secret, `<name>/ingest-extra-config`, passed to ingest-api as `MICRONAUT_APPLICATION_JSON`. Terraform creates it holding the known sites, `{"ingest":{"sites":[<site_ids>]}}`, and ignores later values. The fleet rehearsal adds the simulated sites to that list, then redeploys ingest-api.
 - **Read-only drill access:** RDS has IAM database authentication on. Migration V5 creates `drill_reader`, a role that can only `SELECT`, and grants it `rds_iam`. It does this only where `rds_iam` exists, so on RDS and not locally. The drills sign in with a 15-minute token from `aws rds generate-db-auth-token`, so the operator's machine never holds the database password.
 
 **Drills against AWS (`CLOUD=aws`).** `scripts/drill-outage.sh` and `scripts/fleet-rehearsal.sh` also run against this environment. `scripts/lib/cloud.sh` provides the cloud side for both:
@@ -366,8 +461,8 @@ Terraform for a test environment in `us-east-1`, cheapest layout (ADR 0014). It 
 - it queries Postgres as `drill_reader`, and reads queue depth from SQS.
 
 The edges stay local, and their Toxiproxy proxy points at the load balancer instead of ingest-api:
-- **Outage drill:** it uses `edge-site-a-aws` (from `docker/aws/compose.aws.yml`), a separate Site A edge with its own SQLite volume. Its sequence numbers then start from 1 for each new environment, and the local Site A is left alone. The drill clears that volume when the environment's load balancer has changed since the last run.
-- **Fleet:** each scenario uses its own site prefix (`FLEET_PREFIX`), since sites restart their sequence numbers. `FLEET_STATE_DIR` keeps a fleet's tokens and SQLite files, so a later scenario can continue the same sites and their history. Local cleanup is skipped, since the role is read-only and destroy removes the data.
+- **Outage drill:** it uses `edge-site-a-aws` (from `docker/aws/compose.aws.yml`), a separate Site A edge with its own SQLite volume and its own Site A certificate (`enrol-site-a-aws`), which it presents to the load balancer. Its sequence numbers then start from 1 for each new environment, and the local Site A is left alone. The drill clears that volume when the environment's load balancer has changed since the last run.
+- **Fleet:** it presents certificates against AWS as locally. Each scenario uses its own site prefix (`FLEET_PREFIX`), since sites restart their sequence numbers. `FLEET_STATE_DIR` keeps a fleet's certificates and SQLite files, so a later scenario can continue the same sites and their history. Local cleanup is skipped, since the role is read-only and destroy removes the data.
 
 ### 7.2 EKS alongside ECS (`enable_eks`)
 
@@ -379,7 +474,7 @@ The same services on Amazon EKS, in the same Terraform as 7.1 and sharing its VP
 - **AWS access:** Pod Identity. `ingest-api` and `event-processor` service accounts get roles with the same policies as their ECS task roles; the load balancer controller gets its own.
 - **Traffic:** a second target group on the load balancer for the EKS pods, which the AWS Load Balancer Controller fills through a TargetGroupBinding. The listener splits ingest-api traffic by `ingest_weights` (`{ ecs = 100, eks = 0 }` by default). The edges' `INGEST_URL` doesn't change.
 - **Chart (`deploy/helm/site-sync`):** both services, locked down (non-root, read-only root file system, no capabilities, Pod Security `restricted`). ingest-api: probes on `/health`, a rolling update that waits for the load balancer (readiness gate), a 35s `preStop` drain, a PodDisruptionBudget, and a CPU autoscaler (2 to 4 pods). event-processor: one replica, TCP probes, no Service; its dashboard is `kubectl port-forward`. Network policies stand in for the ECS security groups: nothing reaches the processor, ingest-api takes 8080 from the VPC and can't reach Postgres.
-- **Config and secrets:** `scripts/eks-bootstrap.sh` writes each service's ConfigMap from Terraform's outputs and its Secret from SSM and Secrets Manager, and installs the load balancer controller and `deploy/k8s/cluster.yaml` (namespace, deployer RBAC). `--secrets-only` refreshes the Secrets after a rotation.
+- **Config and secrets:** `scripts/eks-bootstrap.sh` writes each service's ConfigMap from Terraform's outputs and its Secret from Secrets Manager (no site tokens: the load balancer checks site certificates, ADR 0013), and installs the load balancer controller and `deploy/k8s/cluster.yaml` (namespace, deployer RBAC). `--secrets-only` refreshes the Secrets after a rotation.
 - **Deploys:** `.github/workflows/deploy-eks.yml`, run by hand. It builds and tests, then, after the `aws-test` environment's reviewers approve, assumes the deploy role through GitHub's OIDC provider, pushes ARM64 images tagged with the commit, stops on critical ECR scan findings, runs `helm upgrade` with rollback on failure, and runs `helm test`. It never changes the traffic split.
 - **Cutover:** ingest-api by weight (100/0, 90/10, 0/100, with the outage drill at each step); event-processor by replicas, after `scripts/lib/cloud.sh` can reach RDS through `kubectl port-forward` (ADR 0015, rollout steps 2 and 3).
 
@@ -410,7 +505,40 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 **M7. Docs.** README with the diagram, how to run it, and how to run the drill. One ADR per decision in section 9.
 
-Phase 2 (not now): applying the Terraform (7.1) and running the drills against it; the EKS cutover (7.2, ADR 0015 steps 2 and 3); short-lived per-site client certificates over mutual TLS instead of bearer tokens (designed in ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people. (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
+**M8. LLM receiving intake.** Design in 6.8, the edge's receipt puller in 6.1, the forwarding routes in 6.2, decisions 9.14 to 9.18. Work through the steps in order, one PR per step. `./gradlew build` and the existing drills must still pass after every step.
+
+- **M8.1 Skeleton and catalog.** `intake-service/` (TypeScript, Node 24 LTS, Fastify, zod, Vitest, Testcontainers), its migrations, the catalog seed, the compose service, the pgvector image, and a CI job running `npm ci && npm test` beside `./gradlew build`.
+  *Done when:* CI is green for both, and a nearest-neighbor query on each SKU's own description returns that SKU first.
+- **M8.2 Extraction.** `LlmClient` with the Anthropic and fake implementations; structured output; zod validation with one retry.
+  *Done when:* tests with the fake cover valid output, invalid then valid, invalid twice (REVIEW), and a timeout (REVIEW).
+- **M8.3 Matching and quantity.** Candidates from pgvector, the model's pick and confidence, quantity computed in code.
+  *Done when:* tests cover an exact match, an abbreviation, a typo, "2 cases of 12" becoming 24, and a line with no catalog SKU going to REVIEW with no match.
+- **M8.4 Review and receipts.** The threshold, the operator review API, the site API, ingest-api's forwarding routes, and the edge's receipt puller.
+  *Done when:* tests show (a) the same document twice creates no new receipts; (b) ingest-api drops a client's `X-Site-Id`, and returns `403` for another site's receipts; (c) a receipt pulled twice produces one event; (d) a model outage sends every line to REVIEW; and (e) a new `scripts/drill-intake.sh` passes, using `INTAKE_LLM=fake`. The drill submits a document for Site A, cuts Site A through Toxiproxy, checks its READY receipts wait, restores the link, then checks each receipt was applied once and Site A's local on-hand matches the cloud's. `scripts/drill-outage.sh` still passes.
+- **M8.5 Eval suite.** The golden set, runner, report and CI gates below.
+  *Done when:* `npm run eval` prints the metrics table, and CI fails a PR that breaks a gate.
+- **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0015 to 0019; the latest report in `intake-service/evals/report.md`.
+
+Eval suite (M8.5), in `intake-service/evals/`:
+
+- **Golden set:** about 100 synthetic documents in `golden/`, each with its text and the expected lines (a SKU or no match, and a quantity).
+  - About 80 come from a seeded generator script. It writes catalog items with abbreviations, typos, reordered words and pack-size phrasings ("12ct", "case/12", "dozen"), and adds freight and tax lines and items that aren't in the catalog.
+  - About 20 are hand-written hard cases: near-duplicate SKUs, ambiguous units, a quantity inside the description, a total line that looks like an item.
+  - No LLM writes the golden set (9.18).
+- **Metrics, per run:**
+  - Extraction: the share of lines found, and field accuracy on count, unit and pack size.
+  - Match precision: automatically READY lines with the right SKU and quantity.
+  - Coverage: the share of matchable lines made READY automatically.
+  - Review rate: the share of lines sent to a person.
+  - **False-accept rate:** automatically READY lines with the wrong SKU or quantity, as a share of all lines. This is the headline number.
+  - Cost and latency per document.
+- **Threshold:** the runner sweeps the threshold from 0.50 to 0.95 and prints the review rate and false-accept rate at each step. Pick the lowest review rate that keeps false accepts under 1%, and commit it as the default `INTAKE_AUTO_ACCEPT_THRESHOLD`.
+- **CI:** runs on PRs that touch `intake-service/`, and nightly, with `ANTHROPIC_API_KEY` from a GitHub secret (skipped, not failed, when the secret isn't there).
+  - It fails if the false-accept rate is above 1%, or if coverage drops more than 3 points below the committed baseline (`baseline.json`).
+  - Changing the baseline is a deliberate commit, with the new report in the PR description.
+  - Each run uploads its report (the metrics, the model and the prompt version) as a build artifact.
+
+Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); the EKS cutover (7.2, ADR 0015 steps 2 and 3; not yet); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (not yet). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 
 ## 9. Decisions (write these up as ADRs)
 
@@ -464,9 +592,29 @@ A scan's trace starts at the edge's `POST /scans` and is carried in the event it
 
 ### 9.13 The cheapest AWS test environment
 
-No NAT gateway (tasks get public IPs, with security groups that admit nothing), single-AZ RDS at the smallest class, ARM64 Fargate at the smallest size, and site tokens in SSM Parameter Store rather than Secrets Manager. About $50/month left up, and under $1 for an apply, test, and destroy. **Cost:** not production. One AZ for the database, tasks with public IPs, and plain HTTP without a certificate.
+No NAT gateway (tasks get public IPs, with security groups that admit nothing), single-AZ RDS at the smallest class, ARM64 Fargate at the smallest size, and the load balancer's certificate from our own step-ca rather than a domain and ACM-issued one. About $50/month left up, and a few dollars for an apply, test, and destroy. **Cost:** not production. One AZ for the database, tasks with public IPs, and step-ca on the operator's machine.
 
-### 9.14 EKS alongside ECS, with a weighted cutover
+### 9.14 The LLM proposes; the site records
+
+intake-service could publish events itself, but sites assign `siteSeq` and are the source of truth (9.2, 9.3). So it makes receipts, and the edge pulls them and applies them as ordinary scans. The gapless sequence, the outbox, dedupe and the drills all hold unchanged. **Cost:** a receipt waits until its site is online to pull it.
+
+### 9.15 Receipts go through ingest-api
+
+Sites already prove who they are to ingest-api with their certificates (9.10, ADR 0013). Rather than repeat the certificate, CRL and site-URI checks in TypeScript, ingest-api forwards the two receipt routes with the authenticated site in `X-Site-Id`, as the load balancer passes the client certificate to ingest-api in AWS (7.1). **Cost:** ingest-api gains two forwarding routes, and intake-service's site API must be reachable from ingest-api alone.
+
+### 9.16 Set the threshold by false accepts, not accuracy
+
+A wrong quantity made READY automatically changes inventory without anyone noticing; a line sent to review costs a person a few seconds. So the false-accept rate sets the threshold, and the review rate is what gives. **Cost:** more human review than a threshold tuned for overall accuracy.
+
+### 9.17 Arithmetic and IDs in code, not in the model
+
+The model reads text. Code does the math, builds the IDs and validates the output. Models make plausible-looking arithmetic slips, and IDs must be deterministic for retries to be safe. **Cost:** more parsing code for units and pack sizes.
+
+### 9.18 A golden set the model didn't write
+
+A seeded generator script plus hand-written hard cases. Test data written by a model tends to share that model's blind spots. **Cost:** less natural variety in phrasing; the hand-written cases make up some of it.
+
+### 9.19 EKS alongside ECS, with a weighted cutover
 
 The EKS services share 7.1's load balancer through their own target group, and the listener splits ingest-api traffic by weight. Moving to EKS, and back, is one apply, with no DNS change at the edges, and ECS stays as the fallback. event-processor moves by replica count, which is safe because two processors on one queue already are (9.1, 9.4, 6.5). **Cost:** about $0.17/hour more while EKS is up; a public Kubernetes API endpoint, guarded by IAM, so the deploy workflow's runners can reach it; and Kubernetes Secrets that must be refreshed when their sources rotate.
 
@@ -476,3 +624,4 @@ The EKS services share 7.1's load balancer through their own target group, and t
 - Multi-tenancy
 - Edge fleet management and rollouts, including handing out and rotating device keys
 - A production cloud deployment. 7.1 and 7.2 are test environments only.
+- For intake (M8): PDFs, scanned images and OCR (it takes text only); fine-tuning; documents not in English

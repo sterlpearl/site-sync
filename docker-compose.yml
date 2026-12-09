@@ -50,6 +50,19 @@ services:
       timeout: 5s
       retries: 30
 
+  # ingest-api's server certificate (SPEC 6.2), from the servers provisioner.
+  enrol-ingest-api:
+    <<: *enrol
+    command: ["ingest-api", "/identity"]
+    environment:
+      PROVISIONER_PASSWORD_FILE: /run/secrets/stepca-password
+      PROVISIONER: servers
+      SANS: ingest-api toxiproxy localhost
+    volumes:
+      - step-ca-data:/home/step:ro
+      - ./docker/step-ca:/site-sync:ro
+      - ingest-api-identity:/identity
+
   enrol-site-a:
     <<: *enrol
     command: ["site-a", "/identity"]
@@ -73,7 +86,8 @@ services:
       - "127.0.0.1:16686:16686"
 
   postgres:
-    image: postgres:16-alpine
+    # Postgres 16 with pgvector, for intake-service's catalog (SPEC 6.8, 7).
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: sitesync
       POSTGRES_USER: sitesync
@@ -113,14 +127,19 @@ services:
     build: { context: ., target: ingest-api }
     environment:
       <<: [*aws-local, *tracing]
-      SITE_A_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
-      SITE_B_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
       # The drills scan far faster than a real site (about 120 a second), so the per-site
       # limit is raised from its 100/s default to keep them from being throttled.
       RATE_LIMIT_EVENTS_PER_SECOND: 2000
       RATE_LIMIT_BURST: 10000
+      # Sites authenticate with their certificates over HTTPS on 8443 (SPEC 6.2).
+      INGEST_TLS_ENABLED: "true"
+      INGEST_TLS_DIR: /identity
+      STEP_CA_URL: https://step-ca:9000
+    volumes:
+      - ingest-api-identity:/identity
     depends_on:
       localstack: { condition: service_healthy }
+      enrol-ingest-api: { condition: service_completed_successfully }
     restart: on-failure
 
   event-processor:
@@ -141,14 +160,31 @@ services:
       localstack: { condition: service_healthy }
     restart: on-failure
 
+  intake-service:
+    # LLM receiving intake (SPEC 6.8, M8). Seeds its catalog, then serves the operator API on
+    # 127.0.0.1:3000. The site API on 3001 isn't published: only ingest-api may reach it (9.15).
+    build: ./intake-service
+    command: ["sh", "-c", "node src/seed.ts && exec node src/main.ts"]
+    environment:
+      DATABASE_URL: postgres://sitesync@postgres:5432/sitesync
+      PGPASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      INTAKE_SITES: site-a,site-b
+      # anthropic (default) or fake; the key comes from .env and may be empty (SPEC 6.8).
+      INTAKE_LLM: ${INTAKE_LLM:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: on-failure
+
   edge-site-a:
     build: { context: ., target: edge-agent }
     environment:
       <<: *tracing
       SITE_ID: site-a
-      SITE_TOKEN: ${SITE_A_TOKEN:?set SITE_A_TOKEN in .env}
       EDGE_DEVICE_KEYS: ${SITE_A_DEVICE_KEYS:?set SITE_A_DEVICE_KEYS in .env}
-      INGEST_URL: http://toxiproxy:8666
+      INGEST_URL: https://toxiproxy:8666
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
       EDGE_IDENTITY_ENABLED: "true"
@@ -169,9 +205,8 @@ services:
     environment:
       <<: *tracing
       SITE_ID: site-b
-      SITE_TOKEN: ${SITE_B_TOKEN:?set SITE_B_TOKEN in .env}
       EDGE_DEVICE_KEYS: ${SITE_B_DEVICE_KEYS:?set SITE_B_DEVICE_KEYS in .env}
-      INGEST_URL: http://toxiproxy:8667
+      INGEST_URL: https://toxiproxy:8667
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
       EDGE_IDENTITY_ENABLED: "true"
@@ -193,6 +228,7 @@ volumes:
   edge-site-b-data:
   edge-site-a-identity:
   edge-site-b-identity:
+  ingest-api-identity:
   step-ca-data:
 
 secrets:

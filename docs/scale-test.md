@@ -10,14 +10,14 @@ Everything so far has run with 2 sites against LocalStack. This plan finds the l
 
 ## Tools
 
-- **`fleet-sim`** (Gradle module): many edge-agents in one JVM. Each site is a full edge-agent application context with its own site ID, token, and SQLite file: the real scan service, outbox, sync worker with backoff and jitter, and heartbeat. Scans go straight to the scan service (no HTTP server), at `--scan-rate` per site. It writes one CSV row a second:
+- **`fleet-sim`** (Gradle module): many edge-agents in one JVM. Each site is a full edge-agent application context with its own site ID, SQLite file and certificate (from `--identity-dir`): the real scan service, outbox, sync worker with backoff and jitter, and heartbeat. Scans go straight to the scan service (no HTTP server), at `--scan-rate` per site. It writes one CSV row a second:
   - `scanned`, `scan_failures`;
   - `unsent` (the total outbox backlog);
   - `sites_backing_off`, `sites_synced_last_10s`.
 
   It never cuts anything itself. An outage is made from outside while it runs.
 - **`scripts/fleet-rehearsal.sh`:** the local rehearsal against the compose stack:
-  1. generates the fleet's tokens for this run and restarts ingest-api with them;
+  1. enrols every fleet site with step-ca (ADR 0013), so the fleet syncs over HTTPS with certificates as real edges do, and restarts ingest-api knowing the fleet's sites (`ingest.sites`). A certificate lasts 24 hours, longer than any run, so the fleet doesn't renew. A kept fleet (`FLEET_STATE_DIR`) renews an expired certificate itself when it starts;
   2. runs `fleet-sim` in a container through its own Toxiproxy proxy, and cuts that link mid-run;
   3. checks that every site is complete in the cloud, and reports catch-up time, peak backlog, queue depth, and throughput;
   4. removes the fleet's rows from Postgres and restores ingest-api.
@@ -33,7 +33,7 @@ All three run against the #8 environment. `fleet-sim` runs on the operator's mac
 | 3 | **History growth** | 200 sites with `--counted-percent 0` for 15 min after scenario 1's history | The recompute cost (ADR 0004): whether the processor slows as each (site, SKU) builds a longer run of events with no COUNTED to start from |
 
 **Cutting the link:** the same Toxiproxy cut as the rehearsal, between the fleet and the ALB. `scripts/fleet-rehearsal.sh` runs against AWS with `CLOUD=aws` (SPEC 7.1):
-- the fleet's tokens go into the `ingest-extra-config` secret, and ingest-api is redeployed with them;
+- the fleet's sites are added to `ingest.sites` in the `ingest-extra-config` secret, and ingest-api is redeployed with them;
 - the fleet's Toxiproxy upstream is the ALB;
 - the cloud checks read RDS through #8's ECS Exec port forward, as the read-only `drill_reader` role.
 
@@ -137,6 +137,44 @@ The next session is one apply. For each of the two ingest-api sizes in #27, it r
 
 #26 is done when scenario 1's oldest message stays under 60s and scenario 2's cloud is complete within 10 minutes. If not, the timing lines show whether applying or deleting takes the time, and so which next step to take. The estimate is about $1.50 with the same procedure as before, including turning off Private Relay.
 
+## AWS rerun results (2026-12-05/06 UTC, issues #26 and #27)
+
+Same procedure, 200 sites at 1 scan/s, one processor task at 0.25 vCPU, RDS `db.t4g.micro`.
+
+| Run | ingest-api | Scenario 1 (steady, 15 min) | Scenario 2 (10-min outage) |
+|---|---|---|---|
+| A | 0.25 vCPU / 512 MB, 60% heap | PASS: 179,553 of 179,553. Oldest message up to **168s** in the first 8 minutes, then 0s. ingest-api at 100% CPU for 3 minutes, memory 95% | **Killed** (`OutOfMemoryError: container killed due to memory usage`, exit 137) when the 200 sites reconnected. The rest of this run doesn't count (see Private Relay below) |
+| B | 0.5 vCPU / 1 GB, 60% heap | PASS: 179,599 of 179,599. Oldest message **0s** throughout; queue peak 274. ingest-api 33% CPU after a 2-minute warm-up, memory 76% | PASS: 179,525 of 179,525, no gap. Everything in the cloud **415s** (6.9 min) after reconnecting. Edge backlogs back to normal in 47s. No kill, no 5xx |
+
+**#26 is met** at run B's size: under 60s in steady state (was 111s), and 6.9 minutes after a 10-minute outage (was 13.6). The processor's timing lines put applying at a 10–11 ms median and a delete batch at about 4 ms. It handled up to about 24,000 messages a minute (about 400/s, twice the old ceiling). It was at 100% CPU through the catch-up, so for a larger fleet the next step is a second processor task or more CPU, not more pollers. RDS peaked at 45% CPU.
+
+**#27:** 0.25 vCPU / 512 MB doesn't hold 200 sites, even at a 60% heap: it survived the steady state at 95% memory and was killed by the reconnect surge. 0.5 vCPU / 1 GB held both scenarios.
+
+Run A's steady-state lag came from the start: ingest-api at 0.25 vCPU spent 3 minutes at 100% CPU warming up while every site sent at once, so edges backed off and then arrived together.
+
+### Problems running it
+- **Private Relay came back on mid-session.** After about 30 minutes, plain HTTP started leaving through a relay address again, and the ALB refused about 150 sites for the last 8 minutes of run A's scenario 2. Check *both* addresses (README) before each run, not once per session.
+- **`scripts/aws-tls.sh server-certificate` failed:** it passed `--bundle=false`, which `step ca certificate` doesn't have, so step took it for an extra positional argument ("too many positional arguments"). Fixed: the flag is gone, and the leaf is split from the bundle step writes. `delete` also needed a region once Terraform's outputs were gone.
+- **`scripts/drill-outage.sh` with `CLOUD=aws`:** starting the AWS edge recreated Toxiproxy (a fleet rehearsal had changed its config), which dropped the proxy the drill had just made through its API. It now starts the edge first and then makes the proxy.
+- The first scenario 1 checked RDS a few seconds before the processor had run migration V5, so `drill_reader` didn't exist yet. A rerun passed.
+
+### Site certificates (ADR 0013 amendment 3), tested live
+After run B, a second apply turned on mutual TLS at the load balancer (`scripts/aws-tls.sh`, README):
+
+| Test | Result |
+|---|---|
+| Outage drill (`CLOUD=aws`), edge presenting its step-ca certificate | PASS: 493 events piled up, caught up in 5s, all 20 SKUs match |
+| site-b's certificate, sending as site-b | `202` |
+| No client certificate | Connection reset by the ALB; nothing reaches ingest-api |
+| A certificate from another CA (same CN and site URI) | Connection reset by the ALB |
+| site-b's certificate, sending as site-a | `403` |
+| site-b's certificate plus forged `X-Amzn-Mtls-Clientcert-*` headers carrying site-a's leaf | `403` on site-a's path, `202` on site-b's: the ALB replaced the client's headers |
+| A site-b certificate revoked with `enrol-site.sh retire`, then `aws-tls.sh files` and apply | Connection reset by the ALB on the first try; a fresh site-b certificate still `202` |
+| Plain HTTP on port 80 | `301` to HTTPS |
+
+### Cost
+The environment was up about 5½ hours in two parts, most of it idle while waiting on the owner. Estimate: about $2–3. `terraform destroy` removed all 58 resources; the imported ACM certificate and the SSM token parameters were deleted, and a check found no ECS cluster, RDS instance or snapshot, load balancer, queue, `site-sync` bucket, parameter, VPC or secret left.
+
 ### Problems running it (fixed)
 - **iCloud Private Relay** sends plain-HTTP traffic from every app out through Apple's rotating relay addresses. The ALB only admits `allowed_cidrs`, so it silently dropped all of the Mac's port-80 traffic, while HTTPS (the IP lookup) went out directly. Turn off "Limit IP address tracking" for the network, or Private Relay altogether, for the session. The Terraform README now says this.
 - On the first apply, ECS started tasks before the execution role's new secret permission was in place (`AccessDenied`, then a retry). Both services now depend on that policy.
@@ -145,6 +183,26 @@ The next session is one apply. For each of the two ingest-api sizes in #27, it r
 
 ### Cost
 The environment was up about 4 hours, with ingest-api at 1 vCPU for the last 2. The estimate is about $2: SQS requests for about 900k messages, the ALB, Fargate and RDS by the hour, and RDS burst CPU credits. Cost Explorer lags by about a day, so check it then. `terraform destroy` removed all 49 resources, and the SSM token parameters were deleted.
+
+## One-apply check (2026-12-07/08 UTC, after tokens were removed)
+
+The first session since sites stopped using tokens (ADR 0013 amendment 4). It followed the Terraform README from an empty state: the load balancer's wildcard certificate was issued and imported before anything existed, the image repositories were created and the images pushed, and then one `tf apply` created the other 56 resources with mutual TLS on. No second apply was needed.
+
+| Test | Result |
+|---|---|
+| The load balancer's certificate (`*.us-east-1.elb.amazonaws.com`), checked against step-ca's root | Verified |
+| No client certificate | Refused by the load balancer |
+| site-b's certificate, sending as site-b | `202` |
+| site-b's certificate, sending as site-a | `403` |
+| Outage drill (`CLOUD=aws`) | PASS: 545 events piled up in a 2-minute cut, caught up in 17s, all 20 SKUs match |
+| 10-site fleet with a 30s outage (`CLOUD=aws`): its sites added through the `ingest-extra-config` secret and an ingest-api redeploy | PASS: 1,505 of 1,505 events in the cloud, everything there 88s after reconnecting |
+
+### Problems running it
+- The session paused for about a day after the apply. By then, the load balancer's 24-hour certificate had expired and the Mac's public address had changed. Re-importing into the same ARN (`scripts/aws-tls.sh server-certificate <ARN>`) and an apply with the new `allowed_cidrs` (2 security group rules) fixed both, with no rebuild.
+- RDS's automated snapshots were still listed for a few minutes after `destroy`, then went away by themselves.
+
+### Cost
+The environment was up about 28 hours, almost all of it idle during the pause: an estimate of $3–4. `terraform destroy` removed all 58 resources, the imported ACM certificate was deleted, and a check found no ECS cluster, RDS instance or snapshot, load balancer, trust store, queue, `site-sync` bucket, secret, repository, parameter, log group or non-default VPC left.
 
 ## Local rehearsal results
 

@@ -2,11 +2,6 @@ data "aws_caller_identity" "current" {}
 
 locals {
   account_id = data.aws_caller_identity.current.account_id
-  # Created outside Terraform, so the tokens never enter its state (README.md).
-  site_token_arns = {
-    for site in var.site_ids :
-    site => "arn:aws:ssm:${var.region}:${local.account_id}:parameter/${var.name}/site-tokens/${site}"
-  }
 }
 
 data "aws_iam_policy_document" "ecs_tasks_assume" {
@@ -31,10 +26,6 @@ resource "aws_iam_role_policy_attachment" "execution" {
 }
 
 data "aws_iam_policy_document" "execution_secrets" {
-  statement {
-    actions   = ["ssm:GetParameters"]
-    resources = values(local.site_token_arns)
-  }
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
     resources = [aws_db_instance.main.master_user_secret[0].secret_arn, aws_secretsmanager_secret.ingest_config.arn]

@@ -116,7 +116,7 @@ class IngestApiTest : TestPropertyProvider {
     fun `202 publishes one message per event, across SendMessageBatch chunks, with attributes`() {
         val batch = batchOf(23) // 3 chunks: 10 + 10 + 3
 
-        val response = post("site-a", TOKEN_A, batch)
+        val response = post("site-a", SITE_A, batch)
 
         assertEquals(HttpStatus.ACCEPTED, response.status)
         assertEquals(BatchAccepted(batch.batchId, 23), json.readValue(requireNotNull(response.body()), BatchAccepted::class.java))
@@ -143,7 +143,7 @@ class IngestApiTest : TestPropertyProvider {
             b.copy(events = listOf(b.events[0].copy(traceparent = "00-$scanTrace-$scanSpan-01"), b.events[1].copy(traceparent = "garbage")))
         }
 
-        assertEquals(HttpStatus.ACCEPTED, post("site-a", TOKEN_A, traced).status)
+        assertEquals(HttpStatus.ACCEPTED, post("site-a", SITE_A, traced).status)
         val messages = drain(expected = 2).associateBy { it.messageAttributes().getValue("eventId").stringValue() }
 
         val publishes = spans.finishedSpanItems.filter { it.name == "inventory-events publish" }
@@ -175,7 +175,7 @@ class IngestApiTest : TestPropertyProvider {
 
     @Test
     fun `202 at the 500-event limit`() {
-        val response = post("site-a", TOKEN_A, batchOf(500))
+        val response = post("site-a", SITE_A, batchOf(500))
 
         assertEquals(HttpStatus.ACCEPTED, response.status)
         assertEquals(500, drain(expected = 500).size)
@@ -185,12 +185,12 @@ class IngestApiTest : TestPropertyProvider {
 
     @Test
     fun `400 for an empty batch`() {
-        assertRejected(HttpStatus.BAD_REQUEST, "events: must contain 1-500 events, got 0") { post("site-a", TOKEN_A, batchOf(0)) }
+        assertRejected(HttpStatus.BAD_REQUEST, "events: must contain 1-500 events, got 0") { post("site-a", SITE_A, batchOf(0)) }
     }
 
     @Test
     fun `400 for more than 500 events`() {
-        assertRejected(HttpStatus.BAD_REQUEST, "events: must contain 1-500 events, got 501") { post("site-a", TOKEN_A, batchOf(501)) }
+        assertRejected(HttpStatus.BAD_REQUEST, "events: must contain 1-500 events, got 501") { post("site-a", SITE_A, batchOf(501)) }
     }
 
     @Test
@@ -199,7 +199,7 @@ class IngestApiTest : TestPropertyProvider {
         events[1] = events[1].copy(schemaVersion = 2)
         events[3] = events[3].copy(quantity = -1)
 
-        val error = assertRejected(HttpStatus.BAD_REQUEST) { post("site-a", TOKEN_A, EventBatch(UUID.randomUUID(), events)) }
+        val error = assertRejected(HttpStatus.BAD_REQUEST) { post("site-a", SITE_A, EventBatch(UUID.randomUUID(), events)) }
 
         assertEquals(
             listOf(
@@ -212,7 +212,7 @@ class IngestApiTest : TestPropertyProvider {
 
     @Test
     fun `400 for a body that isn't an EventBatch`() {
-        val error = assertRejected(HttpStatus.BAD_REQUEST) { postRaw("site-a", "Bearer $TOKEN_A", """{"batchId": "not-a-uuid", "events": [""") }
+        val error = assertRejected(HttpStatus.BAD_REQUEST) { postRaw("site-a", SITE_A, """{"batchId": "not-a-uuid", "events": [""") }
         assertTrue(error.errors.single().startsWith("body is not a valid EventBatch"), error.errors.toString())
     }
 
@@ -220,7 +220,7 @@ class IngestApiTest : TestPropertyProvider {
 
     @Test
     fun `403 when the token belongs to another site`() {
-        assertRejected(HttpStatus.FORBIDDEN, "token is not valid for site site-a") { post("site-a", TOKEN_B, batchOf(1)) }
+        assertRejected(HttpStatus.FORBIDDEN, "credentials are not valid for site site-a") { post("site-a", SITE_B, batchOf(1)) }
     }
 
     @Test
@@ -229,17 +229,21 @@ class IngestApiTest : TestPropertyProvider {
         events[2] = events[2].copy(siteId = SiteId("site-b"))
 
         assertRejected(HttpStatus.FORBIDDEN, "events for another site: events[2].siteId=site-b") {
-            post("site-a", TOKEN_A, EventBatch(UUID.randomUUID(), events))
+            post("site-a", SITE_A, EventBatch(UUID.randomUUID(), events))
         }
     }
 
     @Test
-    fun `401 for a missing, unknown, or non-bearer token`() {
+    fun `401 without a certificate, for an unknown site's, or with a bearer token instead`() {
         val body = json.writeValueAsString(batchOf(1))
-        for (authorization in listOf(null, "Bearer not-a-real-token", "Bearer ", "Basic $TOKEN_A", TOKEN_A)) {
-            val error = assertThrows<HttpClientResponseException>("authorization=$authorization") { postRaw("site-a", authorization, body) }
-            assertEquals(HttpStatus.UNAUTHORIZED, error.status, "authorization=$authorization")
+        for (credential in listOf(null, "site-z")) {
+            val error = assertThrows<HttpClientResponseException>("credential=$credential") { postRaw("site-a", credential, body) }
+            assertEquals(HttpStatus.UNAUTHORIZED, error.status, "credential=$credential")
         }
+        // A bearer token is no credential any more (ADR 0013 amendment 4).
+        val request = HttpRequest.POST("/v1/sites/site-a/events:batch", body).contentType(MediaType.APPLICATION_JSON_TYPE)
+            .bearerAuth("test-token-site-a")
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows<HttpClientResponseException> { client.toBlocking().exchange(request, String::class.java) }.status)
         assertNothingPublished()
     }
 
@@ -250,12 +254,12 @@ class IngestApiTest : TestPropertyProvider {
         val batch = batchOf(12)
 
         sqsProxy.disable()
-        val error = assertThrows<HttpClientResponseException> { post("site-a", TOKEN_A, batch) }
+        val error = assertThrows<HttpClientResponseException> { post("site-a", SITE_A, batch) }
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.status)
         assertEquals("10", error.response.headers.get("Retry-After"), "the configured ingest.retry-after, in seconds")
 
         sqsProxy.enable()
-        assertEquals(HttpStatus.ACCEPTED, post("site-a", TOKEN_A, batch).status)
+        assertEquals(HttpStatus.ACCEPTED, post("site-a", SITE_A, batch).status)
         assertEquals(batch.events.map { it.eventId }.toSet(), drain(expected = 12).map { it.messageAttributes()["eventId"]!!.stringValue() }.map(UUID::fromString).toSet())
     }
 
@@ -266,7 +270,7 @@ class IngestApiTest : TestPropertyProvider {
         val heartbeat = Heartbeat(SiteId("site-a"), highestSiteSeq = 41, unsent = 2, sentAt = Instant.parse("2001-01-01T00:00:00Z"))
         val before = Instant.now()
 
-        val response = postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(heartbeat))
+        val response = postHeartbeat("site-a", SITE_A, json.writeValueAsString(heartbeat))
 
         assertEquals(HttpStatus.ACCEPTED, response.status)
         val message = drain(expected = 1).single()
@@ -282,22 +286,22 @@ class IngestApiTest : TestPropertyProvider {
         val body = json.writeValueAsString(good)
 
         assertEquals(HttpStatus.UNAUTHORIZED, assertThrows<HttpClientResponseException> { postHeartbeat("site-a", null, body) }.status)
-        assertRejected(HttpStatus.FORBIDDEN, "token is not valid for site site-a") { postHeartbeat("site-a", "Bearer $TOKEN_B", body) }
+        assertRejected(HttpStatus.FORBIDDEN, "credentials are not valid for site site-a") { postHeartbeat("site-a", SITE_B, body) }
         assertRejected(HttpStatus.FORBIDDEN, "heartbeat for another site: siteId=site-b") {
-            postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(good.copy(siteId = SiteId("site-b"))))
+            postHeartbeat("site-a", SITE_A, json.writeValueAsString(good.copy(siteId = SiteId("site-b"))))
         }
         val rejected = assertRejected(HttpStatus.BAD_REQUEST) {
-            postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(good.copy(highestSiteSeq = -1, unsent = -2)))
+            postHeartbeat("site-a", SITE_A, json.writeValueAsString(good.copy(highestSiteSeq = -1, unsent = -2)))
         }
         assertEquals(listOf("highestSiteSeq: must be >= 0, got -1", "unsent: must be >= 0, got -2"), rejected.errors)
-        assertRejected(HttpStatus.BAD_REQUEST) { postHeartbeat("site-a", "Bearer $TOKEN_A", "{\"not\":\"a heartbeat\"}") }
+        assertRejected(HttpStatus.BAD_REQUEST) { postHeartbeat("site-a", SITE_A, "{\"not\":\"a heartbeat\"}") }
     }
 
     @Test
     fun `heartbeat 503 while SQS is unreachable`() {
         sqsProxy.disable()
         val error = assertThrows<HttpClientResponseException> {
-            postHeartbeat("site-a", "Bearer $TOKEN_A", json.writeValueAsString(Heartbeat(SiteId("site-a"), 1, 0, Instant.now())))
+            postHeartbeat("site-a", SITE_A, json.writeValueAsString(Heartbeat(SiteId("site-a"), 1, 0, Instant.now())))
         }
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.status)
         assertEquals("10", error.response.headers.get("Retry-After"))
@@ -305,9 +309,10 @@ class IngestApiTest : TestPropertyProvider {
 
     // --- helpers -----------------------------------------------------------------------------
 
-    private fun postHeartbeat(site: String, authorization: String?, body: String): HttpResponse<String> {
+    /** [credential]: the site whose certificate the request presents, or null for none. */
+    private fun postHeartbeat(site: String, credential: String?, body: String): HttpResponse<String> {
         val request = HttpRequest.POST("/v1/sites/$site/heartbeat", body).contentType(MediaType.APPLICATION_JSON_TYPE)
-        authorization?.let { request.header("Authorization", it) }
+        credential?.let { TestSites.albHeaders(it).forEach { (name, value) -> request.header(name, value) } }
         return client.toBlocking().exchange(request, String::class.java)
     }
 
@@ -326,12 +331,13 @@ class IngestApiTest : TestPropertyProvider {
         },
     )
 
-    private fun post(site: String, token: String, batch: EventBatch): HttpResponse<String> =
-        postRaw(site, "Bearer $token", json.writeValueAsString(batch))
+    private fun post(site: String, credential: String, batch: EventBatch): HttpResponse<String> =
+        postRaw(site, credential, json.writeValueAsString(batch))
 
-    private fun postRaw(site: String, authorization: String?, body: String): HttpResponse<String> {
+    /** [credential]: the site whose certificate the request presents, or null for none. */
+    private fun postRaw(site: String, credential: String?, body: String): HttpResponse<String> {
         val request = HttpRequest.POST("/v1/sites/$site/events:batch", body).contentType(MediaType.APPLICATION_JSON_TYPE)
-        authorization?.let { request.header("Authorization", it) }
+        credential?.let { TestSites.albHeaders(it).forEach { (name, value) -> request.header(name, value) } }
         return client.toBlocking().exchange(request, String::class.java)
     }
 
@@ -368,8 +374,8 @@ class IngestApiTest : TestPropertyProvider {
 
     private companion object {
         const val PROXY_PORT = 8666
-        const val TOKEN_A = "test-token-site-a"
-        const val TOKEN_B = "test-token-site-b"
+        const val SITE_A = "site-a"
+        const val SITE_B = "site-b"
         val TRACEPARENT = Regex("00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}")
     }
 }

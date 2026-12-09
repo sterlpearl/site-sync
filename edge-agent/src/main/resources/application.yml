@@ -7,6 +7,28 @@ micronaut:
         url: ${INGEST_URL:`http://localhost:8080`}
         connect-timeout: 5s
         read-timeout: 10s
+        # A TLS connection keeps the certificate it was opened with, and heartbeats keep it busy,
+        # so it's closed after this long: a renewed certificate reaches ingest-api within 10m.
+        connect-ttl: 10m
+        # With an https INGEST_URL, the site certificate goes to ingest-api, and ingest-api's own
+        # certificate is checked against the CA root (SPEC 6.1, 6.2).
+        ssl:
+          enabled: ${edge.identity.enabled}
+          # site-file (site.key, below) or site-tpm (TpmCertificateProvider, ADR 0013 amendment 5).
+          key-name: site-${edge.identity.key-store}
+          trust-name: ca-root
+  certificate:
+    file:
+      site-file:
+        format: PEM
+        path: ${edge.identity.dir}/site.key
+        certificate-path: ${edge.identity.dir}/site.crt
+        # RenewalWorker rewrites site.crt; new connections use the new certificate.
+        refresh-mode: FILE_WATCHER_OR_SCHEDULER
+        refresh-interval: 1m
+      ca-root:
+        format: PEM
+        path: ${edge.identity.dir}/ca-root.crt
 
 edge:
   # Required. Each edge-agent runs for exactly one site.
@@ -16,8 +38,6 @@ edge:
   device-keys: ${EDGE_DEVICE_KEYS}
   sync:
     enabled: true
-    # Required. This site's bearer token for ingest-api.
-    token: ${SITE_TOKEN}
     batch-size: 100
     backoff-base: 1s
     backoff-cap: 60s
@@ -40,6 +60,9 @@ edge:
     ca-url: ${STEP_CA_URL:`https://localhost:9000`}
     check-every: 10m
     renew-after: 0.67
+    # file (site.key) or tpm: the key in the edge's TPM, through tpm2-pkcs11 (SPEC 6.1).
+    key-store: ${EDGE_KEY_STORE:file}
+    pkcs11-library: ${EDGE_PKCS11_LIBRARY:/usr/lib/pkcs11/libtpm2_pkcs11.so}
 
 datasources:
   default:

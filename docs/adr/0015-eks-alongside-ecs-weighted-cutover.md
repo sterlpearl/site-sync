@@ -39,7 +39,7 @@ Deploys roll ingest-api one pod at a time with `maxUnavailable: 0`, and the name
 
 1. **Step 1 (this ADR):** Terraform, chart, bootstrap script and deploy workflow, checked by CI. Nothing applied.
 2. **Step 2, ingest-api:** apply with `enable_eks`, bootstrap, deploy. With the weights at 100/0, check that the EKS target group shows healthy pods. Then 90/10 and 0/100, running `CLOUD=aws scripts/drill-outage.sh` at each. Then rehearse the rollback (100/0) during a drill. Verify on the way: Pod Identity credentials through the Micronaut AWS client, and kubelet probes with the default-deny policy.
-3. **Step 3, event-processor and the drills:** `cloud.sh` gets a `CLOUD=aws` path through `kubectl port-forward` (a small forwarding pod for RDS), and `fleet-rehearsal.sh` restarts ingest-api with `kubectl rollout restart` after it changes the fleet's tokens. Then move the processor and rerun scenario 1 of the scale test, which also answers #27 a third way: does ingest-api scale out on CPU before it runs out of memory?
+3. **Step 3, event-processor and the drills:** `cloud.sh` gets a `CLOUD=aws` path through `kubectl port-forward` (a small forwarding pod for RDS), and `fleet-rehearsal.sh` restarts ingest-api with `kubectl rollout restart` after it changes the known sites (it does `ecs update-service --force-new-deployment` today). Then move the processor and rerun scenario 1 of the scale test, which also answers #27 a third way: does ingest-api scale out on CPU before it runs out of memory?
 
 ## Alternatives considered
 

@@ -1,0 +1,49 @@
+{
+  "documentContains": "PACKING SLIP PS-DRILL-001",
+  "extract": [
+    {
+      "output": {
+        "lines": [
+          {
+            "rawText": "2 case Nitrile gloves, powder-free, medium (case/10)",
+            "description": "Nitrile gloves, powder-free, medium",
+            "count": "2",
+            "unit": "case",
+            "packSize": "10"
+          },
+          {
+            "rawText": "6 roll Packing tape, clear, 48 mm x 100 m",
+            "description": "Packing tape, clear, 48 mm x 100 m",
+            "count": "6",
+            "unit": "roll",
+            "packSize": null
+          }
+        ]
+      }
+    }
+  ],
+  "match": [
+    {
+      "description": "Nitrile gloves, powder-free, medium",
+      "answers": [
+        {
+          "output": {
+            "sku": "SKU-75",
+            "confidence": 0.97
+          }
+        }
+      ]
+    },
+    {
+      "description": "Packing tape, clear, 48 mm x 100 m",
+      "answers": [
+        {
+          "output": {
+            "sku": "SKU-84",
+            "confidence": 0.97
+          }
+        }
+      ]
+    }
+  ]
+}

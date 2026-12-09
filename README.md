@@ -1,10 +1,14 @@
 # site-sync
 
+[![CI](https://github.com/sterlpearl/site-sync/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sterlpearl/site-sync/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Multi-site inventory sync in Kotlin and Micronaut, on SQS and Postgres.
 
 A business runs many physical sites. Each site scans inventory in and out on its local network, and its internet connection drops. Sites have to keep working offline, and leadership wants one accurate view of inventory across every site. site-sync gives each site an edge agent that records every scan locally and syncs to the cloud whenever it can, and a cloud pipeline that reaches the same counts however late, out of order, or duplicated those events arrive.
 
 Everything runs locally with Docker Compose. The full design is in [SPEC.md](SPEC.md).
+
+In progress: M8, an LLM receiving-intake service (`intake-service/`, TypeScript) that turns supplier packing slips into receipts the sites apply as ordinary scans. Its design is SPEC 6.8 and decisions 9.14 to 9.18.
 
 ## How it works
 
@@ -42,14 +46,14 @@ You need Docker (with Compose), bash, and curl.
 
 ```sh
 cp .env.example .env
-# Fill in SITE_A_TOKEN, SITE_B_TOKEN, DATABASE_PASSWORD and STEPCA_PASSWORD; any random strings work locally:
+# Fill in the device keys, DATABASE_PASSWORD and STEPCA_PASSWORD; any random strings work locally:
 #   openssl rand -hex 24
 docker compose up -d --build
 ```
 
 The first build compiles everything inside Docker and takes a couple of minutes. Compose refuses to start if a value in `.env` is missing.
 
-The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. For now the sites still authenticate to ingest-api with their tokens, until ingest-api requires certificates (step 2 of the ADR). To enrol a site outside compose, see `scripts/enrol-site.sh`. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
+The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. The edges reach ingest-api over HTTPS with that certificate, and ingest-api has its own from step-ca (`enrol-ingest-api`). To retire a site, see SPEC 6.1. To enrol a site outside compose, see `scripts/enrol-site.sh`. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
 
 | | URL |
 |---|---|
@@ -169,18 +173,18 @@ Compose shortens the thresholds (offline after 45s, gap after 30s, checks every 
 
 **ingest-api**
 
-`POST /v1/sites/{siteId}/events:batch` with `Authorization: Bearer <site token>` and an `EventBatch` body (1 to 500 events).
+`POST /v1/sites/{siteId}/events:batch` over HTTPS, presenting the site's client certificate from step-ca ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)), with an `EventBatch` body (1 to 500 events). There are no site tokens.
 
 | | |
 |---|---|
 | `202` | `{ batchId, accepted }`: one SQS message per event. |
 | `400` | Unreadable body, wrong batch size, unsupported `schemaVersion`, or `quantity < 0`; every problem is listed. |
-| `401` | Missing, malformed, or unknown token. |
-| `403` | The token belongs to another site, or an event is for another site. |
+| `401` | No client certificate, or one for a site ingest-api doesn't know (`INGEST_SITES`), without the site's URI, or revoked. |
+| `403` | The certificate is another site's, or an event is for another site. |
 | `429` | This site is over its rate limit (100 events a second, bursts up to 2,000; [ADR 0009](docs/adr/0009-per-site-rate-limit-counted-in-events.md)). Comes with `Retry-After`. |
 | `503` | SQS failed after the SDK's retries. Comes with `Retry-After` (10s); the edge waits that long plus its jittered backoff, then retries the whole batch. Duplicates are harmless. |
 
-`POST /v1/sites/{siteId}/heartbeat` with the same token and a `Heartbeat` body (`siteId`, `highestSiteSeq`, `unsent`, `sentAt`). The edge sends one every 60 seconds. `202` puts one `kind=heartbeat` message on the queue, stamped with ingest-api's clock. `400`, `401`, `403`, and `503` mean the same as for batches ([ADR 0007](docs/adr/0007-heartbeats-go-through-the-queue.md)).
+`POST /v1/sites/{siteId}/heartbeat` with the same certificate and a `Heartbeat` body (`siteId`, `highestSiteSeq`, `unsent`, `sentAt`). The edge sends one every 60 seconds. `202` puts one `kind=heartbeat` message on the queue, stamped with ingest-api's clock. `400`, `401`, `403`, and `503` mean the same as for batches ([ADR 0007](docs/adr/0007-heartbeats-go-through-the-queue.md)).
 
 In `v_site_freshness`, an idle site has a recent `last_heartbeat_at` and an old `last_event_at`. An offline site has both old. `not_yet_received` counts events the site has recorded that the cloud hasn't received yet.
 
@@ -205,17 +209,21 @@ Each service reads `application.yml`; these environment variables override it. I
 
 | Service | Variable | Default |
 |---|---|---|
-| edge-agent | `SITE_ID`, `SITE_TOKEN` | required |
+| edge-agent | `SITE_ID` | required |
 | | `EDGE_DEVICE_KEYS` (`scanner-1=<key>,…`; compose takes them from `SITE_A_DEVICE_KEYS` / `SITE_B_DEVICE_KEYS` in `.env`) | required |
 | | `INGEST_URL` | `http://localhost:8080` |
 | | `EDGE_DATA_DIR` (SQLite files) | `./data` |
 | | `HEARTBEAT_INTERVAL` | `60s` |
-| ingest-api | `SITE_A_TOKEN`, `SITE_B_TOKEN` | required |
+| | `EDGE_IDENTITY_ENABLED`, `EDGE_IDENTITY_DIR`, `STEP_CA_URL` (the site certificate, its only credential with ingest-api; `INGEST_URL` must be `https`) | `false` (only for edges that never sync), `./identity`, `https://localhost:9000` (compose: `true`) |
+| | `EDGE_KEY_STORE` (`file`: `site.key`; `tpm`: the key in the edge's TPM, from the `edge-agent-tpm` image and `scripts/enrol-site.sh install-tpm`, SPEC 6.1), `EDGE_PKCS11_LIBRARY` | `file`, `/usr/lib/pkcs11/libtpm2_pkcs11.so` |
+| ingest-api | `INGEST_SITES` (known sites, comma-separated) | `site-a,site-b` |
 | | `RATE_LIMIT_EVENTS_PER_SECOND`, `RATE_LIMIT_BURST` (per site) | `100`, `2000` (compose: `2000`, `10000`) |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | `http://localhost:4566`, `inventory-events`, `us-east-1` |
+| | `INGEST_TLS_ENABLED` (required for sites to authenticate, unless `INGEST_CLIENT_CERTIFICATE` is `alb`), `INGEST_TLS_PORT`, `INGEST_TLS_DIR`, `STEP_CA_URL` | `false`, `8443`, `./identity`, `https://localhost:9000` (compose: TLS on) |
+| | `INGEST_CLIENT_CERTIFICATE` (`tls`, or `alb` behind the AWS load balancer) | `tls` |
 | event-processor | `DATABASE_PASSWORD` | required |
 | | `DATABASE_URL`, `DATABASE_USER` | `jdbc:postgresql://localhost:5432/sitesync`, `sitesync` |
-| | `PROCESSOR_POLLERS` | `2` |
+| | `PROCESSOR_POLLERS`, `DATABASE_POOL_SIZE` | `8`, `12` |
 | | `ALERTS_CHECK_INTERVAL`, `ALERTS_OFFLINE_AFTER`, `ALERTS_GAP_FOR` | `30s`, `5m`, `5m` |
 | | `SQS_DLQ_NAME` | `inventory-events-dlq` |
 | | `SQS_ENDPOINT`, `SQS_QUEUE_NAME`, `AWS_REGION` | as ingest-api |
@@ -233,8 +241,9 @@ event-processor/   SQS consumer, Postgres writes, level recompute, reporting vie
 fleet-sim/         scale-test load generator: many edge-agents in one JVM
 docker-compose.yml local stack; Dockerfile builds every service
 docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
-infra/terraform/   AWS test environment: ECS, and EKS alongside it (not applied yet)
+infra/terraform/   AWS test environment: ECS, and EKS alongside it (applied for test sessions, then destroyed)
 deploy/            EKS: Helm chart (helm/site-sync) and cluster setup (k8s/)
+intake-service/    TypeScript: LLM receiving intake, SKU matching, review queue (M8, in progress)
 scripts/           outage drill, load generator, DLQ replay
 docs/adr/          architecture decisions
 ```
@@ -253,7 +262,7 @@ docs/adr/          architecture decisions
 10. [Device keys at the edge, checked locally](docs/adr/0010-device-keys-at-the-edge.md)
 11. [A static dashboard served by the processor](docs/adr/0011-static-dashboard-served-by-the-processor.md)
 12. [One trace per scan, with the batch as a link](docs/adr/0012-one-trace-per-scan.md)
-13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted, not built)
+13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; built, including keys in a TPM, tested against a software TPM)
 14. [The cheapest AWS test environment](docs/adr/0014-cheapest-aws-test-environment.md)
 15. [EKS alongside ECS, with a weighted cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md) (proposed)
 
@@ -261,4 +270,12 @@ docs/adr/          architecture decisions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
-Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it hasn't been applied yet. It can also run the cloud services on EKS next to ECS and move traffic between them by weight (SPEC 7.2, [ADR 0015](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md), proposed). Phase 2, not built yet: short-lived per-site certificates instead of tokens ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md), accepted).
+Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). It can also run the cloud services on EKS next to ECS and move traffic between them by weight (SPEC 7.2, [ADR 0015](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md), proposed); the EKS side hasn't been applied yet. Sites authenticate with short-lived per-site certificates, locally and in AWS ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)); there are no site tokens.
+
+## How this was built
+
+I wrote the spec ([SPEC.md](SPEC.md)), made the design decisions (the ADRs), and reviewed and merged every change. An AI coding agent (Claude Code) wrote most of the code from that spec, one milestone or issue per pull request, under the working rules in [CLAUDE.md](CLAUDE.md): tests against real Postgres and SQS through Testcontainers, `./gradlew build` and the failure drills passing before each merge. The issues and pull requests keep the history of each step.
+
+## License
+
+[MIT](LICENSE)

@@ -40,7 +40,7 @@ rules:
     resources: [targetgroupbindings]
     verbs: [get, list, watch, create, update, patch, delete]
   # Helm keeps release history in ConfigMaps here (HELM_DRIVER=configmap in the workflow), not in
-  # Secrets, so the deployer never needs to read a Secret, and can't read the site tokens.
+  # Secrets, so the deployer never needs to read a Secret, and can't read the services' config or the database password.
   - apiGroups: [""]
     resources: [configmaps]
     verbs: [get, list, watch, create, update, patch, delete]

@@ -9,6 +9,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import sitesync.common.identity.CertificateRenewer.Outcome
+import sitesync.common.identity.Jose
+import sitesync.common.identity.Pem
+import sitesync.common.identity.RenewalRefusedException
+import sitesync.common.identity.StepCaClient
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.utility.MountableFile
@@ -84,7 +89,7 @@ class SiteIdentityTest {
     @Test
     fun `a fresh certificate isn't renewed until two-thirds of its lifetime has passed`(@TempDir dir: Path) {
         enrol("site-a", dir)
-        assertEquals(RenewalWorker.Outcome.NOT_DUE, worker(dir, "site-a").renewIfDue())
+        assertEquals(Outcome.NOT_DUE, worker(dir, "site-a").renewIfDue())
     }
 
     @Test
@@ -93,7 +98,7 @@ class SiteIdentityTest {
         val before = leaf(dir)
         val outcome = worker(dir, "site-a", renewAfter = 0.0).renewIfDue()
         val after = leaf(dir)
-        assertEquals(RenewalWorker.Outcome.RENEWED, outcome)
+        assertEquals(Outcome.RENEWED, outcome)
         assertNotEquals(before.serialNumber, after.serialNumber)
         assertEquals(before.publicKey, after.publicKey, "the same key")
         // The same lifetime from now: not earlier than before (it can fall in the same second).
@@ -108,12 +113,12 @@ class SiteIdentityTest {
         Thread.sleep(Duration.between(java.time.Instant.now(), before.notAfter.toInstant()).toMillis().coerceAtLeast(0) + 2_000)
 
         val worker = worker(dir, "site-a")
-        assertEquals(RenewalWorker.Outcome.RENEWED_AFTER_EXPIRY, worker.renewIfDue())
+        assertEquals(Outcome.RENEWED_AFTER_EXPIRY, worker.renewIfDue())
         val after = leaf(dir)
         assertEquals(before.publicKey, after.publicKey)
         assertTrue(after.notAfter.toInstant().isAfter(java.time.Instant.now()), "valid again")
         // And it renews normally from then on.
-        assertEquals(RenewalWorker.Outcome.RENEWED, worker(dir, "site-a", renewAfter = 0.0).renewIfDue())
+        assertEquals(Outcome.RENEWED, worker(dir, "site-a", renewAfter = 0.0).renewIfDue())
     }
 
     @Test
@@ -146,7 +151,10 @@ class SiteIdentityTest {
     // --- Helpers ----------------------------------------------------------------------------------
 
     private fun worker(dir: Path, site: String, renewAfter: Double = 0.67) =
-        RenewalWorker(SiteIdentityConfig(true, dir, caUrl, Duration.ofMinutes(10), renewAfter), json, Clock.systemUTC(), site)
+        RenewalWorker(
+            SiteIdentityConfig(true, dir, caUrl, Duration.ofMinutes(10), renewAfter, SiteIdentityConfig.KeyStoreKind.FILE, Path.of("unused")),
+            json, Clock.systemUTC(), site, { },
+        )
 
     private fun leaf(dir: Path) = Pem.certificates(Files.readString(dir.resolve("site.crt"))).first()
 

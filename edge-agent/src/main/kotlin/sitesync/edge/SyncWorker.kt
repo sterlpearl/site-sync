@@ -43,7 +43,6 @@ import kotlin.time.toKotlinDuration
 @ConfigurationProperties("edge.sync")
 data class SyncConfig @ConfigurationInject constructor(
     val enabled: Boolean,
-    val token: String,
     val batchSize: Int,
     val backoffBase: Duration,
     val backoffCap: Duration,
@@ -136,7 +135,7 @@ class SyncWorker(
         if (rows.isEmpty()) return 0
 
         val batch = EventBatch(UuidV7.generate(clock.instant()), rows.map { it.payload })
-        val response = http.toBlocking().exchange(HttpRequest.POST(path, batch).bearerAuth(config.token), String::class.java)
+        val response = http.toBlocking().exchange(HttpRequest.POST(path, batch), String::class.java)
         if (response.status != HttpStatus.ACCEPTED) {
             throw SyncFailedException("ingest-api answered ${response.status.code}, expected 202")
         }

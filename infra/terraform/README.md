@@ -29,42 +29,39 @@ tf() {
 | Fargate | 2 tasks, 0.25 vCPU / 0.5 GB, ARM64 (ingest-api's size is `ingest_cpu` / `ingest_memory`) | $15/month |
 | Load balancer | 1 ALB | $17/month plus traffic |
 | Secrets | DB password in Secrets Manager (managed by RDS) | $0.40/month |
-| Site tokens | SSM Parameter Store, standard | $0 |
+| Site certificates | S3 bucket for step-ca's bundle and CRL, ALB trust store, imported ACM certificate | cents |
 | SQS, CloudWatch Logs (7 days), ECR | | cents |
 | Budget alert | $10/month across the account's resources (support fees excluded), emails at 80% and 100% of actual spend | $0 (the first two budgets are free) |
 | NAT gateway | **none**: tasks use public IPs, and their security groups admit nothing from the internet | $0 (saves about $33) |
 
-That's **about $50/month left running**, and **well under $1** for an apply, test, and destroy in one sitting.
+That's **about $50/month left running**, and **a few dollars** for an apply, test, and destroy in one sitting.
 
 ## Apply
 
-Nothing here has been applied yet. Each step below creates billable resources.
+Each step below creates billable resources. The whole procedure, with mutual TLS in one apply, was last run on 2026-12-07/08 (docs/scale-test.md).
 
 You need the AWS CLI and its Session Manager plugin (`brew install --cask session-manager-plugin`), which ECS Exec uses.
 
-**On a Mac with iCloud Private Relay, turn it off for the session.** Either turn off "Limit IP address tracking" in the Wi-Fi network's details, or turn off Private Relay. Otherwise plain-HTTP traffic leaves through Apple's rotating relay addresses, not your IP, and the ALB silently drops it. To check, these two must print the same address:
+**iCloud Private Relay on a Mac.** In the 2026-11 and 2026-12 sessions, with "Limit IP address tracking" on for the Wi-Fi network, plain-HTTP traffic left through Apple's relay addresses while HTTPS left from the Mac's own address, and the ALB, which admits only `allowed_cidrs`, dropped the relayed traffic. The sites now use only HTTPS, which wasn't affected, but if the ALB refuses connections, check that these two print the same address, and turn the setting off if they don't:
 
 ```bash
 curl -s https://checkip.amazonaws.com; curl -s http://checkip.amazonaws.com
 ```
 
-1. **Variables:** `cp example.tfvars terraform.tfvars`, then set:
-   - `allowed_cidrs` to the sites' public IPs. Without `certificate_arn`, the listener is plain HTTP and tokens cross the network unencrypted. The owner accepted that for short test sessions from those IPs only, with tokens generated for the run.
-   - For the scale test (docs/scale-test.md): `ingest_cpu = 1024` and `ingest_memory = 2048`. At the default 0.25 vCPU / 512 MB, ingest-api was killed for running out of memory under 200 sites.
+Sites authenticate only with certificates from the step-ca in your local compose stack (ADR 0013 amendments 3 and 4, SPEC 7.1): the load balancer checks them itself (mutual TLS), and ingest-api takes the site from the certificate it forwards. step-ca stays on your machine: AWS only gets copies of its public certificates and its revocation list. So the compose stack must be running. From the repo root:
+
+1. **The trust store and the revocation list:** `scripts/aws-tls.sh files`. This writes `infra/terraform/mtls/ca-bundle.pem` and `crl.pem`, which are gitignored.
+2. **The load balancer's HTTPS certificate:** `scripts/aws-tls.sh server-certificate`. step-ca issues it for `*.us-east-1.elb.amazonaws.com`, which matches whatever name AWS gives the load balancer, plus `toxiproxy` and `localhost` for the drills. Only our edges trust our root, so the wildcard vouches for nothing to anyone else. It's imported into ACM and its ARN printed; the key goes straight to ACM and is never in Terraform state. It lasts 24 hours. For a later session, pass the old ARN to re-import into it.
+3. **Variables:** `cp example.tfvars terraform.tfvars`, then set:
+   - `allowed_cidrs` to the sites' public IPs;
+   - `certificate_arn` to the ARN from step 2, `mtls_ca_bundle_file = "mtls/ca-bundle.pem"` and `mtls_crl_file = "mtls/crl.pem"`;
+   - for the scale test (docs/scale-test.md): `ingest_cpu = 512` and `ingest_memory = 1024`. At the default 0.25 vCPU / 512 MB, ingest-api was killed for running out of memory under 200 sites; 0.5 vCPU / 1 GB held them;
    - `budget_email` to where the budget alerts should go. The budget is destroyed with everything else, so it guards the session, not the account afterwards.
-2. **Site tokens:** these are SSM SecureString parameters, created outside Terraform so they never enter its state. From the repo root, reading `.env`:
-   ```bash
-   for site in site-a site-b; do
-     var=$(echo "${site}_TOKEN" | tr 'a-z-' 'A-Z_')
-     aws ssm put-parameter --name "/site-sync/site-tokens/$site" --type SecureString \
-       --value "$(sed -n "s/^$var=//p" .env)" --overwrite >/dev/null
-   done
-   ```
-3. **Image repositories first,** so there's somewhere to push:
+4. **Image repositories first,** so there's somewhere to push:
    ```bash
    tf init && tf apply -target='aws_ecr_repository.service'
    ```
-4. **Push the images** (ARM64, which is what the task definitions ask for), from the repo root:
+5. **Push the images** (ARM64, which is what the task definitions ask for), from the repo root:
    ```bash
    registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com
    aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
@@ -72,8 +69,12 @@ curl -s https://checkip.amazonaws.com; curl -s http://checkip.amazonaws.com
      docker buildx build --platform linux/arm64 --target "$service" -t "$registry/site-sync/${service}:latest" --push .
    done
    ```
-5. **Everything else:** `tf apply`. RDS takes about 5–10 minutes. The processor creates the schema (Flyway) when it first starts.
-6. **Point an edge at it:** set its `INGEST_URL` to the `ingest_url` output. Its `SITE_TOKEN` must match the SSM parameter for its site.
+6. **Everything else:** `tf apply`. RDS takes about 5–10 minutes. The processor creates the schema (Flyway) when it first starts. Port 443 opens to `allowed_cidrs`, and port 80 only redirects to it.
+7. **Point an edge at it:** its `INGEST_URL` is the `ingest_url` output, and it presents its own site certificate (`EDGE_IDENTITY_ENABLED`), enrolled from the same step-ca. Its site must be in `site_ids` (default `site-a`, `site-b`). The drills set this up themselves.
+
+**After revoking a certificate** (`scripts/enrol-site.sh retire`), run `scripts/aws-tls.sh files` and `tf apply` again. That replaces the revocation list in AWS.
+
+**After destroy:** `scripts/aws-tls.sh delete <ARN>`. Imported certificates are free, but they would pile up.
 
 ## Reaching the database and the dashboard (ECS Exec)
 
@@ -105,7 +106,7 @@ The task gets a new ID each time it restarts, so look it up again after a deploy
 tf destroy
 ```
 
-This removes everything, including the database (no final snapshot) and the images. The SSM token parameters are left; delete them with `aws ssm delete-parameter`.
+This removes everything, including the database (no final snapshot) and the images. The imported ACM certificate is left; delete it with `scripts/aws-tls.sh delete <ARN>`.
 
 ## Drills against it
 
@@ -154,4 +155,4 @@ The processor stays on ECS for now: the drills reach RDS through ECS Exec on it 
 
 ## Not done yet
 - An S3 backend for state, before more than one person applies.
-- HTTPS needs a domain and an ACM certificate (`certificate_arn`). Mutual TLS for sites is designed in ADR 0013.
+- A public certificate for a real domain. For now, HTTPS uses a certificate from our own step-ca, which the sites trust (above).

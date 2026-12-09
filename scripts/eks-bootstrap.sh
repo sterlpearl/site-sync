@@ -73,7 +73,8 @@ if ! $secrets_only; then
   k -n "$namespace" create configmap ingest-api-config --dry-run=client -o yaml \
     --from-literal=AWS_REGION="$region" \
     --from-literal=SQS_ENDPOINT="$sqs_endpoint" \
-    --from-literal=SQS_QUEUE_NAME="$(tf queue_name)" | k apply -f - >/dev/null
+    --from-literal=SQS_QUEUE_NAME="$(tf queue_name)" \
+    --from-literal=INGEST_CLIENT_CERTIFICATE=alb | k apply -f - >/dev/null
   k -n "$namespace" create configmap event-processor-config --dry-run=client -o yaml \
     --from-literal=AWS_REGION="$region" \
     --from-literal=SQS_ENDPOINT="$sqs_endpoint" \
@@ -101,18 +102,12 @@ PY
 }
 
 log "Writing the services' Secrets"
-pairs=()
-for site in $(tf site_ids); do
-  var="$(tr 'a-z-' 'A-Z_' <<<"$site")_TOKEN"
-  token=$(awsr ssm get-parameter --name "/site-sync/site-tokens/$site" --with-decryption \
-    --query Parameter.Value --output text)
-  export "$var=$token"
-  pairs+=("$var=$var")
-done
+# Sites authenticate with certificates the load balancer verifies (ADR 0013), so ingest-api needs
+# no site secrets: only its extra config, the known sites, as on ECS (ingest_config.tf).
 MICRONAUT_APPLICATION_JSON=$(awsr secretsmanager get-secret-value --secret-id "$(tf ingest_config_secret_arn)" \
   --query SecretString --output text)
 export MICRONAUT_APPLICATION_JSON
-apply_secret ingest-api-secrets "${pairs[@]}" MICRONAUT_APPLICATION_JSON=MICRONAUT_APPLICATION_JSON
+apply_secret ingest-api-secrets MICRONAUT_APPLICATION_JSON=MICRONAUT_APPLICATION_JSON
 
 DATABASE_PASSWORD=$(awsr secretsmanager get-secret-value --secret-id "$(tf database_secret_arn)" \
   --query SecretString --output text | python3 -c 'import json, sys; print(json.load(sys.stdin)["password"])')

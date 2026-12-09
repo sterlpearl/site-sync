@@ -1,6 +1,6 @@
 output "ingest_url" {
   description = "Point each edge-agent's INGEST_URL here."
-  value       = "${var.certificate_arn == null ? "http" : "https"}://${aws_lb.ingest.dns_name}"
+  value       = "https://${aws_lb.ingest.dns_name}"
 }
 
 output "ecr_repositories" {
@@ -92,5 +92,6 @@ output "database_user" {
 }
 
 output "site_ids" {
-  value = var.site_ids
+  description = "ingest-api's known sites. The fleet rehearsal adds its own to these (SPEC 7.1)."
+  value       = var.site_ids
 }

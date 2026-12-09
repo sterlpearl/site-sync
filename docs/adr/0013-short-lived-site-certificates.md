@@ -1,6 +1,6 @@
 # ADR 0013: Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere
 
-- **Status:** Accepted, with amendments 1 and 2 (2026-11-20). Step 1 of the implementation outline is built (enrolment and renewal).
+- **Status:** Accepted, with amendments 1–5. Built and tested: enrolment and renewal at the edge (step 1), ingest-api accepting certificates (step 2), the fleet on certificates (step 3a), the load balancer checking them in AWS (step 4, amendment 3, tested live 2026-12-06), and the tokens removed (step 3b, amendment 4), and the key in a TPM where the edge has one (amendment 5, tested against a software TPM).
 - **Date:** 2026-11-19
 - **Spec:** sections 2, 6.2 and Phase 2 (only as a plan; 6.2 still describes the bearer tokens that run today)
 
@@ -129,7 +129,7 @@ Building step 1 tested this design against the pinned step-ca, in `SiteIdentityT
 - **step-ca won't backdate certificates,** so a test can't fake a long-expired one. Tests use 1-minute certificates and wait.
 - **The keys step writes are SEC1** (`EC PRIVATE KEY`). Enrolment converts them to PKCS#8 (`step crypto key format --pkcs8`) so the JDK can load them without a crypto library.
 
-Still open from the decision: a TPM-backed key store. The `SiteKeyStore` interface is in place; the store needs a TPM, or swtpm, to test against.
+Still open from the decision then: a TPM-backed key store. Amendment 5 adds it.
 
 ## Amendment 2 (2026-11-20, accepted by the owner): how step 2 rolls out
 
@@ -155,3 +155,62 @@ Tests for step 2 would run against the same step-ca container as `SiteIdentityTe
 - a revoked certificate;
 - a certificate for another site's path;
 - a certificate for an unknown CN.
+
+What building step 2 added to amendment 2:
+- ingest-api asks for a client certificate (`want`) instead of requiring one, so `both` mode can fall back to a token. A certificate that doesn't chain to the root still fails the handshake (`IngestCertificateTest` forces a client to send one). A missing certificate is a `401` from the application.
+- ingest-api also requires the site's URI SAN, `spiffe://site-sync/site/<CN>`. The `servers` provisioner can name anything, and its template adds no URI, so a server certificate naming a site isn't accepted as that site.
+- HTTPS is on port 8443, next to plain HTTP on 8080, which stays for health checks and token-only clients. Micronaut's `dual-protocol` is on only when TLS is: with TLS off, it binds 8080 twice.
+- The CRL's signature is checked against the intermediate in ingest-api's own chain, the same intermediate that issues site certificates.
+- Found while giving the test fleet certificates (step 3a): `step ca provisioner add` writes claims into the new provisioner, including `allowRenewalAfterExpiry: false`, which override the authority's. So the `servers` provisioner couldn't renew an expired server certificate. `start.sh` now deletes them, so `servers` follows the authority's claims as `enrol` does. ingest-api also checks its certificate at startup, not 10 minutes later. Before that, after two weeks with Docker stopped, it served an expired certificate for its first 10 minutes. `IngestCertificateTest` covers both.
+
+## Amendment 3 (2026-12-05, owner's choices): step 4 in the AWS test environment
+
+The owner chose two things on 2026-12-05.
+
+**No domain: the load balancer's certificate comes from our own step-ca.** It's issued by the `servers` provisioner for the load balancer's AWS DNS name, plus `toxiproxy` and `localhost`, which the drills connect through. It's imported into ACM; imported certificates are free. Two consequences:
+- The load balancer has to exist before its name is known, so a fresh environment takes two applies: the first plain HTTP, the second HTTPS with mutual TLS.
+- The certificate isn't auto-renewed. It lasts 24 hours, longer than a session.
+
+It's imported by a script, not by Terraform, so its private key never enters Terraform state.
+
+**step-ca stays on the operator's machine.** The fleet and the AWS drill edge run there and get their certificates from the compose step-ca. AWS only needs copies of the CA's public certificates (the trust store) and its CRL. Nothing new runs in AWS. A production deployment would run step-ca where real sites can reach it, as the decision says. That's out of scope for the test environment.
+
+From AWS's documentation of ALB mutual TLS, read 2026-12-05:
+- In `verify` mode, the ALB passes the verified leaf to the target as `X-Amzn-Mtls-Clientcert-Leaf` (URL-encoded PEM). It also passes `-Serial-Number` (hex), `-Subject` and `-Issuer` (RFC 2253), and `-Validity`.
+- The trust store's CA bundle is PEM in S3 and may hold the root and the intermediate.
+- CRLs must be PEM in S3. They're added to the trust store through the API; replacing the S3 object doesn't update them. Terraform's trust store revocation resource is replaced when the CRL object changes.
+- By default, expired client certificates are refused. The edge renews an expired certificate with step-ca directly, not through the ALB, so this changes nothing.
+- **Not stated:** whether the ALB removes `X-Amzn-Mtls-Clientcert-*` headers a client sends itself. ingest-api therefore refuses a request with more than one value for any of them, or whose serial header doesn't match the leaf. The live session tests a forged header too.
+- **Tested live (2026-12-06):** a client with site-b's certificate that also sent site-a's leaf, serial and subject in these headers got `403` on site-a's path and `202` on its own. A `401` would have meant ingest-api saw two values. So in that test the ALB replaced the client's headers with its own. ingest-api's checks stay, since the documentation still doesn't promise it.
+
+ingest-api keeps its own checks on the forwarded leaf: known site, site URI. It skips its CRL check there (`ingest.auth.client-certificate: alb`), since the ALB has done it and step-ca isn't reachable from AWS. Revocation in AWS is as fresh as the last apply after a revocation.
+- step-ca drops a revoked certificate from its CRL once that certificate has expired. That's safe here:
+  - the ALB refuses expired client certificates by default;
+  - ingest-api's TLS refuses them too;
+  - step-ca checks revocation against its own database, not the CRL, before renewing.
+
+
+## Amendment 4 (2026-12-06, owner's choices): removing the tokens (step 3b)
+
+With step 4 tested live, the tokens go, as outline step 3 says:
+- **ingest-api** authenticates by certificate only. `ingest.auth.mode` and `ingest.site-tokens` are gone. `ingest.sites` is the list of known sites, required and non-empty (default `site-a,site-b`). With `ingest.auth.client-certificate: tls`, TLS must be enabled or ingest-api won't start.
+- **The edge** sends no `Authorization` header to ingest-api. `SITE_TOKEN` is gone. (Scanner device keys at the edge's own API, SPEC 6.1, are unrelated and stay.)
+- **Compose, the drills and the fleet** use certificates only. The fleet adds its sites to `ingest.sites` instead of writing tokens.
+- **AWS has no plain-HTTP mode any more.** `certificate_arn`, `mtls_ca_bundle_file` and `mtls_crl_file` are required, and the SSM token parameters are gone. Without a certificate, no site could authenticate.
+- **One apply per session (owner's choice).** The load balancer's DNS name is assigned by AWS at creation, which used to force a first apply before its certificate could be issued. Instead, step-ca's `servers` provisioner issues it for `*.<region>.elb.amazonaws.com` (plus `toxiproxy` and `localhost`). The wildcard is acceptable because only our edges trust our root, so the certificate vouches for nothing to anyone else. The alternative, two applies with an exact-name certificate, was rejected as slower for no gain in this test environment.
+- **The test-only option:** `edge.identity.enabled` still defaults to false, for tests and the power-cut drill, which never reach ingest-api. Such an edge sends no credential and ingest-api refuses it.
+
+## Amendment 5 (2026-12-06, owner approved swtpm for tests): the TPM key store
+
+The decision puts keys "in a TPM when the edge has one". This is how (SPEC 6.1, item 3):
+- **PKCS#11, through the JDK.** The agent uses the JDK's own SunPKCS11 provider with tpm2-pkcs11, the TPM's PKCS#11 module. No Java library is added. Signing for TLS, for the renew token and for the enrolment request all go through standard JCA calls, so the code is the same as for a file key. A TPM key reports no encoded form, so nothing can copy it into a file or a PKCS#12 store. Renewal over mutual TLS therefore uses a key manager that holds the key object itself, for both stores.
+- **The certificate stays in `site.crt`.** The HTTP client to ingest-api gets its key from the TPM and its chain from `site.crt`, re-read when renewal rewrites it. The token also holds a copy of the first certificate, only because PKCS#11 finds a private key through a certificate with the same ID.
+- **Enrolment generates the key in the TPM** and sends step-ca a PKCS#10 request signed by it (`POST /1.0/sign` with the one-time token), so the key never exists outside the TPM. The JDK has no public API for certificate requests, so `edge-agent enrol-tpm` builds the DER itself (about 40 lines, tested against step-ca with a file key as well).
+- **The PIN.** PKCS#11 needs the token's user PIN, which the agent reads from `tpm.pin` (mode 600). Anyone who can read it can use the key while they're on the device, as with `site.key`. What the TPM adds is that the key can't be taken off the device: the blob in `tpm2-pkcs11/` loads only into this TPM.
+- **Packages.** A new `edge-agent-tpm` image target adds tpm2-pkcs11 and its tools (`tpm2_ptool`, which needs Python) to the edge image. The plain `edge-agent` image doesn't change.
+- **Tests (owner approved swtpm, 2026-12-06).** `TpmIdentityTest` runs the edge-agent jar in a container built like `edge-agent-tpm`, plus swtpm (a software TPM) and tpm2-abrmd. A real edge uses the kernel's resource manager, `/dev/tpmrm0`. swtpm keeps only three objects loaded, and tpm2_ptool fails with "out of memory for object contexts" without a resource manager. The test enrols Site A into the TPM and checks that no key file exists. It then syncs scans to ingest-api over mutual TLS, renews over mutual TLS, lets a 1-minute certificate expire while the agent is stopped, and renews it with the TPM-signed token.
+- **Found by that test, and true of file keys too:** the edge's pooled connection to ingest-api kept presenting the certificate it was opened with. Heartbeats kept it busy, so it was never closed, and ingest-api never saw a renewed certificate. Nor did ingest-api check validity after the handshake, so such a connection would have kept authenticating after its certificate expired. Now:
+  - the edge closes a connection to ingest-api 10 minutes after opening it (`connect-ttl`);
+  - ingest-api refuses a certificate outside its validity on every request (SPEC 6.2).
+- **Not tested:** a hardware TPM. The device TCTI and `/dev/tpmrm0` are standard, but nothing here has run on one.
+
