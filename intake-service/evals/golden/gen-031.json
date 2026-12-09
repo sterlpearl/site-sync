@@ -1,0 +1,18 @@
+{
+  "id": "gen-031",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-9015\nSupplier 4\nShip to: Site A, receiving dock 2\nDate: 2026-11-14\n\nS6-2909  18 x STORAGE BIN STACKABLE RED LARGE\nS2-3467  5 cases GEL PENS BLACK (case/10)\n\nFreight 54.44\nVAT 10.22",
+  "expected": [
+    {
+      "rawText": "S6-2909  18 x STORAGE BIN STACKABLE RED LARGE",
+      "sku": "SKU-61",
+      "quantity": 18
+    },
+    {
+      "rawText": "S2-3467  5 cases GEL PENS BLACK (case/10)",
+      "sku": "SKU-46",
+      "quantity": 50
+    }
+  ]
+}

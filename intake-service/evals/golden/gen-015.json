@@ -1,0 +1,23 @@
+{
+  "id": "gen-015",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-63288\nSupplier 6\nShip to: Site A, receiving dock 4\nDate: 2026-11-22\nPO 797660\n\n18 bottles Drinking water, still, 500 ml\n4 cases LED tube T8 1200 mm 18 W\n6 cases Ear plugs, foam, corded\n\nTax 7%: 43.35\nSubtotal 64.50\nTotal 107.85",
+  "expected": [
+    {
+      "rawText": "18 bottles Drinking water, still, 500 ml",
+      "sku": "SKU-195",
+      "quantity": 18
+    },
+    {
+      "rawText": "4 cases LED tube T8 1200 mm 18 W",
+      "sku": "SKU-175",
+      "quantity": 40
+    },
+    {
+      "rawText": "6 cases Ear plugs, foam, corded",
+      "sku": "SKU-159",
+      "quantity": 1200
+    }
+  ]
+}

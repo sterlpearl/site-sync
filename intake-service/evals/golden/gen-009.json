@@ -1,0 +1,23 @@
+{
+  "id": "gen-009",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-58537\nSupplier 5\nShip to: Site A, receiving dock 2\nDate: 2026-11-17\n\n7 bx zinc countersunk 3.5 x 25 mm Wood screws (200ct)\n6 cs Stapler, dsktop, 25 sheet 10/cs\n20 box/500 Enveloeps, C5, white, self-seal\n\nSales tax 68.50\nSubtotal 697.48\nTotal 765.98\nTotal items: 3",
+  "expected": [
+    {
+      "rawText": "7 bx zinc countersunk 3.5 x 25 mm Wood screws (200ct)",
+      "sku": "SKU-17",
+      "quantity": 7
+    },
+    {
+      "rawText": "6 cs Stapler, dsktop, 25 sheet 10/cs",
+      "sku": "SKU-52",
+      "quantity": 60
+    },
+    {
+      "rawText": "20 box/500 Enveloeps, C5, white, self-seal",
+      "sku": "SKU-49",
+      "quantity": 20
+    }
+  ]
+}

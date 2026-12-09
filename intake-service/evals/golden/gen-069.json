@@ -1,0 +1,33 @@
+{
+  "id": "gen-069",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-42755\nSupplier 5\nShip to: Site A, receiving dock 3\n\n5 rl Bin liners, blk, 30 L (50ct)  @ 24.83\n16 boxes of 50 Green tea bags  @ 78.87\n5 dozen High-visibility vest, yellow, large  @ 44.80\n2 x Headset, noise-cancelling  @ 50.58\n24 box/12 black chisel tip Permanent markers  @ 20.78\n\nFreight 55.34\nTax 20%: 26.63\nSubtotal 500.71\nTotal 582.68",
+  "expected": [
+    {
+      "rawText": "5 rl Bin liners, blk, 30 L (50ct)  @ 24.83",
+      "sku": "SKU-142",
+      "quantity": 5
+    },
+    {
+      "rawText": "16 boxes of 50 Green tea bags  @ 78.87",
+      "sku": "SKU-72",
+      "quantity": 16
+    },
+    {
+      "rawText": "5 dozen High-visibility vest, yellow, large  @ 44.80",
+      "sku": "SKU-161",
+      "quantity": 60
+    },
+    {
+      "rawText": "2 x Headset, noise-cancelling  @ 50.58",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "24 box/12 black chisel tip Permanent markers  @ 20.78",
+      "sku": "SKU-168",
+      "quantity": 24
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "gen-040",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-11337\nSupplier 3\nShip to: Site B, receiving dock 3\n\n1 case of 6 PALLET LABELS 150 X 100 MM REMOVABLE  @ 55.51\n11 boxes of 2000 13 mm Strapping seals  @ 60.20\n3 ea Wireless keyboard, full size  @ 13.68\nStraping, polypropylene, 12 mm x 1000 m - 13 rolls  @ 30.70\n8 each DUSTPAN AND BRUSH SET  @ 65.60\n\nDelivery charge 58.06\nVAT 69.88\nSubtotal 144.98\nTotal 272.92",
+  "expected": [
+    {
+      "rawText": "1 case of 6 PALLET LABELS 150 X 100 MM REMOVABLE  @ 55.51",
+      "sku": "SKU-179",
+      "quantity": 6
+    },
+    {
+      "rawText": "11 boxes of 2000 13 mm Strapping seals  @ 60.20",
+      "sku": "SKU-182",
+      "quantity": 11
+    },
+    {
+      "rawText": "3 ea Wireless keyboard, full size  @ 13.68",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "Straping, polypropylene, 12 mm x 1000 m - 13 rolls  @ 30.70",
+      "sku": "SKU-181",
+      "quantity": 13
+    },
+    {
+      "rawText": "8 each DUSTPAN AND BRUSH SET  @ 65.60",
+      "sku": "SKU-36",
+      "quantity": 8
+    }
+  ]
+}

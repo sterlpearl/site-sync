@@ -1,0 +1,23 @@
+{
+  "id": "gen-036",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-8179\nSupplier 4\nShip to: Site B, receiving dock 3\nDate: 2026-11-23\n\n16 rolls Kithen roll, 2-ply\n24 ea stor bin, stack, blu, lg\nComputer monitor, 24 inch - 4\n\nShipping & handling 39.50\nTotal items: 3",
+  "expected": [
+    {
+      "rawText": "16 rolls Kithen roll, 2-ply",
+      "sku": "SKU-30",
+      "quantity": 16
+    },
+    {
+      "rawText": "24 ea stor bin, stack, blu, lg",
+      "sku": "SKU-186",
+      "quantity": 24
+    },
+    {
+      "rawText": "Computer monitor, 24 inch - 4",
+      "sku": null,
+      "quantity": null
+    }
+  ]
+}

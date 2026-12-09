@@ -1,0 +1,33 @@
+{
+  "id": "gen-047",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-1764\nSupplier 8\nShip to: Site A, receiving dock 2\nDate: 2026-11-08\nPO 192900\n\n2 cs Thermal receipt paper, 57 mm x 40 m 50ct\n4 cases hex zinc M12 x 60 Machine bolts\n5 cases of 10 white Safety helmet\n2 cases Corner protectors, cardboard, 50 x 50 x 1000 mm\n4 doz MOP HEAD COTTON 400 G",
+  "expected": [
+    {
+      "rawText": "2 cs Thermal receipt paper, 57 mm x 40 m 50ct",
+      "sku": "SKU-112",
+      "quantity": 100
+    },
+    {
+      "rawText": "4 cases hex zinc M12 x 60 Machine bolts",
+      "sku": "SKU-21",
+      "quantity": 40
+    },
+    {
+      "rawText": "5 cases of 10 white Safety helmet",
+      "sku": "SKU-40",
+      "quantity": 50
+    },
+    {
+      "rawText": "2 cases Corner protectors, cardboard, 50 x 50 x 1000 mm",
+      "sku": "SKU-183",
+      "quantity": 200
+    },
+    {
+      "rawText": "4 doz MOP HEAD COTTON 400 G",
+      "sku": "SKU-156",
+      "quantity": 48
+    }
+  ]
+}

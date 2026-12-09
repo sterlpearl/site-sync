@@ -1,0 +1,38 @@
+{
+  "id": "gen-078",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-2297\nSupplier 5\nShip to: Site B, receiving dock 4\n\n6 cs STORAGE BIN STACKABLE BLUE SMALL 10ct\n10 rolls Kitchen roll, 2-ply\n3 roll/25 Bin liners, black, heavy duty, 120 L\npowder-free extra large Vinyl gloves - 1 ctn x 10\nBarcode lbls, thrml, 50 x 25 mm - 18 rolls\n4 cases Hex nuts, zinc, M8\n\nVAT 8.13",
+  "expected": [
+    {
+      "rawText": "6 cs STORAGE BIN STACKABLE BLUE SMALL 10ct",
+      "sku": "SKU-184",
+      "quantity": 60
+    },
+    {
+      "rawText": "10 rolls Kitchen roll, 2-ply",
+      "sku": "SKU-30",
+      "quantity": 10
+    },
+    {
+      "rawText": "3 roll/25 Bin liners, black, heavy duty, 120 L",
+      "sku": "SKU-28",
+      "quantity": 3
+    },
+    {
+      "rawText": "powder-free extra large Vinyl gloves - 1 ctn x 10",
+      "sku": "SKU-4",
+      "quantity": 10
+    },
+    {
+      "rawText": "Barcode lbls, thrml, 50 x 25 mm - 18 rolls",
+      "sku": "SKU-109",
+      "quantity": 18
+    },
+    {
+      "rawText": "4 cases Hex nuts, zinc, M8",
+      "sku": "SKU-132",
+      "quantity": 40
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "gen-079",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-7682\nSupplier 7\nShip to: Site A, receiving dock 1\nDate: 2026-11-22\nPO 273890\n\nS4-0312  1 case of 12 SHIPPING LABELS THERMAL 100 X 100 MM\nS9-0750  6 cases Storage bin, stackable, red, medium (case/10)\nS6-9096  14 pairs sfty boots, stl toe, size 10\nS7-1382  14 reams Copy paper A4 80 gsm",
+  "expected": [
+    {
+      "rawText": "S4-0312  1 case of 12 SHIPPING LABELS THERMAL 100 X 100 MM",
+      "sku": "SKU-12",
+      "quantity": 12
+    },
+    {
+      "rawText": "S9-0750  6 cases Storage bin, stackable, red, medium (case/10)",
+      "sku": "SKU-60",
+      "quantity": 60
+    },
+    {
+      "rawText": "S6-9096  14 pairs sfty boots, stl toe, size 10",
+      "sku": "SKU-43",
+      "quantity": 14
+    },
+    {
+      "rawText": "S7-1382  14 reams Copy paper A4 80 gsm",
+      "sku": "SKU-113",
+      "quantity": 14
+    }
+  ]
+}

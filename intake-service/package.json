@@ -10,6 +10,7 @@
     "start": "node src/main.ts",
     "seed": "node src/seed.ts",
     "download-model": "node src/download-model.ts",
+    "golden": "node evals/generate.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsc --noEmit && vitest run"
   },

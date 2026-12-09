@@ -1,0 +1,28 @@
+{
+  "id": "gen-053",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-13885\nSupplier 1\nShip to: Site A, receiving dock 3\nPO 786413\n\nship box, sgl wall, 200 x 150 x 100 mm, 5 dz  @ 52.75\n4 rl Flor marking tape, 50 mm x 33 m, blue  @ 70.77\n15 each CLIPBOARD A4 HARDBOARD  @ 21.77\nFolding umbrella, navy - 1  @ 59.01\n\nFreight 16.88\nVAT 61.57\nSubtotal 283.51\nTotal 361.96\nTotal items: 4",
+  "expected": [
+    {
+      "rawText": "ship box, sgl wall, 200 x 150 x 100 mm, 5 dz  @ 52.75",
+      "sku": "SKU-7",
+      "quantity": 60
+    },
+    {
+      "rawText": "4 rl Flor marking tape, 50 mm x 33 m, blue  @ 70.77",
+      "sku": "SKU-92",
+      "quantity": 4
+    },
+    {
+      "rawText": "15 each CLIPBOARD A4 HARDBOARD  @ 21.77",
+      "sku": "SKU-171",
+      "quantity": 15
+    },
+    {
+      "rawText": "Folding umbrella, navy - 1  @ 59.01",
+      "sku": null,
+      "quantity": null
+    }
+  ]
+}

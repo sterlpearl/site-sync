@@ -1,0 +1,33 @@
+{
+  "id": "gen-066",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-3975\nSupplier 4\nShip to: Site B, receiving dock 2\nDate: 2026-11-07\n\nLATEX GLOVES POWDER-FREE MEDIUM - 4 ctn x 10\nBarcode labels, thermal, 50 x 25 mm - 10 rolls\n8 boxes Nitrile gloves, powder-free, small\nthree ea black inkjet Ink cartridge\n19 x Storage bin, stackable, yelllow, small\n\nDelivery charge 42.36",
+  "expected": [
+    {
+      "rawText": "LATEX GLOVES POWDER-FREE MEDIUM - 4 ctn x 10",
+      "sku": "SKU-79",
+      "quantity": 40
+    },
+    {
+      "rawText": "Barcode labels, thermal, 50 x 25 mm - 10 rolls",
+      "sku": "SKU-109",
+      "quantity": 10
+    },
+    {
+      "rawText": "8 boxes Nitrile gloves, powder-free, small",
+      "sku": "SKU-74",
+      "quantity": 8
+    },
+    {
+      "rawText": "three ea black inkjet Ink cartridge",
+      "sku": "SKU-189",
+      "quantity": 3
+    },
+    {
+      "rawText": "19 x Storage bin, stackable, yelllow, small",
+      "sku": "SKU-62",
+      "quantity": 19
+    }
+  ]
+}

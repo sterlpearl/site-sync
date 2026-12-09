@@ -1,0 +1,23 @@
+{
+  "id": "gen-012",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-9278\nSupplier 3\nShip to: Site B, receiving dock 1\nDate: 2026-11-23\n\n3 cases of 10 Nylon lock nuts, zinc, M6\n5 cases mach bolts hex zinc M6 x 30 (case/10)\n23 pack/50 Hook and loop cable straps, 200 mm\n\nShipping & handling 5.46",
+  "expected": [
+    {
+      "rawText": "3 cases of 10 Nylon lock nuts, zinc, M6",
+      "sku": "SKU-23",
+      "quantity": 30
+    },
+    {
+      "rawText": "5 cases mach bolts hex zinc M6 x 30 (case/10)",
+      "sku": "SKU-128",
+      "quantity": 50
+    },
+    {
+      "rawText": "23 pack/50 Hook and loop cable straps, 200 mm",
+      "sku": "SKU-123",
+      "quantity": 23
+    }
+  ]
+}

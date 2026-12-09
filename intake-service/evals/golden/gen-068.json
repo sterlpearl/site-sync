@@ -1,0 +1,23 @@
+{
+  "id": "gen-068",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-3090\nSupplier 7\nShip to: Site B, receiving dock 4\nDate: 2026-11-27\nPO 686305\n\n3 x Step stool, 2-step, steel\nnine rl Duct tape silver 48 mm x 25 m\n2 doz Extension lead, 4 socket, 2 m\n\nShipping & handling 20.28",
+  "expected": [
+    {
+      "rawText": "3 x Step stool, 2-step, steel",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "nine rl Duct tape silver 48 mm x 25 m",
+      "sku": "SKU-88",
+      "quantity": 9
+    },
+    {
+      "rawText": "2 doz Extension lead, 4 socket, 2 m",
+      "sku": "SKU-178",
+      "quantity": 24
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "gen-041",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-2708\nSupplier 5\nShip to: Site A, receiving dock 3\nPO 228728\n\nS9-5929  Interior paint, white, 5 L - 4\nS3-2176  5 cases 26/6 Staples (case/20)\n\nDelivery charge 53.98\nTotal items: 2",
+  "expected": [
+    {
+      "rawText": "S9-5929  Interior paint, white, 5 L - 4",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S3-2176  5 cases 26/6 Staples (case/20)",
+      "sku": "SKU-51",
+      "quantity": 100
+    }
+  ]
+}

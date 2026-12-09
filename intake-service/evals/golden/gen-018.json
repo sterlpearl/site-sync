@@ -1,0 +1,38 @@
+{
+  "id": "gen-018",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-5277\nSupplier 4\nShip to: Site B, receiving dock 2\nDate: 2026-11-26\n\nShipping box, singgle wall, 400 x 300 x 200 mm x1\nExtension lead, 6 socket, 3 m x1\n5 bx Nlon lock nuts, zinc, M10 (100ct)\n8 rl Stretch wrap, 500 mm x 300 m, 20 micron\nDoor mat, rubber, 60 x 90 cm - 6\nLabel holder, magnetic, 100 x 40 mm x1\n\nFreight 44.14",
+  "expected": [
+    {
+      "rawText": "Shipping box, singgle wall, 400 x 300 x 200 mm x1",
+      "sku": "SKU-95",
+      "quantity": 1
+    },
+    {
+      "rawText": "Extension lead, 6 socket, 3 m x1",
+      "sku": "SKU-57",
+      "quantity": 1
+    },
+    {
+      "rawText": "5 bx Nlon lock nuts, zinc, M10 (100ct)",
+      "sku": "SKU-25",
+      "quantity": 5
+    },
+    {
+      "rawText": "8 rl Stretch wrap, 500 mm x 300 m, 20 micron",
+      "sku": "SKU-101",
+      "quantity": 8
+    },
+    {
+      "rawText": "Door mat, rubber, 60 x 90 cm - 6",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "Label holder, magnetic, 100 x 40 mm x1",
+      "sku": "SKU-188",
+      "quantity": 1
+    }
+  ]
+}

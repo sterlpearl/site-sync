@@ -1,0 +1,23 @@
+{
+  "id": "gen-034",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-9601\nSupplier 3\nShip to: Site B, receiving dock 2\nDate: 2026-11-21\nPO 568602\n\nS4-8383  100 sheets Disinfectant wipes - three tubs\nS2-1641  4 box/200 Self-tapping scr pan head zinc 4.8 x 19 mm\nS4-2551  4 cs LED bulb GU10 5 W warm wht 10ct\n\nShipping & handling 47.76\nVAT 65.63",
+  "expected": [
+    {
+      "rawText": "S4-8383  100 sheets Disinfectant wipes - three tubs",
+      "sku": "SKU-33",
+      "quantity": 3
+    },
+    {
+      "rawText": "S2-1641  4 box/200 Self-tapping scr pan head zinc 4.8 x 19 mm",
+      "sku": "SKU-20",
+      "quantity": 4
+    },
+    {
+      "rawText": "S4-2551  4 cs LED bulb GU10 5 W warm wht 10ct",
+      "sku": "SKU-55",
+      "quantity": 40
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "gen-038",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-20881\nSupplier 1\nShip to: Site B, receiving dock 2\nDate: 2026-11-27\nPO 915714\n\nS7-3874  13 box/100 Wall plugs, nylon, 8 mm  @ 36.45\nS7-7292  1 case of 10 zinc M6 Hex nuts  @ 67.82\nS2-7696  18 pairs Cut-resistant work gloves, meium  @ 75.63\nS6-8784  6 cs Pallet wrap, hand, blk, 400 mm x 250 m 6/cs  @ 30.73\nS2-3262  1 case Zip-lock bags, 4 mil, 230 x 300 mm  @ 48.41\nS6-0115  21 boxes of 20 Dust msks, FFP2  @ 45.98\n\nDelivery charge 27.71\nTax 7%: 5.35\nSubtotal 816.20\nTotal 849.26",
+  "expected": [
+    {
+      "rawText": "S7-3874  13 box/100 Wall plugs, nylon, 8 mm  @ 36.45",
+      "sku": "SKU-138",
+      "quantity": 13
+    },
+    {
+      "rawText": "S7-7292  1 case of 10 zinc M6 Hex nuts  @ 67.82",
+      "sku": "SKU-131",
+      "quantity": 10
+    },
+    {
+      "rawText": "S2-7696  18 pairs Cut-resistant work gloves, meium  @ 75.63",
+      "sku": "SKU-81",
+      "quantity": 18
+    },
+    {
+      "rawText": "S6-8784  6 cs Pallet wrap, hand, blk, 400 mm x 250 m 6/cs  @ 30.73",
+      "sku": "SKU-180",
+      "quantity": 36
+    },
+    {
+      "rawText": "S2-3262  1 case Zip-lock bags, 4 mil, 230 x 300 mm  @ 48.41",
+      "sku": "SKU-105",
+      "quantity": 10
+    },
+    {
+      "rawText": "S6-0115  21 boxes of 20 Dust msks, FFP2  @ 45.98",
+      "sku": "SKU-163",
+      "quantity": 21
+    }
+  ]
+}

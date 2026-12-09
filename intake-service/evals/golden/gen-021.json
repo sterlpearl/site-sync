@@ -1,0 +1,18 @@
+{
+  "id": "gen-021",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-7781\nSupplier 7\nShip to: Site A, receiving dock 2\nPO 116477\n\nS8-1816  4 cs Nitrile gloves, powder-free, medium 10/cs\nS4-3047  6 cases thermal 50 x 25 mm Barcode labels (case/12)\n\nTotal items: 2",
+  "expected": [
+    {
+      "rawText": "S8-1816  4 cs Nitrile gloves, powder-free, medium 10/cs",
+      "sku": "SKU-75",
+      "quantity": 40
+    },
+    {
+      "rawText": "S4-3047  6 cases thermal 50 x 25 mm Barcode labels (case/12)",
+      "sku": "SKU-109",
+      "quantity": 72
+    }
+  ]
+}
