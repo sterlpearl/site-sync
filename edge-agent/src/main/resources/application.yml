@@ -53,6 +53,11 @@ edge:
   heartbeat:
     enabled: true
     interval: ${HEARTBEAT_INTERVAL:60s}
+  # Pulls READY receipts from intake-service through ingest-api and applies them as RECEIVED scans
+  # by device `intake` (SPEC 6.1, M8). Off unless the stack runs intake-service.
+  receipts:
+    enabled: ${EDGE_RECEIPTS_ENABLED:false}
+    interval: ${EDGE_RECEIPTS_INTERVAL:30s}
   # The site certificate (ADR 0013, SPEC 6.1). Enrolled once by scripts/enrol-site.sh; renewed here.
   identity:
     enabled: ${EDGE_IDENTITY_ENABLED:false}

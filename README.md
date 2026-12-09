@@ -266,6 +266,10 @@ docs/adr/          architecture decisions
 14. [The cheapest AWS test environment](docs/adr/0014-cheapest-aws-test-environment.md)
 15. [EKS alongside ECS, with a weighted cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md) (proposed)
 
+<!-- 15 to 20: EKS (PR #34) and M8. -->
+
+21. [Edge SQLite work on platform threads, with no in-process write lock (for now)](docs/adr/0021-edge-sqlite-on-platform-threads.md)
+
 ## Versions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.

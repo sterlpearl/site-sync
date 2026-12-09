@@ -13,6 +13,12 @@ Neither fits this system:
 - **Deduplication.** FIFO dedupes within a 5-minute window. A site that was offline for a day resends its events long after that window has closed, so the duplicates would get through anyway. Dedupe has to live in the database regardless.
 - **Ordering.** The cloud never relies on arrival order. Each site's events carry a gapless `siteSeq`, and the level is recomputed from them in sequence order ([ADR 0004](0004-recompute-instead-of-incremental-update.md)). Delivery order doesn't matter.
 
+## Why you'd care
+
+What matters at HQ is that every delivery and sale counts exactly once. A store that was offline for a day resends its scans when it reconnects, some of them twice. A FIFO queue only catches repeats sent within 5 minutes of each other, so it wouldn't stop HQ counting those scans twice. The database rule does, so we use the simpler queue and don't pay for ordering we never use.
+
+The queue also sets aside an event that keeps failing (after 5 tries) and keeps delivering the rest, so one bad scan doesn't hold up everyone else's numbers.
+
 ## Decision
 
 Use a standard queue, `inventory-events`, with a dead-letter queue, `inventory-events-dlq`. The redrive policy moves a message to the DLQ after 5 receives.
