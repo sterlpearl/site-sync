@@ -31,6 +31,7 @@ export const FIXTURES_DIR = new URL('../fixtures/llm/', import.meta.url);
 
 /** INTAKE_LLM=fake: answers from fixtures, so tests and drills need no API key (SPEC 6.8). */
 export class FakeLlmClient implements LlmClient {
+  readonly model = FAKE_MODEL;
   private readonly fixtures: z.output<typeof FakeFixture>[];
   private readonly calls = new Map<FakeAnswer[], number>();
 

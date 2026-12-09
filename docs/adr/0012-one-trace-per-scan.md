@@ -11,6 +11,10 @@ Following one scan from the edge through ingest-api, SQS, and the processor into
 - **Time and batching at the edge.** A scan is acknowledged at once, but it reaches the cloud later, possibly hours later after an outage, inside a batch of up to 500 other scans.
 - **The queue.** SQS isn't HTTP, so trace context has to travel in the message.
 
+## Why you'd care
+
+When a store says "we scanned that delivery, but HQ doesn't show it", support can look up that one scan and see where it got to: still waiting at the store, queued, or failed on its way into the database. The scan's response includes its trace ID, so the store can quote it. Without this, answering means searching each service's logs by hand for that scan.
+
 ## Decision
 
 OpenTelemetry through Micronaut's tracing module (`micronaut-tracing-opentelemetry-http`, exporting OTLP), in all three services. Export is off unless `otel.traces.exporter` is set, so an edge with no collector exports nothing.

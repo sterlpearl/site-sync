@@ -10,6 +10,12 @@ The cloud has to put each site's events in order: a `COUNTED` event overrides ev
 
 The cloud also needs to know when it's missing events, for example while a site is still draining a backlog after an outage.
 
+## Why you'd care
+
+Store clocks are often wrong. If HQ put events in order by time, a stock count taken after a sale could be treated as coming before it, because one clock was off. HQ would then show the wrong stock for that item until the next count, and nobody would know why. Numbering each store's scans 1, 2, 3… keeps them in the order the store actually did them, whatever its clock says.
+
+The numbers also show what's missing. HQ can say "Site A has sent up to scan 1,200 and is 40 behind", rather than quietly showing stale stock.
+
 ## Decision
 
 Every event carries `siteSeq`: a per-site, gapless sequence starting at 1, assigned by the edge.

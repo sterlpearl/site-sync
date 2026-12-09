@@ -3,6 +3,8 @@ import type { ExtractedLine } from './extraction.ts';
 
 /** The model behind intake (SPEC 6.8), chosen by INTAKE_LLM. Callers validate every output with zod. */
 export interface LlmClient {
+  /** The model asked; recorded on a document when no answer came back. */
+  readonly model: string;
   /** Reads a document's item lines. */
   extract(documentText: string, signal: AbortSignal): Promise<ModelCall>;
   /** Picks the candidate that is the same product as the line, or none, with a confidence. */

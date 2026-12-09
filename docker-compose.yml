@@ -135,6 +135,8 @@ services:
       INGEST_TLS_ENABLED: "true"
       INGEST_TLS_DIR: /identity
       STEP_CA_URL: https://step-ca:9000
+      # intake-service's site API (SPEC 6.2, M8). Unset in .env: the receipt routes are 404.
+      INTAKE_URL: ${INTAKE_URL:-}
     volumes:
       - ingest-api-identity:/identity
     depends_on:
@@ -172,6 +174,8 @@ services:
       # anthropic (default) or fake; the key comes from .env and may be empty (SPEC 6.8).
       INTAKE_LLM: ${INTAKE_LLM:-anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Set by the M8.5 eval sweep; the service's default applies when this is unset.
+      INTAKE_AUTO_ACCEPT_THRESHOLD: ${INTAKE_AUTO_ACCEPT_THRESHOLD:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
@@ -187,6 +191,9 @@ services:
       INGEST_URL: https://toxiproxy:8666
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
+      # Pull intake receipts (SPEC 6.1, M8); off unless .env turns it on. 5s keeps the drill short.
+      EDGE_RECEIPTS_ENABLED: ${EDGE_RECEIPTS_ENABLED:-false}
+      EDGE_RECEIPTS_INTERVAL: 5s
       EDGE_IDENTITY_ENABLED: "true"
       EDGE_IDENTITY_DIR: /identity
       STEP_CA_URL: https://step-ca:9000
@@ -209,6 +216,9 @@ services:
       INGEST_URL: https://toxiproxy:8667
       EDGE_DATA_DIR: /data
       HEARTBEAT_INTERVAL: 10s # shorter than ALERTS_OFFLINE_AFTER, as it must be
+      # Pull intake receipts (SPEC 6.1, M8); off unless .env turns it on. 5s keeps the drill short.
+      EDGE_RECEIPTS_ENABLED: ${EDGE_RECEIPTS_ENABLED:-false}
+      EDGE_RECEIPTS_INTERVAL: 5s
       EDGE_IDENTITY_ENABLED: "true"
       EDGE_IDENTITY_DIR: /identity
       STEP_CA_URL: https://step-ca:9000

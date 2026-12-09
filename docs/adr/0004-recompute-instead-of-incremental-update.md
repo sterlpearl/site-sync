@@ -11,6 +11,12 @@ The processor keeps `inventory_level` (on-hand per site and SKU) current as even
 - Events arrive out of order. A `COUNTED` that arrives after a later `SOLD` would wipe the sale out.
 - Events arrive more than once. Applying a duplicate would double-count it unless every update is perfectly guarded.
 
+## Why you'd care
+
+Late and repeated events are normal here: stores go offline, then resend. If HQ just added and subtracted each event as it arrived, a stock count that arrived late could wipe out a sale made after it, and a resent delivery could be added twice. HQ's numbers would drift away from what's on the shelf, with no way to see why. Recomputing from the store's own history means HQ's number for an item is always what that history says, whatever order the events came in.
+
+The amendment matters for the same reason. Without the row lock, two events for the same item processed at the same moment could lose one: in the test, HQ showed 8 on hand where the store had 13.
+
 ## Decision
 
 After each new event, recompute that one `(site_id, sku)` from the stored events (SPEC 6.4):

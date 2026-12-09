@@ -15,7 +15,7 @@ export const DEFAULT_MODEL = 'claude-sonnet-5-5';
  */
 export class AnthropicLlmClient implements LlmClient {
   private readonly client: Anthropic;
-  private readonly model: string;
+  readonly model: string;
 
   constructor(client: Anthropic, model: string) {
     this.client = client;
