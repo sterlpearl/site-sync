@@ -1,0 +1,38 @@
+{
+  "id": "gen-019",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-70932\nSupplier 4\nShip to: Site A, receiving dock 3\nDate: 2026-11-13\n\n2 cases Ink cartridge, blak, inkjet (case/5)\n5 cases clear 48 mm x 100 m Packing tape\n2 cases Toilet tissue, 2-ply, 200 sheets (case/48)\n19 bx Wood scr zinc countersunk 5 x 50 mm (200ct)\nFire extinguisher, CO2, 2 kg - 1\n9 bx 26/6 Staples (5000ct)\n\nSales tax 64.41\nSubtotal 401.01\nTotal 465.42\nTotal items: 6",
+  "expected": [
+    {
+      "rawText": "2 cases Ink cartridge, blak, inkjet (case/5)",
+      "sku": "SKU-189",
+      "quantity": 10
+    },
+    {
+      "rawText": "5 cases clear 48 mm x 100 m Packing tape",
+      "sku": "SKU-84",
+      "quantity": 180
+    },
+    {
+      "rawText": "2 cases Toilet tissue, 2-ply, 200 sheets (case/48)",
+      "sku": "SKU-140",
+      "quantity": 96
+    },
+    {
+      "rawText": "19 bx Wood scr zinc countersunk 5 x 50 mm (200ct)",
+      "sku": "SKU-126",
+      "quantity": 19
+    },
+    {
+      "rawText": "Fire extinguisher, CO2, 2 kg - 1",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "9 bx 26/6 Staples (5000ct)",
+      "sku": "SKU-51",
+      "quantity": 9
+    }
+  ]
+}

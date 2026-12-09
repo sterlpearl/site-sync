@@ -1,0 +1,38 @@
+{
+  "id": "gen-010",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-42218\nSupplier 1\nShip to: Site B, receiving dock 3\nDate: 2026-11-01\nPO 343051\n\n3 cases of 36 Packking tape, brown, 48 mm x 100 m  @ 7.14\n2 cs Lubricant spray, multi-purpose, 400 ml 12/cs  @ 45.94\n18 pack/50 Paper cups, 8 oz  @ 61.87\n2 cases Zip-lock bags, 4 mil, 150 x 200 mm  @ 72.21\n3 cases of 5 Poly mailer bags wht 250 x 350 mm  @ 56.21\n3 cs Microfibre cloths, 400 x 400 mm, yellow 10/cs  @ 39.99\n\nDelivery charge 51.30\nVAT 22.71\nSubtotal 678.71\nTotal 752.72\nTotal items: 6",
+  "expected": [
+    {
+      "rawText": "3 cases of 36 Packking tape, brown, 48 mm x 100 m  @ 7.14",
+      "sku": "SKU-85",
+      "quantity": 108
+    },
+    {
+      "rawText": "2 cs Lubricant spray, multi-purpose, 400 ml 12/cs  @ 45.94",
+      "sku": "SKU-199",
+      "quantity": 24
+    },
+    {
+      "rawText": "18 pack/50 Paper cups, 8 oz  @ 61.87",
+      "sku": "SKU-193",
+      "quantity": 18
+    },
+    {
+      "rawText": "2 cases Zip-lock bags, 4 mil, 150 x 200 mm  @ 72.21",
+      "sku": "SKU-104",
+      "quantity": 20
+    },
+    {
+      "rawText": "3 cases of 5 Poly mailer bags wht 250 x 350 mm  @ 56.21",
+      "sku": "SKU-106",
+      "quantity": 15
+    },
+    {
+      "rawText": "3 cs Microfibre cloths, 400 x 400 mm, yellow 10/cs  @ 39.99",
+      "sku": "SKU-155",
+      "quantity": 30
+    }
+  ]
+}

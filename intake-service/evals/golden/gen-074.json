@@ -1,0 +1,23 @@
+{
+  "id": "gen-074",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-80206\nSupplier 3\nShip to: Site B, receiving dock 2\nDate: 2026-11-18\n\n6 cs foam corded Ear plugs 200ct\nGrease cart lithium 400 g, 1 dz\n6 cs Shelf divider, wire, 300 mm 20ct\n\nSales tax 51.90\nSubtotal 558.77\nTotal 610.67",
+  "expected": [
+    {
+      "rawText": "6 cs foam corded Ear plugs 200ct",
+      "sku": "SKU-159",
+      "quantity": 1200
+    },
+    {
+      "rawText": "Grease cart lithium 400 g, 1 dz",
+      "sku": "SKU-73",
+      "quantity": 12
+    },
+    {
+      "rawText": "6 cs Shelf divider, wire, 300 mm 20ct",
+      "sku": "SKU-187",
+      "quantity": 120
+    }
+  ]
+}

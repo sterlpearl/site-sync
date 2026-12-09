@@ -1,0 +1,18 @@
+{
+  "id": "gen-067",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-9841\nSupplier 2\nShip to: Site A, receiving dock 4\nDate: 2026-11-04\nPO 720049\n\nS6-1711  6 cs thrml receipt paper 57 mm x 40 m 50ct\nS9-1558  21 x 32 GB USB flash drive\n\nFreight 33.67\nTax 14%: 53.13",
+  "expected": [
+    {
+      "rawText": "S6-1711  6 cs thrml receipt paper 57 mm x 40 m 50ct",
+      "sku": "SKU-112",
+      "quantity": 300
+    },
+    {
+      "rawText": "S9-1558  21 x 32 GB USB flash drive",
+      "sku": "SKU-192",
+      "quantity": 21
+    }
+  ]
+}

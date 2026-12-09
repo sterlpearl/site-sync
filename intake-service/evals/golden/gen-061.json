@@ -1,0 +1,28 @@
+{
+  "id": "gen-061",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-3099\nSupplier 9\nShip to: Site A, receiving dock 3\nDate: 2026-11-12\nPO 238335\n\nS8-7090  HAND SANITISER GEL 500 ML - 2 ctn x 12\nS6-2494  3 dozen Box cutter retractable 18 mm\nS7-0938  Potted plant, artificial, 60 cm - 2\nS7-4213  6 cs Kitchhen roll, 2-ply 24ct\n\nTax 13%: 78.79",
+  "expected": [
+    {
+      "rawText": "S8-7090  HAND SANITISER GEL 500 ML - 2 ctn x 12",
+      "sku": "SKU-147",
+      "quantity": 24
+    },
+    {
+      "rawText": "S6-2494  3 dozen Box cutter retractable 18 mm",
+      "sku": "SKU-172",
+      "quantity": 36
+    },
+    {
+      "rawText": "S7-0938  Potted plant, artificial, 60 cm - 2",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S7-4213  6 cs Kitchhen roll, 2-ply 24ct",
+      "sku": "SKU-30",
+      "quantity": 144
+    }
+  ]
+}

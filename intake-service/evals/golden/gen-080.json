@@ -1,0 +1,18 @@
+{
+  "id": "gen-080",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-8030\nSupplier 2\nShip to: Site B, receiving dock 4\nDate: 2026-11-18\n\nS8-4578  5 cs Cut-resistant work glovse, medium 12ct\nS1-4253  13 boxes of 200 Self-tapping scr pan head zinc 4.8 x 19 mm\n\nFreight 47.96\nTax 20%: 30.58",
+  "expected": [
+    {
+      "rawText": "S8-4578  5 cs Cut-resistant work glovse, medium 12ct",
+      "sku": "SKU-81",
+      "quantity": 60
+    },
+    {
+      "rawText": "S1-4253  13 boxes of 200 Self-tapping scr pan head zinc 4.8 x 19 mm",
+      "sku": "SKU-20",
+      "quantity": 13
+    }
+  ]
+}

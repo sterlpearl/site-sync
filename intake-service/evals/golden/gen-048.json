@@ -1,0 +1,33 @@
+{
+  "id": "gen-048",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-66088\nSupplier 9\nShip to: Site B, receiving dock 1\nDate: 2026-11-15\n\nS9-6877  2 cases Stapler desktop 25 sheet\nS5-8507  6 ea Electric kettle, 1.7 L\nS8-7777  3 box/500 Envelopes, DL, white, window\nS3-2357  Microfibre cloths, 400 x 400 mm, green - 6 ctn x 10\nS6-6548  6 cases BIN LINERS CLEAR RECYCLING 60 L\n\nFreight 52.55\nSales tax 13.13\nSubtotal 402.98\nTotal 468.66\nTotal items: 5",
+  "expected": [
+    {
+      "rawText": "S9-6877  2 cases Stapler desktop 25 sheet",
+      "sku": "SKU-52",
+      "quantity": 20
+    },
+    {
+      "rawText": "S5-8507  6 ea Electric kettle, 1.7 L",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S8-7777  3 box/500 Envelopes, DL, white, window",
+      "sku": "SKU-50",
+      "quantity": 3
+    },
+    {
+      "rawText": "S3-2357  Microfibre cloths, 400 x 400 mm, green - 6 ctn x 10",
+      "sku": "SKU-153",
+      "quantity": 60
+    },
+    {
+      "rawText": "S6-6548  6 cases BIN LINERS CLEAR RECYCLING 60 L",
+      "sku": "SKU-145",
+      "quantity": 60
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "gen-072",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-4217\nSupplier 7\nShip to: Site B, receiving dock 1\nDate: 2026-11-15\nPO 768005\n\n10 ea Extension lead, 6 socet, 3 m\nEar plugs, foam, corded - 4 ctn x 200\n11 pads STICKY NOTES 76 X 76 MM YELLOW\n9 bottles Bleach thick 750 ml\n4 cases FLAT WASHERS ZINC M8 (case/10)\n6 cs LED tube T8 1500 mm 22 W 10ct\n\nShipping & handling 44.70",
+  "expected": [
+    {
+      "rawText": "10 ea Extension lead, 6 socet, 3 m",
+      "sku": "SKU-57",
+      "quantity": 10
+    },
+    {
+      "rawText": "Ear plugs, foam, corded - 4 ctn x 200",
+      "sku": "SKU-159",
+      "quantity": 800
+    },
+    {
+      "rawText": "11 pads STICKY NOTES 76 X 76 MM YELLOW",
+      "sku": "SKU-170",
+      "quantity": 11
+    },
+    {
+      "rawText": "9 bottles Bleach thick 750 ml",
+      "sku": "SKU-32",
+      "quantity": 9
+    },
+    {
+      "rawText": "4 cases FLAT WASHERS ZINC M8 (case/10)",
+      "sku": "SKU-135",
+      "quantity": 40
+    },
+    {
+      "rawText": "6 cs LED tube T8 1500 mm 22 W 10ct",
+      "sku": "SKU-54",
+      "quantity": 60
+    }
+  ]
+}

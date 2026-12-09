@@ -1,0 +1,38 @@
+{
+  "id": "gen-046",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-29317\nSupplier 7\nShip to: Site B, receiving dock 3\nPO 973431\n\n12 bx Machine bolts hex zinc M6 x 30 (50ct)  @ 49.84\nShipping box, single wall, 400 x 300 x 200 mm, 5 dz  @ 86.41\n2 cases Gel pens, black  @ 12.81\n3 cases Wall plugs, nylon, 8 mm (case/10)  @ 41.60\n2 cases Thermal receitp paper, 80 mm x 80 m (case/20)  @ 35.14\n22 box/50 mach bolts hex zinc M12 x 60  @ 33.79\n\nShipping & handling 13.68\nVAT 47.08\nSubtotal 893.66\nTotal 954.42",
+  "expected": [
+    {
+      "rawText": "12 bx Machine bolts hex zinc M6 x 30 (50ct)  @ 49.84",
+      "sku": "SKU-128",
+      "quantity": 12
+    },
+    {
+      "rawText": "Shipping box, single wall, 400 x 300 x 200 mm, 5 dz  @ 86.41",
+      "sku": "SKU-95",
+      "quantity": 60
+    },
+    {
+      "rawText": "2 cases Gel pens, black  @ 12.81",
+      "sku": "SKU-46",
+      "quantity": 20
+    },
+    {
+      "rawText": "3 cases Wall plugs, nylon, 8 mm (case/10)  @ 41.60",
+      "sku": "SKU-138",
+      "quantity": 30
+    },
+    {
+      "rawText": "2 cases Thermal receitp paper, 80 mm x 80 m (case/20)  @ 35.14",
+      "sku": "SKU-111",
+      "quantity": 40
+    },
+    {
+      "rawText": "22 box/50 mach bolts hex zinc M12 x 60  @ 33.79",
+      "sku": "SKU-21",
+      "quantity": 22
+    }
+  ]
+}

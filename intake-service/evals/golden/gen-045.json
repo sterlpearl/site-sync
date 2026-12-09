@@ -1,0 +1,38 @@
+{
+  "id": "gen-045",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-86913\nSupplier 6\nShip to: Site A, receiving dock 3\nDate: 2026-11-03\n\n3 cases Wood screws, zinc, cuontersunk, 6 x 80 mm (case/10)\n5 cs 500 mm x 300 m 20 micron Stretch wrap 6ct\n9 x High-visibility vest, orange, large\n15 bx Strapping seals 13 mm (2000ct)\n2 cases of 12 Box cutteer, retractable, 18 mm\n8 roll/50 clear recycling 60 L Bin liners\n\nFreight 8.26\nSales tax 78.37\nSubtotal 591.75\nTotal 678.38",
+  "expected": [
+    {
+      "rawText": "3 cases Wood screws, zinc, cuontersunk, 6 x 80 mm (case/10)",
+      "sku": "SKU-18",
+      "quantity": 30
+    },
+    {
+      "rawText": "5 cs 500 mm x 300 m 20 micron Stretch wrap 6ct",
+      "sku": "SKU-101",
+      "quantity": 30
+    },
+    {
+      "rawText": "9 x High-visibility vest, orange, large",
+      "sku": "SKU-38",
+      "quantity": 9
+    },
+    {
+      "rawText": "15 bx Strapping seals 13 mm (2000ct)",
+      "sku": "SKU-182",
+      "quantity": 15
+    },
+    {
+      "rawText": "2 cases of 12 Box cutteer, retractable, 18 mm",
+      "sku": "SKU-172",
+      "quantity": 24
+    },
+    {
+      "rawText": "8 roll/50 clear recycling 60 L Bin liners",
+      "sku": "SKU-145",
+      "quantity": 8
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "gen-076",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "PACKING SLIP PS-5444\nSupplier 4\nShip to: Site B, receiving dock 1\nDate: 2026-11-03\n\nS2-7311  4 ea Electric kettle, 1.7 L\nS8-6127  3 cases of 10 Plastic cutlery set, compostable\nS2-5286  5 dozen USB flash drive, 32 GB\nS4-5019  4 doz Extension lead, 4 socket, 2 m\nS5-4850  stor bin stack yel M x3\nS2-0977  Packing tape clr 48 mm x 100 m - 13 rolls\n\nVAT 36.44\nTotal items: 6",
+  "expected": [
+    {
+      "rawText": "S2-7311  4 ea Electric kettle, 1.7 L",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S8-6127  3 cases of 10 Plastic cutlery set, compostable",
+      "sku": "SKU-70",
+      "quantity": 30
+    },
+    {
+      "rawText": "S2-5286  5 dozen USB flash drive, 32 GB",
+      "sku": "SKU-192",
+      "quantity": 60
+    },
+    {
+      "rawText": "S4-5019  4 doz Extension lead, 4 socket, 2 m",
+      "sku": "SKU-178",
+      "quantity": 48
+    },
+    {
+      "rawText": "S5-4850  stor bin stack yel M x3",
+      "sku": "SKU-63",
+      "quantity": 3
+    },
+    {
+      "rawText": "S2-0977  Packing tape clr 48 mm x 100 m - 13 rolls",
+      "sku": "SKU-84",
+      "quantity": 13
+    }
+  ]
+}

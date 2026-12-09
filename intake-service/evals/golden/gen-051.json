@@ -1,0 +1,38 @@
+{
+  "id": "gen-051",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-4921\nSupplier 1\nShip to: Site A, receiving dock 4\nDate: 2026-11-26\n\n11 boxes of 1000 Sugar sticks\n6 x Microwave oven, 20 L\nBOX CUTTER RETRACTABLE 18 MM, 2 dz\n5 cases of 10 Bin lnrs blk 120 L\nHeadset, noise-cancelling - 1\n4 x Desk fan, 30 cm, oscillating\n\nFreight 21.46",
+  "expected": [
+    {
+      "rawText": "11 boxes of 1000 Sugar sticks",
+      "sku": "SKU-196",
+      "quantity": 11
+    },
+    {
+      "rawText": "6 x Microwave oven, 20 L",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "BOX CUTTER RETRACTABLE 18 MM, 2 dz",
+      "sku": "SKU-172",
+      "quantity": 24
+    },
+    {
+      "rawText": "5 cases of 10 Bin lnrs blk 120 L",
+      "sku": "SKU-144",
+      "quantity": 50
+    },
+    {
+      "rawText": "Headset, noise-cancelling - 1",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "4 x Desk fan, 30 cm, oscillating",
+      "sku": null,
+      "quantity": null
+    }
+  ]
+}

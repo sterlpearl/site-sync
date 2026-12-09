@@ -1,0 +1,18 @@
+{
+  "id": "gen-063",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "INVOICE INV-85505\nSupplier 3\nShip to: Site A, receiving dock 1\nDate: 2026-11-19\nPO 866593\n\n24 boxes Vinyl gloves pwdr-free M  @ 35.77\nVinyl glvs pwdr-free small - 22 boxes  @ 26.25\n\nVAT 25.77\nSubtotal 575.91\nTotal 601.68",
+  "expected": [
+    {
+      "rawText": "24 boxes Vinyl gloves pwdr-free M  @ 35.77",
+      "sku": "SKU-2",
+      "quantity": 24
+    },
+    {
+      "rawText": "Vinyl glvs pwdr-free small - 22 boxes  @ 26.25",
+      "sku": "SKU-1",
+      "quantity": 22
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "gen-059",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-3549\nSupplier 9\nShip to: Site A, receiving dock 3\nDate: 2026-11-10\n\n4 doz Lithium coin cell CR2032\n4 mil 100 x 150 mm Zip-lock bags - 3 ctn x 10\n\nVAT 45.97",
+  "expected": [
+    {
+      "rawText": "4 doz Lithium coin cell CR2032",
+      "sku": "SKU-118",
+      "quantity": 48
+    },
+    {
+      "rawText": "4 mil 100 x 150 mm Zip-lock bags - 3 ctn x 10",
+      "sku": "SKU-103",
+      "quantity": 30
+    }
+  ]
+}

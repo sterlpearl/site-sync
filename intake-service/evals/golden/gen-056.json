@@ -1,0 +1,33 @@
+{
+  "id": "gen-056",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-14416\nSupplier 8\nShip to: Site B, receiving dock 2\nDate: 2026-11-25\nPO 989001\n\nS5-0869  6 cases cardboard 50 x 50 x 1000 mm Corner protectors (case/100)  @ 46.04\nS1-7544  9 boxes of 50 Machine bolts, hex, zinc, M12 x 60  @ 48.87\nS7-6186  20 pr sfty boots, stl toe, size 9  @ 24.63\nS2-7071  9 box/50 Green tea bags  @ 42.26\nS8-4856  Gresae cartridge, lithium, 400 g - 11 each  @ 5.65\n\nTax 12%: 59.31\nSubtotal 59.77\nTotal 119.08",
+  "expected": [
+    {
+      "rawText": "S5-0869  6 cases cardboard 50 x 50 x 1000 mm Corner protectors (case/100)  @ 46.04",
+      "sku": "SKU-183",
+      "quantity": 600
+    },
+    {
+      "rawText": "S1-7544  9 boxes of 50 Machine bolts, hex, zinc, M12 x 60  @ 48.87",
+      "sku": "SKU-21",
+      "quantity": 9
+    },
+    {
+      "rawText": "S7-6186  20 pr sfty boots, stl toe, size 9  @ 24.63",
+      "sku": "SKU-42",
+      "quantity": 20
+    },
+    {
+      "rawText": "S2-7071  9 box/50 Green tea bags  @ 42.26",
+      "sku": "SKU-72",
+      "quantity": 9
+    },
+    {
+      "rawText": "S8-4856  Gresae cartridge, lithium, 400 g - 11 each  @ 5.65",
+      "sku": "SKU-73",
+      "quantity": 11
+    }
+  ]
+}

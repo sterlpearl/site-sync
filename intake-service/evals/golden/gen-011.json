@@ -1,0 +1,38 @@
+{
+  "id": "gen-011",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-3562\nSupplier 8\nShip to: Site A, receiving dock 3\nDate: 2026-11-13\n\nS3-1741  4 ea Potted plant, artificial, 60 cm\nS9-4957  Claw hammer, 450 g - 6\nS9-2580  1 case Nitrile gloves, powder-free, small (case/10)\nS9-3281  Strapping polypropylene 12 mm x 1000 m - 17 rolls\nS4-6225  9 x Dustpan and brush set\nS4-4127  1 doz LED tube, T8, 1500 mm, 22 W\n\nDelivery charge 33.77",
+  "expected": [
+    {
+      "rawText": "S3-1741  4 ea Potted plant, artificial, 60 cm",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S9-4957  Claw hammer, 450 g - 6",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S9-2580  1 case Nitrile gloves, powder-free, small (case/10)",
+      "sku": "SKU-74",
+      "quantity": 10
+    },
+    {
+      "rawText": "S9-3281  Strapping polypropylene 12 mm x 1000 m - 17 rolls",
+      "sku": "SKU-181",
+      "quantity": 17
+    },
+    {
+      "rawText": "S4-6225  9 x Dustpan and brush set",
+      "sku": "SKU-36",
+      "quantity": 9
+    },
+    {
+      "rawText": "S4-4127  1 doz LED tube, T8, 1500 mm, 22 W",
+      "sku": "SKU-54",
+      "quantity": 12
+    }
+  ]
+}

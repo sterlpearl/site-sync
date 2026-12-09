@@ -1,0 +1,23 @@
+{
+  "id": "gen-043",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-7568\nSupplier 6\nShip to: Site A, receiving dock 2\nDate: 2026-11-14\n\nS1-0388  1 cs Vinyl gloves, powder-free, exttra large 10ct\nS7-0529  6 cases Packing tape brown 48 mm x 100 m\nS4-2498  6 cases Spring wshr zinc M10",
+  "expected": [
+    {
+      "rawText": "S1-0388  1 cs Vinyl gloves, powder-free, exttra large 10ct",
+      "sku": "SKU-4",
+      "quantity": 10
+    },
+    {
+      "rawText": "S7-0529  6 cases Packing tape brown 48 mm x 100 m",
+      "sku": "SKU-85",
+      "quantity": 216
+    },
+    {
+      "rawText": "S4-2498  6 cases Spring wshr zinc M10",
+      "sku": "SKU-27",
+      "quantity": 60
+    }
+  ]
+}

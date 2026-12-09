@@ -1,0 +1,38 @@
+{
+  "id": "gen-016",
+  "source": "generated",
+  "siteId": "site-b",
+  "text": "INVOICE INV-32037\nSupplier 3\nShip to: Site B, receiving dock 2\nDate: 2026-11-14\n\nS8-3777  16 boxes of 100 nyl lock nuts, zinc, M6  @ 86.23\nS5-3802  9 pk Hook and loop cable straps, 200 mm (50ct)  @ 1.41\nS7-3471  Shipping box, single wall, 700 x 500 x 500 mm, 3 dz  @ 80.93\nS4-0534  14 bx Vinyl gloves, powder-free, large  @ 10.71\nS3-0719  17 rolls Printer ribbon, thermal transfer, resin, 110 mm x 300 m  @ 59.94\nS3-4857  2 cs Masking tape, 48 mm x 50 m 24/cs  @ 66.14\n\nSales tax 64.76\nSubtotal 498.27\nTotal 563.03",
+  "expected": [
+    {
+      "rawText": "S8-3777  16 boxes of 100 nyl lock nuts, zinc, M6  @ 86.23",
+      "sku": "SKU-23",
+      "quantity": 16
+    },
+    {
+      "rawText": "S5-3802  9 pk Hook and loop cable straps, 200 mm (50ct)  @ 1.41",
+      "sku": "SKU-123",
+      "quantity": 9
+    },
+    {
+      "rawText": "S7-3471  Shipping box, single wall, 700 x 500 x 500 mm, 3 dz  @ 80.93",
+      "sku": "SKU-8",
+      "quantity": 36
+    },
+    {
+      "rawText": "S4-0534  14 bx Vinyl gloves, powder-free, large  @ 10.71",
+      "sku": "SKU-3",
+      "quantity": 14
+    },
+    {
+      "rawText": "S3-0719  17 rolls Printer ribbon, thermal transfer, resin, 110 mm x 300 m  @ 59.94",
+      "sku": "SKU-68",
+      "quantity": 17
+    },
+    {
+      "rawText": "S3-4857  2 cs Masking tape, 48 mm x 50 m 24/cs  @ 66.14",
+      "sku": "SKU-87",
+      "quantity": 48
+    }
+  ]
+}

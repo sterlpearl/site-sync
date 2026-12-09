@@ -1,0 +1,33 @@
+{
+  "id": "gen-073",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-7267\nSupplier 6\nShip to: Site A, receiving dock 4\nDate: 2026-11-23\nPO 282790\n\n5 cases Ballpoint pens, black\n4 rl Flor marking tape, 50 mm x 33 m, red\n3 ea Door mat, rubber, 60 x 90 cm\nCLIPBOARD A4 HARDBOARD - 24 each\n2 cases FFP2 Dust masks (case/10)\n\nSales tax 71.82",
+  "expected": [
+    {
+      "rawText": "5 cases Ballpoint pens, black",
+      "sku": "SKU-166",
+      "quantity": 50
+    },
+    {
+      "rawText": "4 rl Flor marking tape, 50 mm x 33 m, red",
+      "sku": "SKU-90",
+      "quantity": 4
+    },
+    {
+      "rawText": "3 ea Door mat, rubber, 60 x 90 cm",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "CLIPBOARD A4 HARDBOARD - 24 each",
+      "sku": "SKU-171",
+      "quantity": 24
+    },
+    {
+      "rawText": "2 cases FFP2 Dust masks (case/10)",
+      "sku": "SKU-163",
+      "quantity": 20
+    }
+  ]
+}

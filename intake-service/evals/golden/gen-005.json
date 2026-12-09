@@ -1,0 +1,38 @@
+{
+  "id": "gen-005",
+  "source": "generated",
+  "siteId": "site-a",
+  "text": "PACKING SLIP PS-5660\nSupplier 4\nShip to: Site A, receiving dock 1\nDate: 2026-11-07\nPO 894346\n\nS4-6955  6 cases shpg box, sgl wall, 700 x 500 x 500 mm (case/25)\nS9-4522  black heavy duty 120 L Bin liners - 6 ctn x 10\nS6-2139  4 dozen USB flash drive, 32 GB\nS1-8293  18 bx zinc M8 Nylon lock nuts (100ct)\nS6-3734  Office chair, ergonomic, mesh back - 2\nS2-2102  3 cases of 10 Green tea bags",
+  "expected": [
+    {
+      "rawText": "S4-6955  6 cases shpg box, sgl wall, 700 x 500 x 500 mm (case/25)",
+      "sku": "SKU-8",
+      "quantity": 150
+    },
+    {
+      "rawText": "S9-4522  black heavy duty 120 L Bin liners - 6 ctn x 10",
+      "sku": "SKU-28",
+      "quantity": 60
+    },
+    {
+      "rawText": "S6-2139  4 dozen USB flash drive, 32 GB",
+      "sku": "SKU-192",
+      "quantity": 48
+    },
+    {
+      "rawText": "S1-8293  18 bx zinc M8 Nylon lock nuts (100ct)",
+      "sku": "SKU-24",
+      "quantity": 18
+    },
+    {
+      "rawText": "S6-3734  Office chair, ergonomic, mesh back - 2",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "S2-2102  3 cases of 10 Green tea bags",
+      "sku": "SKU-72",
+      "quantity": 30
+    }
+  ]
+}
