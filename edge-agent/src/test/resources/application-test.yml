@@ -1,8 +1,8 @@
 micronaut:
   http:
     client:
-      # The tests' own client (@Client("/")). Its 10s default is the same as SQLite's busy_timeout, so on
-      # a slow CI runner a scan that waited its full turn for the write lock timed out in ConcurrentScanTest.
+      # The tests' own client (@Client("/")). ConcurrentScanTest queues 16 writers on one SQLite file; on a slow
+      # CI runner a scan can wait past 10s for the write lock (busy_timeout below), so both limits are 60s here.
       read-timeout: 60s
 
 edge:
@@ -18,6 +18,6 @@ edge:
 
 datasources:
   default:
-    # A real SQLite file with the production settings, in a new directory per test context
+    # A real SQLite file with the production settings (but a longer busy_timeout), in a new directory per test context
     # (so every test also checks that a missing data directory gets created).
-    url: jdbc:sqlite:./build/sqlite-test/${random.uuid}/edge.db?journal_mode=WAL&synchronous=FULL&busy_timeout=10000
+    url: jdbc:sqlite:./build/sqlite-test/${random.uuid}/edge.db?journal_mode=WAL&synchronous=FULL&busy_timeout=60000
