@@ -30,12 +30,23 @@ A fair Java lock (for example `ReentrantLock(true)`) taken before each write tra
 
 It adds no speed, because SQLite already writes one at a time. What it adds is a guarantee that a scan never fails just because other writes were queued ahead of it. With platform threads, that only happens if the writes ahead take more than 10s in total. A write takes milliseconds, so that needs a very slow disk or thousands of scans at once. Every write path (scans, receipts, marking events sent, pruning) would have to take the lock, or that path loses the guarantee.
 
-Revisit if a site reports scan errors under load, or if a later change needs strict arrival-order writes.
+#### Why anyone at a site would care
+
+The lock gains no speed and no correctness: sequence numbers and on-hand are already right without it. What it prevents is a valid scan being rejected (a false negative) only because it waited too long.
+
+Without it, when the edge-agent is under unusual strain (a struggling disk, or a big burst of scanning), a worker scans a box, waits several seconds, and gets an error. The scan isn't recorded. Nothing already recorded is lost, and the error is visible, so usually they just scan again. In real life that means:
+
+- **Most likely: annoyance.** Staff see errors on scans that should have worked, have to redo them, and report the system as flaky.
+- **Less likely: a missed item.** If nobody rescans, that item is missing from on-hand until a later count (`COUNTED`) corrects it.
+
+Under normal load neither happens: a write takes milliseconds, so the 10s limit needs thousands of scans queued at once or a very slow disk.
+
+**When to build it:** if a site complains about scan errors under load, or if a later change needs strict arrival-order writes.
 
 ## Consequences
 
 - No carrier starvation: the lock holder can always run, so contention costs milliseconds, not a 10s stall and a `500`.
 - **Cost:** one platform thread per in-flight request (Micronaut's IO pool grows as needed). At a site's scan rate that's a handful of threads.
-- **Cost:** a scan can still fail with `500` if the queue of writes ahead of it takes more than `busy_timeout` (10s). This is accepted for now (above).
+- **Cost:** a scan can still fail with `500` if the queue of writes ahead of it takes more than `busy_timeout` (10s). At a site that shows up as an occasional error that staff have to rescan. This is accepted for now (above).
 - Any new code that touches SQLite must run on a platform thread. The one-carrier test setting catches the scan path; other paths rely on review and this ADR.
 - Verified by `ConcurrentScanTest` with one carrier: it stalled for more than 10 minutes before the change and takes 2.8s after it. CI on PR #51 passed in normal time.
