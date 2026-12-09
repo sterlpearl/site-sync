@@ -1,0 +1,34 @@
+/** The model behind intake (SPEC 6.8), chosen by INTAKE_LLM. Callers validate every output with zod. */
+export interface LlmClient {
+  extract(documentText: string, signal: AbortSignal): Promise<ModelCall>;
+}
+
+/** One model answer: its output, parsed from JSON if it was JSON, and the model that gave it. */
+export interface ModelCall {
+  output: unknown;
+  model: string;
+}
+
+/** The model couldn't answer: the API failed, was unreachable, or declined. Lines then go to review. */
+export class LlmUnavailableError extends Error {
+  override readonly name = 'LlmUnavailableError';
+}
+
+/** Parses model text as JSON. Text that isn't JSON is returned as is, and fails validation. */
+export function parseOutput(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** The client INTAKE_LLM names. Without credentials the anthropic client still starts; its calls fail and lines go to review. */
+export async function createLlmClient(config: { INTAKE_LLM: 'anthropic' | 'fake'; INTAKE_MODEL: string }): Promise<LlmClient> {
+  if (config.INTAKE_LLM === 'fake') {
+    const { FakeLlmClient } = await import('./fake-llm.ts');
+    return FakeLlmClient.fromDirectory();
+  }
+  const [{ default: Anthropic }, { AnthropicLlmClient }] = await Promise.all([import('@anthropic-ai/sdk'), import('./anthropic-llm.ts')]);
+  return new AnthropicLlmClient(new Anthropic(), config.INTAKE_MODEL);
+}

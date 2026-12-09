@@ -169,6 +169,9 @@ services:
       DATABASE_URL: postgres://sitesync@postgres:5432/sitesync
       PGPASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
       INTAKE_SITES: site-a,site-b
+      # anthropic (default) or fake; the key comes from .env and may be empty (SPEC 6.8).
+      INTAKE_LLM: ${INTAKE_LLM:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
