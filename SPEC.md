@@ -504,7 +504,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
   *Done when:* tests show (a) the same document twice creates no new receipts; (b) ingest-api drops a client's `X-Site-Id`, and returns `403` for another site's receipts; (c) a receipt pulled twice produces one event; (d) a model outage sends every line to REVIEW; and (e) a new `scripts/drill-intake.sh` passes, using `INTAKE_LLM=fake`. The drill submits a document for Site A, cuts Site A through Toxiproxy, checks its READY receipts wait, restores the link, then checks each receipt was applied once and Site A's local on-hand matches the cloud's. `scripts/drill-outage.sh` still passes.
 - **M8.5 Eval suite.** The golden set, runner, report and CI gates below.
   *Done when:* `npm run eval` prints the metrics table, and CI fails a PR that breaks a gate.
-- **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0015 to 0019; the latest report in `intake-service/evals/report.md`.
+- **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0016 to 0020 (0015 is the EKS ADR, PR #34); the latest report in `intake-service/evals/report.md`.
 
 Eval suite (M8.5), in `intake-service/evals/`:
 
