@@ -67,6 +67,23 @@ describe('AnthropicLlmClient', () => {
     expect(request?.headers['anthropic-beta']).toContain('server-side-fallback-2026-07-01');
   });
 
+  it('sends a match as the line and its candidates in JSON, with the match prompt and schema', async () => {
+    reply = message({ content: [{ type: 'text', text: '{"sku":"SKU-84","confidence":0.9}' }] });
+    const line = { rawText: '6 rl tape clr', description: 'tape clr', count: '6', unit: 'rl', packSize: null };
+    const candidates = [{ sku: 'SKU-84', description: 'Packing tape, clear, 48 mm x 100 m', unit: 'roll', packSize: 36, distance: 0.1 }];
+    const call = await llm.match(line, candidates, AbortSignal.timeout(5_000));
+    expect(call).toEqual({ output: { sku: 'SKU-84', confidence: 0.9 }, model: 'claude-sonnet-5-5' });
+
+    const body = requests[0]?.body;
+    expect(body).toMatchObject({ fallbacks: 'default', output_config: { effort: 'low', format: { type: 'json_schema' } } });
+    expect(body?.['system']).toContain('match one line');
+    const messages = body?.['messages'] as { content: string }[];
+    expect(JSON.parse(messages[0]?.content ?? '')).toEqual({
+      line: { rawText: '6 rl tape clr', description: 'tape clr', unit: 'rl', packSize: null },
+      candidates: [{ sku: 'SKU-84', description: 'Packing tape, clear, 48 mm x 100 m', unit: 'roll', unitsPerCase: 36 }],
+    });
+  });
+
   it('reports the model that answered, which may be a fallback', async () => {
     reply = message({ model: 'claude-sonnet-5', content: [{ type: 'text', text: '{"lines":[]}' }] });
     expect((await llm.extract('doc', AbortSignal.timeout(5_000))).model).toBe('claude-sonnet-5');

@@ -1,7 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { LlmUnavailableError, parseOutput, type LlmClient, type ModelCall } from './llm.ts';
-import { EXTRACT_SYSTEM_PROMPT, ModelExtraction } from './prompts.ts';
+import type { Candidate } from './catalog.ts';
+import type { ExtractedLine } from './extraction.ts';
+import { EXTRACT_SYSTEM_PROMPT, MATCH_SYSTEM_PROMPT, matchMessage, ModelExtraction, ModelMatch } from './prompts.ts';
 
 /** Default INTAKE_MODEL (owner's choice, 2026-12-08). The M8.5 evals measure it. */
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -20,7 +22,20 @@ export class AnthropicLlmClient implements LlmClient {
     this.model = model;
   }
 
-  async extract(documentText: string, signal: AbortSignal): Promise<ModelCall> {
+  extract(documentText: string, signal: AbortSignal): Promise<ModelCall> {
+    return this.call(EXTRACT_SYSTEM_PROMPT, `<document>\n${documentText}\n</document>`, zodOutputFormat(ModelExtraction), signal);
+  }
+
+  match(line: ExtractedLine, candidates: Candidate[], signal: AbortSignal): Promise<ModelCall> {
+    return this.call(MATCH_SYSTEM_PROMPT, matchMessage(line, candidates), zodOutputFormat(ModelMatch), signal);
+  }
+
+  private async call(
+    system: string,
+    content: string,
+    format: ReturnType<typeof zodOutputFormat>,
+    signal: AbortSignal,
+  ): Promise<ModelCall> {
     let response: Anthropic.Beta.BetaMessage;
     try {
       response = await this.client.beta.messages.create(
@@ -29,10 +44,10 @@ export class AnthropicLlmClient implements LlmClient {
           max_tokens: 16000,
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
-          // Copying fields out of a document needs little reasoning; the evals (M8.5) can raise it.
-          output_config: { effort: 'low', format: zodOutputFormat(ModelExtraction) },
-          system: EXTRACT_SYSTEM_PROMPT,
-          messages: [{ role: 'user', content: `<document>\n${documentText}\n</document>` }],
+          // Reading fields and picking from five candidates need little reasoning; the evals (M8.5) can raise it.
+          output_config: { effort: 'low', format },
+          system,
+          messages: [{ role: 'user', content }],
         },
         { signal },
       );
