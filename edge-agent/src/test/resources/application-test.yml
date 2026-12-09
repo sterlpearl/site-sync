@@ -1,3 +1,10 @@
+micronaut:
+  http:
+    client:
+      # The tests' own client (@Client("/")). Its 10s default is the same as SQLite's busy_timeout, so on
+      # a slow CI runner a scan that waited its full turn for the write lock timed out in ConcurrentScanTest.
+      read-timeout: 60s
+
 edge:
   site-id: site-a
   # TestDeviceKey adds scanner-1's key to every test request.
