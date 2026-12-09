@@ -30,7 +30,7 @@ private fun LocalInventory.toOnHand() = OnHand(sku, onHand, updatedAt)
  *
  * Every controller that touches SQLite runs on [TaskExecutors.IO] (platform threads), not BLOCKING (virtual threads):
  * the driver waits for the write lock in native code, which pins the carrier, so the scan holding the lock could be
- * left with no carrier and every scan stalled until the busy timeout (SPEC 6.1).
+ * left with no carrier and every scan stalled until the busy timeout (SPEC 6.1, ADR 0021).
  */
 @Controller("/scans")
 @ExecuteOn(TaskExecutors.IO)
