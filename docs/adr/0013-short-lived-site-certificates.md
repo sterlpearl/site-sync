@@ -35,6 +35,15 @@ We follow all of that for the certificates. **We don't use Roles Anywhere itself
 
 The certificate already proves the site's identity. The simpler use of it is to present it directly to ingest-api over **mutual TLS**.
 
+## Why you'd care
+
+Each store's edge box carries a credential that proves which store it is. Whoever copies it (from a stolen box or a leaked config file) can send fake sales and deliveries in that store's name, and HQ's stock would be wrong for that store.
+
+- **Before:** each store had a long-lived token. A leaked token kept working until someone noticed, and cutting off one store meant a redeploy.
+- **Now:** a store's certificate lasts 24 hours and renews itself. A stolen one stops working within a day at most, or at once if revoked, and you can cut off one store without touching the others. Where the box has a TPM chip, the key can't be copied off it at all.
+
+The trade-off is a small certificate service (step-ca) to run and keep backed up.
+
 ## Decision
 
 Each site authenticates to ingest-api with a **24-hour X.509 client certificate** over mutual TLS. The certificate's subject CN is the site ID, and it comes from a CA we run ourselves.

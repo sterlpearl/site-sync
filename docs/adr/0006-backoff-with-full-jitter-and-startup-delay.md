@@ -8,6 +8,12 @@
 
 When a region loses connectivity, every site in it goes offline together and comes back together. If every edge retries on the same schedule, ingest-api sees the whole fleet in synchronized waves: a spike, silence, a bigger spike. The same happens when many sites restart at once, for example after a power cut.
 
+## Why you'd care
+
+When a regional outage ends (a storm, an internet provider's fault), every store in the region reconnects at once. If they all retried on the same schedule, HQ's intake would be hit in waves and could be overloaded, so every store would take longer to catch up, and HQ would show stale stock for longer. Spreading the retries out lets the backlog flow in steadily. The price is that one store may wait up to a minute longer to start catching up, which nobody would notice.
+
+The amendment helps the same way: when HQ knows it's struggling, it tells stores how long to wait, instead of letting them keep knocking.
+
 ## Decision
 
 The edge's sync worker retries with exponential backoff and **full jitter**: after the n-th consecutive failure it waits a uniformly random time in
