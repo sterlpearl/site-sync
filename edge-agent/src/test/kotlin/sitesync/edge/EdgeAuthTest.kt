@@ -59,7 +59,7 @@ class EdgeAuthTest {
     @Test
     fun `device keys are parsed strictly`() {
         assertEquals(mapOf("scanner-1" to "k1", "scanner-2" to "k2"), parseDeviceKeys(" scanner-1=k1 , scanner-2=k2 ,"))
-        for (bad in listOf("", "scanner-1", "scanner-1=", "=k1", "a=k1,a=k2", "a=k1,b=k1")) {
+        for (bad in listOf("", "scanner-1", "scanner-1=", "=k1", "a=k1,a=k2", "a=k1,b=k1", "intake=k1")) {
             assertThrows<IllegalArgumentException>("'$bad'") { parseDeviceKeys(bad) }
         }
     }

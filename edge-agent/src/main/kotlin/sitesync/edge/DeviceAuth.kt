@@ -45,6 +45,7 @@ fun parseDeviceKeys(text: String): Map<String, String> {
     require(pairs.isNotEmpty()) { "edge.device-keys is empty: set EDGE_DEVICE_KEYS to device=key pairs" }
     require(pairs.map { it.first }.toSet().size == pairs.size) { "edge.device-keys names a device twice" }
     require(pairs.map { it.second }.toSet().size == pairs.size) { "edge.device-keys gives two devices the same key" }
+    require(pairs.none { it.first == INTAKE_DEVICE }) { "edge.device-keys can't name a device '$INTAKE_DEVICE': receipts from intake are recorded as that device" }
     return pairs.toMap()
 }
 

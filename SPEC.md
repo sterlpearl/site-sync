@@ -370,11 +370,11 @@ Operator API (port 3000). No auth: compose publishes it on 127.0.0.1 only, like 
 - `POST /v1/sites/{siteId}/documents` with `{ text }`. `404` for a site not in `INTAKE_SITES`. Synchronous, with a 60s budget for model calls. Returns each line's extraction, candidates, match, confidence, quantity and decision.
 - `GET /v1/documents/{documentId}`.
 - `GET /v1/review?siteId=`: lines waiting for a person, oldest first.
-- `POST /v1/review/{documentId}/{lineNo}` with `{ action: ACCEPT | CORRECT | REJECT, sku?, quantity? }`. ACCEPT and CORRECT make the line's receipt READY. CORRECT needs a catalog `sku` and `quantity > 0`. A line already decided gets `409`.
+- `POST /v1/review/{documentId}/{lineNo}` with `{ action: ACCEPT | CORRECT | REJECT, sku?, quantity? }`. ACCEPT and CORRECT make the line's receipt READY. CORRECT needs a catalog `sku` and `quantity > 0`. ACCEPT keeps the line's match and quantity, so a line without both gets `400` (use CORRECT). A line already decided gets `409`; an unknown one, `404`.
 
 Site API (port 3001). Only ingest-api calls it (6.2):
 
-- `GET /internal/sites/{siteId}/receipts?limit=`: READY receipts, oldest first, `{ receiptId, sku, quantity }`. Default and maximum 50.
+- `GET /internal/sites/{siteId}/receipts?limit=`: `{ receipts: [{ receiptId, sku, quantity }] }`, the site's READY receipts, oldest first (by when they became READY). Default and maximum 50; a larger `limit` is capped.
 - `POST /internal/sites/{siteId}/receipts/{receiptId}:ack`: marks it APPLIED. Acking an APPLIED receipt is a no-op `204`; an unknown one is `404`.
 - Both need `X-Site-Id` equal to `{siteId}`, else `403`. intake-service trusts that header because only ingest-api can reach port 3001: compose doesn't publish it, and a deployment must keep it that way (9.15).
 
@@ -394,11 +394,12 @@ Tables (Postgres, schema `intake`). intake-service owns the schema and migrates 
 
 - `sku_catalog(sku PK, description, unit, pack_size, embedding vector(384))`, seeded from `intake-service/seed/catalog.json` (about 200 synthetic SKUs) by `npm run seed`
 - `document(document_id PK, site_id, text, model, prompt_version, created_at)`
-- `line(document_id, line_no, raw_text, extracted jsonb, candidates jsonb, matched_sku NULL, confidence, quantity NULL, decision, receipt_id UNIQUE, receipt_status, decided_at NULL, applied_at NULL, PRIMARY KEY (document_id, line_no))`
+- `line(document_id, line_no, raw_text, extracted jsonb NULL, candidates jsonb, matched_sku NULL, confidence NULL, quantity NULL, decision, review_reason NULL, receipt_id UNIQUE, receipt_status, ready_at NULL, decided_at NULL, applied_at NULL, PRIMARY KEY (document_id, line_no))`
+  - `extracted` and `confidence` are null when the model's answer couldn't be used (an outage, or invalid output twice); `review_reason` says why a line waits for a person; `ready_at` is when its receipt became READY
   - `decision`: AUTO, REVIEW, ACCEPTED, CORRECTED, REJECTED
   - `receipt_status`: NONE (under review or rejected), READY, APPLIED
 
-Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (set by the M8.5 sweep), `INTAKE_SITES` (default `site-a,site-b`).
+Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (set by the M8.5 sweep; 0.95 until then), `INTAKE_SITES` (default `site-a,site-b`).
 
 Not in M8: tracing (6.7), the AWS environment (7.1), PDFs and images.
 
@@ -503,7 +504,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
   *Done when:* tests show (a) the same document twice creates no new receipts; (b) ingest-api drops a client's `X-Site-Id`, and returns `403` for another site's receipts; (c) a receipt pulled twice produces one event; (d) a model outage sends every line to REVIEW; and (e) a new `scripts/drill-intake.sh` passes, using `INTAKE_LLM=fake`. The drill submits a document for Site A, cuts Site A through Toxiproxy, checks its READY receipts wait, restores the link, then checks each receipt was applied once and Site A's local on-hand matches the cloud's. `scripts/drill-outage.sh` still passes.
 - **M8.5 Eval suite.** The golden set, runner, report and CI gates below.
   *Done when:* `npm run eval` prints the metrics table, and CI fails a PR that breaks a gate.
-- **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0015 to 0019; the latest report in `intake-service/evals/report.md`.
+- **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0016 to 0020 (0015 is the EKS ADR, PR #34); the latest report in `intake-service/evals/report.md`.
 
 Eval suite (M8.5), in `intake-service/evals/`:
 

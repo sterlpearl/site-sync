@@ -15,6 +15,8 @@ COPY package.json ./
 COPY src ./src
 COPY migrations ./migrations
 COPY seed ./seed
+# Answers for INTAKE_LLM=fake, which the drills use (SPEC 6.8).
+COPY fixtures ./fixtures
 USER node
 EXPOSE 3000 3001
 HEALTHCHECK --interval=5s --retries=30 CMD ["node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
