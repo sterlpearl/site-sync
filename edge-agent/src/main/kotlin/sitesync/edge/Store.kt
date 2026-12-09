@@ -30,6 +30,14 @@ data class OutboxRow(
     val sentAt: Instant? = null,
 )
 
+/** A receipt from intake-service, applied as the scan [eventId] (SPEC 6.1, M8). */
+@MappedEntity("applied_receipt")
+data class AppliedReceipt(
+    @field:Id val receiptId: UUID,
+    val eventId: UUID,
+    val appliedAt: Instant,
+)
+
 @MappedEntity("site_sequence")
 data class SiteSequence(@field:Id val id: Int, val nextSeq: Long)
 
@@ -57,6 +65,9 @@ interface OutboxRepository : CrudRepository<OutboxRow, UUID> {
     /** Unsent rows have a null sent_at, so they're never deleted. */
     fun deleteBySentAtLessThan(cutoff: Instant): Long
 }
+
+@JdbcRepository(dialect = Dialect.SQLITE)
+interface AppliedReceiptRepository : CrudRepository<AppliedReceipt, UUID>
 
 @JdbcRepository(dialect = Dialect.SQLITE)
 interface SiteSequenceRepository : GenericRepository<SiteSequence, Int> {

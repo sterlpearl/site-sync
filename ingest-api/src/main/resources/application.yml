@@ -43,6 +43,11 @@ ingest:
   # The sites a certificate may name (SPEC 6.2); must not be empty. Retiring a site removes it
   # from here (SPEC 6.1).
   sites: ${INGEST_SITES:site-a,site-b}
+  # intake-service's site API (SPEC 6.2, 6.8). Unset: the receipt routes are 404, and the stack
+  # runs without intake-service. Slower than the timeout, or failing: 503 with Retry-After.
+  intake:
+    url: ${INTAKE_URL:}
+    timeout: 5s
   tls:
     enabled: ${INGEST_TLS_ENABLED:false}
     port: ${INGEST_TLS_PORT:8443}
