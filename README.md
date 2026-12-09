@@ -1,10 +1,14 @@
 # site-sync
 
+[![CI](https://github.com/sterlpearl/site-sync/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sterlpearl/site-sync/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Multi-site inventory sync in Kotlin and Micronaut, on SQS and Postgres.
 
 A business runs many physical sites. Each site scans inventory in and out on its local network, and its internet connection drops. Sites have to keep working offline, and leadership wants one accurate view of inventory across every site. site-sync gives each site an edge agent that records every scan locally and syncs to the cloud whenever it can, and a cloud pipeline that reaches the same counts however late, out of order, or duplicated those events arrive.
 
 Everything runs locally with Docker Compose. The full design is in [SPEC.md](SPEC.md).
+
+In progress: M8, an LLM receiving-intake service (`intake-service/`, TypeScript) that turns supplier packing slips into receipts the sites apply as ordinary scans. Its design is SPEC 6.8 and decisions 9.14 to 9.18.
 
 ## How it works
 
@@ -237,7 +241,8 @@ event-processor/   SQS consumer, Postgres writes, level recompute, reporting vie
 fleet-sim/         scale-test load generator: many edge-agents in one JVM
 docker-compose.yml local stack; Dockerfile builds every service
 docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
-infra/terraform/   AWS test environment (not applied yet)
+infra/terraform/   AWS test environment (applied for test sessions, then destroyed)
+intake-service/    TypeScript: LLM receiving intake, SKU matching, review queue (M8, in progress)
 scripts/           outage drill, load generator, DLQ replay
 docs/adr/          architecture decisions
 ```
@@ -264,3 +269,11 @@ docs/adr/          architecture decisions
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
 Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). Sites authenticate with short-lived per-site certificates, locally and in AWS ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)); there are no site tokens.
+
+## How this was built
+
+I wrote the spec ([SPEC.md](SPEC.md)), made the design decisions (the ADRs), and reviewed and merged every change. An AI coding agent (Claude Code) wrote most of the code from that spec, one milestone or issue per pull request, under the working rules in [CLAUDE.md](CLAUDE.md): tests against real Postgres and SQS through Testcontainers, `./gradlew build` and the failure drills passing before each merge. The issues and pull requests keep the history of each step.
+
+## License
+
+[MIT](LICENSE)
