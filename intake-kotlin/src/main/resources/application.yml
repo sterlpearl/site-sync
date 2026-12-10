@@ -25,6 +25,9 @@ flyway:
       locations: classpath:db/intake
 
 intake:
+  # anthropic (default) or fake (fixtures, for tests and drills; no key needed). SPEC 6.8.
+  llm: ${INTAKE_LLM:anthropic}
+  model: ${INTAKE_MODEL:claude-sonnet-5-5}
   embedding:
     # all-MiniLM-L6-v2's model.onnx and tokenizer.json (SPEC 6.9). The Docker image puts them here;
     # Gradle's test and run tasks point at build/embedding-model.

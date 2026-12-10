@@ -426,7 +426,8 @@ What differs from 6.8:
 - **Seed:** at startup it embeds and writes any catalog SKU missing from its table or different from the seed, so it needs no separate seed step. Vectors from one implementation are never mixed with the other's.
 - **Embeddings:** the same model, all-MiniLM-L6-v2 (384 dimensions) at the same Hugging Face revision as intake-service, run with ONNX Runtime; DJL's tokenizer reads the model's `tokenizer.json`, and our code does the mean pooling and normalization (9.22). The Docker image holds the model files, pinned by SHA-256, as the TypeScript image does.
 - **Model calls:** the Anthropic Java SDK, with the TypeScript client's request options (structured output against the shared schema, low effort, server-side fallback). Outputs are parsed into data classes and checked by code (every field present, SKU among the candidates, confidence in 0..1); invalid output gets one retry, as in 6.8.
-- **Concurrency:** coroutines. Lines are matched in parallel, and one `withTimeout` holds the 60s budget for all of a document's model calls.
+- **Concurrency:** coroutines. Lines are matched in parallel. A document's model calls share one 60s deadline, as in 6.8: each call runs under `withTimeout` for whatever is left of it.
+- **Fake model:** the fixtures are listed in an index the build writes, since a jar's resources can't be listed reliably.
 - **Ports:** both listeners belong to one Micronaut server, and a filter answers `404` to an operator route on 3001 or a site route on 3000.
 - **Config:** `DATABASE_URL` (JDBC form), `DATABASE_USER` and `DATABASE_PASSWORD`, like the other Kotlin services; the `INTAKE_*` names and defaults of 6.8, in `application.yml`.
 
