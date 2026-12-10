@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import type { CatalogItem } from '../src/catalog.ts';
 import { computeQuantity, normalizeUnit, parseCount, parsePackSize } from '../src/quantity.ts';
 
@@ -77,5 +79,25 @@ describe('computeQuantity', () => {
     ['zero', '0', 'pair', null, GLOVES_PAIR],
   ])('fails on %s, so the line goes to review', (_why, count, unit, packSize, item) => {
     expect(quantity(count, unit, packSize, item)).toMatchObject({ ok: false });
+  });
+});
+
+// The cases intake-kotlin runs too (SPEC 6.9).
+const QuantityCases = z.object({
+  cases: z.array(z.object({
+    why: z.string(),
+    item: z.object({ unit: z.string(), packSize: z.number().int().positive().nullable() }),
+    count: z.string(),
+    unit: z.string(),
+    packSize: z.string().nullable(),
+    quantity: z.number().int().positive().nullable(),
+  })).min(1),
+});
+const { cases } = QuantityCases.parse(JSON.parse(readFileSync(new URL('../contract/quantity-cases.json', import.meta.url), 'utf8')));
+
+describe('shared quantity cases', () => {
+  it.each(cases.map((c) => [c.why, c] as const))('%s', (_why, c) => {
+    const result = quantity(c.count, c.unit, c.packSize, { sku: 'SKU-T', description: 'test item', ...c.item });
+    expect(result).toMatchObject(c.quantity === null ? { ok: false } : { ok: true, quantity: c.quantity });
   });
 });

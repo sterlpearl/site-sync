@@ -54,14 +54,14 @@ jobs:
         if: env.ANTHROPIC_API_KEY != ''
         run: npm run eval
       - name: Add the report to the run summary
-        if: always() && env.ANTHROPIC_API_KEY != '' && hashFiles('intake-service/evals/report.md') != ''
-        run: cat evals/report.md >> "$GITHUB_STEP_SUMMARY"
+        if: always() && env.ANTHROPIC_API_KEY != '' && hashFiles('intake-service/evals/report-typescript.md') != ''
+        run: cat evals/report-typescript.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: always() && env.ANTHROPIC_API_KEY != ''
         uses: actions/upload-artifact@v7
         with:
           name: eval-report
           path: |
-            intake-service/evals/report.md
-            intake-service/evals/report.json
+            intake-service/evals/report-typescript.md
+            intake-service/evals/report-typescript.json
           if-no-files-found: ignore

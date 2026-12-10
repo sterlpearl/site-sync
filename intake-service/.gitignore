@@ -1,2 +1,3 @@
 node_modules/
-evals/report.json
+evals/report-*.json
+evals/*.partial.md

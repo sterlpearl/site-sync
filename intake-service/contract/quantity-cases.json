@@ -1,0 +1,27 @@
+{
+  "description": "Quantity cases both intake implementations must pass (SPEC 6.9, 9.17). quantity null means it must fail, so the line goes to review.",
+  "cases": [
+    { "why": "2 cases of 12 is 24 (M8.3)", "item": { "unit": "pair", "packSize": 12 }, "count": "2", "unit": "cases", "packSize": "12", "quantity": 24 },
+    { "why": "catalog units per case when the line gives none", "item": { "unit": "box", "packSize": 10 }, "count": "3", "unit": "cs", "packSize": null, "quantity": 30 },
+    { "why": "count in the catalog unit", "item": { "unit": "pair", "packSize": 12 }, "count": "7", "unit": "pairs", "packSize": null, "quantity": 7 },
+    { "why": "count in a catalog unit with contents", "item": { "unit": "box of 100", "packSize": 20 }, "count": "4", "unit": "bx", "packSize": "100", "quantity": 4 },
+    { "why": "dozens of an item counted each", "item": { "unit": "each", "packSize": 50 }, "count": "2", "unit": "dozen", "packSize": null, "quantity": 24 },
+    { "why": "a count written as a word", "item": { "unit": "pair", "packSize": 12 }, "count": "two", "unit": "case", "packSize": "case/12", "quantity": 24 },
+    { "why": "a count with a thousands separator", "item": { "unit": "each", "packSize": null }, "count": "1,000", "unit": "ea", "packSize": null, "quantity": 1000 },
+    { "why": "a dozen as a count", "item": { "unit": "roll", "packSize": 6 }, "count": "a dozen", "unit": "rolls", "packSize": null, "quantity": 12 },
+    { "why": "pack size written 12ct", "item": { "unit": "each", "packSize": 12 }, "count": "5", "unit": "case", "packSize": "12ct", "quantity": 60 },
+    { "why": "pack size written 12 per case", "item": { "unit": "each", "packSize": 12 }, "count": "1", "unit": "ctn", "packSize": "12 per case", "quantity": 12 },
+    { "why": "pack size written dozen", "item": { "unit": "each", "packSize": null }, "count": "3", "unit": "cases", "packSize": "dozen", "quantity": 36 },
+    { "why": "unit with a trailing period", "item": { "unit": "pair", "packSize": null }, "count": "4", "unit": "pr.", "packSize": null, "quantity": 4 },
+    { "why": "a case size that contradicts the catalog", "item": { "unit": "pair", "packSize": 12 }, "count": "2", "unit": "case", "packSize": "24", "quantity": null },
+    { "why": "a box size that contradicts the catalog", "item": { "unit": "box of 100", "packSize": 20 }, "count": "2", "unit": "box", "packSize": "50", "quantity": null },
+    { "why": "a unit it cannot convert", "item": { "unit": "box of 100", "packSize": 20 }, "count": "200", "unit": "each", "packSize": null, "quantity": null },
+    { "why": "dozens of something not counted each", "item": { "unit": "pair", "packSize": 12 }, "count": "2", "unit": "dozen", "packSize": null, "quantity": null },
+    { "why": "a count that is not a whole number", "item": { "unit": "pair", "packSize": 12 }, "count": "1.5", "unit": "case", "packSize": null, "quantity": null },
+    { "why": "a pack size that does not parse", "item": { "unit": "pair", "packSize": 12 }, "count": "2", "unit": "case", "packSize": "4 x 6", "quantity": null },
+    { "why": "zero", "item": { "unit": "pair", "packSize": 12 }, "count": "0", "unit": "pair", "packSize": null, "quantity": null },
+    { "why": "cases with no units per case anywhere", "item": { "unit": "each", "packSize": null }, "count": "2", "unit": "case", "packSize": null, "quantity": null },
+    { "why": "a count too large to be exact", "item": { "unit": "each", "packSize": null }, "count": "99999999999999999999", "unit": "each", "packSize": null, "quantity": null },
+    { "why": "a negative count", "item": { "unit": "each", "packSize": null }, "count": "-3", "unit": "each", "packSize": null, "quantity": null }
+  ]
+}

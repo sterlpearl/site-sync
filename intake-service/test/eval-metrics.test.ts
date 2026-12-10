@@ -191,7 +191,7 @@ describe('the CI gates', () => {
   });
 
   it('skip the coverage gate without a baseline, or on a partial run, but still check false accepts', () => {
-    expect(checkGates(metrics(0, 0.1), null)).toEqual({ passed: true, failures: [], coverageSkipped: 'no baseline.json yet' });
+    expect(checkGates(metrics(0, 0.1), null)).toEqual({ passed: true, failures: [], coverageSkipped: 'no baseline for this implementation yet' });
     expect(checkGates(metrics(0, 0.1), baseline, 'a partial run')).toMatchObject({ passed: true, coverageSkipped: 'a partial run' });
     expect(checkGates(metrics(0.05, 0.1), null).passed).toBe(false);
   });

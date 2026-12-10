@@ -215,7 +215,7 @@ export function checkGates(metrics: ThresholdMetrics, baseline: Baseline | null,
     failures.push(`false-accept rate ${percent(metrics.falseAcceptRate)} is above ${percent(MAX_FALSE_ACCEPT_RATE)}`);
   }
   let skipped = coverageSkipped;
-  if (skipped === null && baseline === null) skipped = 'no baseline.json yet';
+  if (skipped === null && baseline === null) skipped = 'no baseline for this implementation yet';
   if (skipped === null && baseline !== null) {
     const coverage = metrics.coverage ?? 0;
     // A small tolerance, so a drop of exactly 3 points isn't failed by floating-point error.

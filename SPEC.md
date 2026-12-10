@@ -415,7 +415,8 @@ The contract, and where its single copy lives. intake-service owns these files; 
 - The prompts and output schemas: `intake-service/prompts/{extract-v2,match-v1}.txt` and `.schema.json`. A prompt version names one text and one schema, so equal versions mean equal prompts. A TypeScript test checks that its zod schemas produce the committed JSON schemas.
 - The catalog seed, `intake-service/seed/catalog.json`.
 - The fake model's fixtures, `intake-service/fixtures/llm/`, read the same way (6.8's `INTAKE_LLM=fake`).
-- Quantity parsing cases, `intake-service/contract/quantity-cases.json` (`{ count, unit, packSize, quantity | null }`), which both implementations' tests run.
+- Quantity parsing cases, `intake-service/contract/quantity-cases.json` (`{ item: { unit, packSize }, count, unit, packSize, quantity | null }`, null meaning it must fail), which both implementations' tests run.
+- The user messages each prompt is sent with, described in `intake-service/prompts/README.md`.
 
 What differs from 6.8:
 
@@ -429,7 +430,7 @@ What differs from 6.8:
 
 Choosing one in compose: each service has a profile, `intake-ts` or `intake-kotlin`, and both answer to the network alias `intake-service`, so ingest-api's `INTAKE_URL` doesn't change. `.env.example` sets `COMPOSE_PROFILES=intake-ts`. Switching on a running stack: stop the old one once its READY receipts are applied, then start the other; each has its own schema, so nothing is carried over (9.21). Helm doesn't deploy either yet; when it does, one value picks the image.
 
-Evals: the runner in `intake-service/evals/` grades it over HTTP. `--label` names the implementation in the report (`typescript` when the runner starts the service itself; required with `--url`), and each label has its own baseline, `evals/baseline-<label>.json` (`baseline.json` becomes `baseline-typescript.json`). The CI eval job runs for each implementation whose files, or the contract's, a ready PR touches.
+Evals: the runner in `intake-service/evals/` grades it over HTTP. `--label` names the implementation in the report (`typescript` when the runner starts the service itself; required with `--url`), and each label has its own baseline and report, `evals/baseline-<label>.json` and `evals/report-<label>.md`. A partial run (`--limit`, `--cases`) writes `report-<label>.partial.md` instead, which git ignores. The CI eval job runs for each implementation whose files, or the contract's, a ready PR touches.
 
 ## 7. Local environment
 
@@ -546,7 +547,7 @@ Build in this order. Don't start a milestone until the previous one builds and i
   *Done when:* tests show (a) the same document twice creates no new receipts; (b) ingest-api drops a client's `X-Site-Id`, and returns `403` for another site's receipts; (c) a receipt pulled twice produces one event; (d) a model outage sends every line to REVIEW; and (e) a new `scripts/drill-intake.sh` passes, using `INTAKE_LLM=fake`. The drill submits a document for Site A, cuts Site A through Toxiproxy, checks its READY receipts wait, restores the link, then checks each receipt was applied once and Site A's local on-hand matches the cloud's. `scripts/drill-outage.sh` still passes.
 - **M8.5 Eval suite.** The golden set, runner, report and CI gates below.
   *Done when:* `npm run eval` prints the metrics table, and CI fails a PR that breaks a gate.
-- **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0016 to 0020 (0015 is the EKS ADR, PR #34); the latest report in `intake-service/evals/report.md`.
+- **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0016 to 0020 (0015 is the EKS ADR, PR #34); the latest reports in `intake-service/evals/report-<label>.md`.
 
 - **M8.7 Kotlin intake (6.9, 9.20 to 9.22).** One PR per step; after each, `./gradlew build`, `npm ci && npm test`, and the drills still pass.
   - **M8.7.1 Contract files.** The prompts, schemas and quantity cases move into the files 6.9 lists, the TypeScript service reads them, and the runner gains `--label` and per-label baselines. *Done when:* the TypeScript tests pass, including the schema check, with no change in behavior.
@@ -576,10 +577,10 @@ Eval suite (M8.5), in `intake-service/evals/`:
   - The sweep's pick is a recommendation, not the default. A threshold below the lowest one where the golden set shows a false accept is a guess: zero false accepts in a few hundred lines only says the rate is probably under 1%. So the default stays above that range until the set has cases that show where errors start.
   - First full run (2026-12-10, claude-sonnet-5-5, 80 generated cases): no false accepts at any threshold, so the sweep picked 0.55. The default is 0.90: the review rate drops from 28% (at 0.95) to 17.5% and coverage rises from 83% to 96%. Revisit it once the hand-written cases are in.
 - **CI:** runs on ready (not draft) PRs that touch `intake-service/`, and by hand, with `ANTHROPIC_API_KEY` from a GitHub secret (skipped, not failed, when the secret isn't there).
-  - It fails if the false-accept rate is above 1%, or if coverage drops more than 3 points below the committed baseline (`baseline.json`).
+  - It fails if the false-accept rate is above 1%, or if coverage drops more than 3 points below the committed baseline (`baseline-<label>.json`, 6.9).
   - Changing the baseline is a deliberate commit, with the new report in the PR description.
   - Each run uploads its report (the metrics, the model and the prompt version) as a build artifact.
-  - The gates use `INTAKE_AUTO_ACCEPT_THRESHOLD` (default 0.90), and `baseline.json` records coverage at that threshold. Until `baseline.json` exists, the coverage gate is skipped and the report says so. `npm run eval -- --update-baseline` writes it.
+  - The gates use `INTAKE_AUTO_ACCEPT_THRESHOLD` (default 0.90), and the baseline records coverage at that threshold. Until an implementation has a baseline, the coverage gate is skipped and the report says so. `npm run eval -- --update-baseline` writes it.
   - Pull requests from forks get no secrets, so they skip it too. The workflow never uses `pull_request_target`.
   - No nightly or scheduled run: each run costs about $1, and an idle repo should cost nothing. A model change shows up on the next intake PR, or in a run started by hand.
 

@@ -123,6 +123,8 @@ export async function runCases(
 
 export interface Report {
   date: string;
+  /** Which implementation was graded (SPEC 6.9): typescript, kotlin. */
+  label: string;
   /** The model asked (INTAKE_MODEL), and every model that answered (a fallback may answer some calls). */
   model: string;
   modelsAnswered: string[];
@@ -143,7 +145,7 @@ export interface Report {
 export function buildReport(
   results: CaseResult[],
   cases: GoldenCase[],
-  options: { model: string; threshold: number; baseline: Baseline | null; partial: boolean; date?: Date },
+  options: { label: string; model: string; threshold: number; baseline: Baseline | null; partial: boolean; date?: Date },
 ): Report {
   const lines = results.flatMap((r) => r.lines);
   const metrics = metricsAt(lines, options.threshold);
@@ -154,6 +156,7 @@ export function buildReport(
   const promptVersions = [...new Set(results.map((r) => r.promptVersion))];
   return {
     date: (options.date ?? new Date()).toISOString(),
+    label: options.label,
     model: options.model,
     modelsAnswered: [...new Set(results.flatMap((r) => r.models))].sort(),
     promptVersion: promptVersions.join(', '),
@@ -200,6 +203,7 @@ export function reportMarkdown(report: Report): string {
   const out = [
     '# Intake eval report',
     '',
+    `- Implementation: ${report.label}`,
     `- Date: ${report.date}`,
     `- Model: ${report.model}${report.modelsAnswered.join(', ') === report.model ? '' : ` (answered: ${report.modelsAnswered.join(', ') || 'none'})`}`,
     `- Prompt version: ${report.promptVersion}`,
