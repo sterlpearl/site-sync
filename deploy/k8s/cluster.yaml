@@ -1,0 +1,70 @@
+# ADR 0015. Applied once per cluster by scripts/eks-bootstrap.sh, as cluster admin. The chart
+# (deploy/helm/site-sync) goes into this namespace; the deploy workflow may change nothing else.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: site-sync
+  labels:
+    # The load balancer controller adds a readiness gate to each ingest-api pod: a pod isn't Ready
+    # until the load balancer itself calls it healthy, so a rolling update can't outrun the
+    # target group.
+    elbv2.k8s.aws/pod-readiness-gate-inject: enabled
+    # Pod Security Admission: the chart's pods must run as non-root with no privileges.
+    pod-security.kubernetes.io/enforce: restricted
+---
+# What `helm upgrade` and `helm test` need for this chart, and no more. The deploy workflow's IAM
+# role maps to the group site-sync-deployers (infra/terraform/eks.tf, access entry).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: site-sync-deployer
+  namespace: site-sync
+rules:
+  # The chart's objects.
+  - apiGroups: [""]
+    resources: [serviceaccounts, services]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [elbv2.k8s.aws]
+    resources: [targetgroupbindings]
+    verbs: [get, list, watch, create, update, patch, delete]
+  # Helm keeps release history in ConfigMaps here (HELM_DRIVER=configmap in the workflow), not in
+  # Secrets, so the deployer never needs to read a Secret, and can't read the services' config or the database password.
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, watch, create, update, patch, delete]
+  # `helm test` creates and removes its pod; waiting on a rollout reads pods, ReplicaSets, events.
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [""]
+    resources: [pods/log, events]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: site-sync-deployers
+  namespace: site-sync
+subjects:
+  - kind: Group
+    name: site-sync-deployers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: site-sync-deployer
+  apiGroup: rbac.authorization.k8s.io

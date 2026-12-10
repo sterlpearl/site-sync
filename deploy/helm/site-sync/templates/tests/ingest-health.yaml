@@ -1,0 +1,26 @@
+# `helm test site-sync`: the deploy workflow's smoke test. It calls ingest-api's /health through
+# its Service, from inside the namespace, so it passes or fails without the load balancer (whose
+# traffic share may still be 0 on EKS).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ingest-api-health
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+    app.kubernetes.io/name: helm-test
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  securityContext:
+    {{- include "site-sync.podSecurityContext" . | nindent 4 }}
+  containers:
+    - name: health
+      image: {{ .Values.test.image }}
+      command: ["wget", "-q", "-O", "-", "-T", "5", "http://ingest-api:8080/health"]
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits: { memory: 32Mi }
+      securityContext:
+        {{- include "site-sync.containerSecurityContext" . | nindent 8 }}

@@ -1,7 +1,10 @@
 # One build stage for all services, then a small runtime image per service.
 # docker compose builds each target; BuildKit runs the shared build stage once.
 
-FROM eclipse-temurin:25-jdk AS build
+# The jars don't depend on the CPU, so the build always runs on the builder's own platform. An
+# ARM64 image for the Graviton tasks and nodes, built on an x86 machine such as the deploy
+# workflow's runner, then needs no emulation: only the runtime stages are ARM64, and they only copy.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY . .
 RUN --mount=type=cache,target=/root/.gradle \

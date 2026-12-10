@@ -117,6 +117,42 @@ CLOUD=aws scripts/drill-outage.sh    # #8: a separate Site A edge (port 8083) ag
 # #10: see docs/scale-test.md for the three scenarios
 ```
 
+## EKS alongside ECS (`enable_eks`)
+
+SPEC 7.2 and [ADR 0015](../../docs/adr/0015-eks-alongside-ecs-weighted-cutover.md). The same services on EKS, sharing this environment's VPC, queue, database and load balancer. ingest-api traffic moves between ECS and EKS by `ingest_weights`; nothing changes for the edges. **Proposed: nothing here has been applied.**
+
+**Cost:** about $0.17/hour on top of the table above ($0.10 for the control plane, about $0.07 for two `t4g.medium` nodes), so about $4 a day. Raise `budget_limit_usd` for a long session, and destroy when done.
+
+You also need `kubectl` and `helm` (v4): `brew install kubectl helm`.
+
+1. **Variables** in `terraform.tfvars`:
+   ```hcl
+   enable_eks    = true
+   eks_api_cidrs = ["0.0.0.0/0"] # the deploy workflow's runners have no fixed IPs; IAM still guards the API
+   ```
+   If the account already has GitHub's OIDC provider, add `create_github_oidc_provider = false`.
+2. **Apply:** `tf apply`. The cluster takes about 10 minutes, the nodes a few more. Traffic stays on ECS (`ingest_weights = { ecs = 100, eks = 0 }`).
+3. **Bootstrap the cluster** from the repo root: `scripts/eks-bootstrap.sh`. It sets the kubectl context `site-sync-eks`, applies the namespace and the deployer's RBAC, installs the AWS Load Balancer Controller, and writes the services' ConfigMaps and Secrets (from Terraform's outputs, SSM and Secrets Manager, never printed).
+4. **GitHub, once:** create the environment `aws-test` with yourself as a required reviewer, and set its variable `AWS_DEPLOY_ROLE_ARN` to `tf output -raw github_deploy_role_arn`.
+5. **Deploy:** run the **Deploy to EKS** workflow (Actions tab) and approve it. It builds, pushes ARM64 images tagged with the commit, checks the ECR scans, runs `helm upgrade` (rolling back if the pods don't become ready), and runs `helm test`.
+6. **Check before moving traffic:** the EKS target group should show healthy targets even at weight 0:
+   ```bash
+   kubectl --context site-sync-eks -n site-sync get pods,targetgroupbindings
+   aws elbv2 describe-target-health --target-group-arn \
+     "$(aws elbv2 describe-target-groups --names site-sync-ingest-eks --query 'TargetGroups[0].TargetGroupArn' --output text)"
+   ```
+7. **Cut over ingest-api:** set `ingest_weights = { ecs = 90, eks = 10 }` and apply, run `CLOUD=aws scripts/drill-outage.sh`, then `{ ecs = 0, eks = 100 }` and run it again. **Rollback** is `{ ecs = 100, eks = 0 }` and one apply.
+
+The processor stays on ECS for now: the drills reach RDS through ECS Exec on it (ADR 0015, step 3).
+
+**Day to day:**
+- Dashboard: `kubectl --context site-sync-eks -n site-sync port-forward deploy/event-processor 18080:8080`, then `http://localhost:18080/dashboard`.
+- Logs: `kubectl --context site-sync-eks -n site-sync logs deploy/ingest-api -f`.
+- After RDS rotates its password (every 7 days) or the fleet rehearsal changes `ingest-extra-config`: `scripts/eks-bootstrap.sh --secrets-only`, then `kubectl --context site-sync-eks -n site-sync rollout restart deploy`.
+- Helm by hand: set `HELM_DRIVER=configmap` first, which is where the workflow keeps release history.
+
+**Destroy** is the same `tf destroy`; it removes the cluster and its nodes with everything else.
+
 ## Not done yet
 - An S3 backend for state, before more than one person applies.
 - A public certificate for a real domain. For now, HTTPS uses a certificate from our own step-ca, which the sites trust (above).

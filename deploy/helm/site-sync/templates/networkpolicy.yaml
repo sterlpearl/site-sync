@@ -1,0 +1,108 @@
+{{- if .Values.networkPolicy.enabled }}
+# ADR 0015. Every pod shares the nodes' security group (t4g nodes can't give pods their own), so
+# these policies do what the ECS services' security groups do (infra/terraform/network.tf):
+# - nothing reaches event-processor, so its dashboard stays private;
+# - ingest-api takes 8080 from inside the VPC (the load balancer) and can't reach Postgres;
+# - only event-processor reaches Postgres.
+# Kubelet probes and `kubectl port-forward` aren't affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Every pod: DNS, and the Pod Identity agent on its node (a link-local address) for AWS credentials.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns-and-credentials
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 169.254.170.23/32
+      ports:
+        - { protocol: TCP, port: 80 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingest-api
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "site-sync.selector" (dict "name" "ingest-api") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: {{ .Values.networkPolicy.vpcCidr }}
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    # SQS over HTTPS. Not 5432: ingest-api has no business with Postgres.
+    - ports:
+        - { protocol: TCP, port: 443 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: event-processor
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "site-sync.selector" (dict "name" "event-processor") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    # SQS over HTTPS.
+    - ports:
+        - { protocol: TCP, port: 443 }
+    # RDS, in the VPC's private subnets.
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.networkPolicy.vpcCidr }}
+      ports:
+        - { protocol: TCP, port: 5432 }
+---
+# Lets `helm test` reach ingest-api; the test pod needs nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: helm-test
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: helm-test
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "site-sync.selector" (dict "name" "ingest-api") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 8080 }
+{{- end }}

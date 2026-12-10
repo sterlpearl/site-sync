@@ -23,6 +23,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: Build
         run: ./gradlew build
+      # SPEC 7.2: the EKS chart must lint and render, with placeholder image values.
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.2
+      - name: Helm lint and render
+        run: |
+          helm lint --strict deploy/helm/site-sync --set image.registry=registry.invalid --set image.tag=ci
+          helm template site-sync deploy/helm/site-sync --set image.registry=registry.invalid --set image.tag=ci >/dev/null
       # Same image as infra/terraform/README.md. No AWS credentials: format and validate only.
       - name: Terraform fmt and validate
         working-directory: infra/terraform

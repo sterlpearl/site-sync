@@ -1,0 +1,6 @@
+apiVersion: v2
+name: site-sync
+description: ingest-api and event-processor on EKS (SPEC 7.2, ADR 0015). The edges stay at the sites.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

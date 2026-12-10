@@ -241,7 +241,8 @@ event-processor/   SQS consumer, Postgres writes, level recompute, reporting vie
 fleet-sim/         scale-test load generator: many edge-agents in one JVM
 docker-compose.yml local stack; Dockerfile builds every service
 docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
-infra/terraform/   AWS test environment (applied for test sessions, then destroyed)
+infra/terraform/   AWS test environment: ECS, and EKS alongside it (applied for test sessions, then destroyed)
+deploy/            EKS: Helm chart (helm/site-sync) and cluster setup (k8s/)
 intake-service/    TypeScript: LLM receiving intake, SKU matching, review queue (M8, in progress)
 scripts/           outage drill, load generator, DLQ replay
 docs/adr/          architecture decisions
@@ -263,8 +264,9 @@ docs/adr/          architecture decisions
 12. [One trace per scan, with the batch as a link](docs/adr/0012-one-trace-per-scan.md)
 13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; built, including keys in a TPM, tested against a software TPM)
 14. [The cheapest AWS test environment](docs/adr/0014-cheapest-aws-test-environment.md)
+15. [EKS alongside ECS, with a weighted cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md)
 
-<!-- 15 to 20: EKS (PR #34) and M8. -->
+<!-- 16 to 20: M8 (SPEC 8). -->
 
 21. [Edge SQLite work on platform threads, with no in-process write lock (for now)](docs/adr/0021-edge-sqlite-on-platform-threads.md)
 
@@ -272,7 +274,7 @@ docs/adr/          architecture decisions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
-Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). Sites authenticate with short-lived per-site certificates, locally and in AWS ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)); there are no site tokens.
+Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). It can also run the cloud services on EKS next to ECS and move traffic between them by weight (SPEC 7.2, [ADR 0015](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md), accepted for test, with what we'd change for production); the EKS side hasn't been applied yet. Sites authenticate with short-lived per-site certificates, locally and in AWS ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)); there are no site tokens.
 
 ## How this was built
 

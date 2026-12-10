@@ -1,0 +1,76 @@
+{{- $v := .Values.eventProcessor -}}
+{{- $name := "event-processor" -}}
+# SPEC 6.3 to 6.6 on EKS. No Service: nothing calls it. The dashboard (SPEC 6.6) is reached with
+# `kubectl port-forward deploy/event-processor 18080:8080`, as ECS Exec does on ECS.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  # Pod Identity gives this account the processor role (infra/terraform/eks.tf): consume the
+  # queue and read the DLQ's depth.
+  name: {{ $name }}
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "site-sync.labels" . | nindent 4 }}
+    {{- include "site-sync.selector" (dict "name" $name) | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "site-sync.selector" (dict "name" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "site-sync.labels" . | nindent 8 }}
+        {{- include "site-sync.selector" (dict "name" $name) | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      terminationGracePeriodSeconds: {{ $v.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- include "site-sync.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "site-sync.image" (dict "root" . "name" $name) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage={{ $v.maxRamPercent }}"
+          envFrom:
+            # AWS_REGION, SQS_ENDPOINT, SQS_QUEUE_NAME, SQS_DLQ_NAME, DATABASE_URL, DATABASE_USER
+            - configMapRef:
+                name: event-processor-config
+            # DATABASE_PASSWORD
+            - secretRef:
+                name: event-processor-secrets
+          # No health endpoint of its own (only ingest-api has one, SPEC 6.2), so these check that
+          # its HTTP server accepts connections. Flyway runs before it listens, so the startup
+          # probe allows for migrations on first start.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            failureThreshold: 3
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          securityContext:
+            {{- include "site-sync.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

@@ -29,6 +29,36 @@ resource "aws_lb_target_group" "ingest" {
   }
 }
 
+# ADR 0015: ingest-api pods on EKS, registered by the load balancer controller through a
+# TargetGroupBinding (deploy/helm/site-sync). Found by name, so the chart needs no ARN.
+resource "aws_lb_target_group" "ingest_eks" {
+  count       = var.enable_eks ? 1 : 0
+  name        = "${var.name}-ingest-eks"
+  port        = 8080
+  protocol    = "HTTP"
+  target_type = "ip"
+  vpc_id      = aws_vpc.main.id
+
+  deregistration_delay = 30 # the pods' preStop sleep is longer, so none is stopped mid-request
+
+  health_check {
+    path                = "/health"
+    matcher             = "200"
+    interval            = 15
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+  }
+}
+
+# Where ingest-api traffic goes. Without EKS, all of it to ECS. With EKS, split by
+# var.ingest_weights: the cutover and its rollback are both a weight change and one apply.
+locals {
+  ingest_targets = merge(
+    { ecs = { arn = aws_lb_target_group.ingest.arn, weight = var.enable_eks ? var.ingest_weights.ecs : 100 } },
+    var.enable_eks ? { eks = { arn = aws_lb_target_group.ingest_eks[0].arn, weight = var.ingest_weights.eks } } : {},
+  )
+}
+
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.ingest.arn
   port              = 80
@@ -59,7 +89,15 @@ resource "aws_lb_listener" "https" {
   }
 
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.ingest.arn
+    type = "forward"
+    forward {
+      dynamic "target_group" {
+        for_each = local.ingest_targets
+        content {
+          arn    = target_group.value.arn
+          weight = target_group.value.weight
+        }
+      }
+    }
   }
 }
