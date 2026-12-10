@@ -1,16 +1,16 @@
 name: Intake eval
 
-# SPEC 8, M8.5: the eval suite against the real model, on PRs that touch intake-service and nightly.
+# SPEC 8, M8.5: the eval suite against the real model, on ready (not draft) PRs that touch
+# intake-service, or by hand. No schedule: nothing is charged while the repo is idle.
 # It needs the ANTHROPIC_API_KEY secret, and is skipped (not failed) without it. Pull requests from
 # forks get no secrets, so they skip too; never switch this to pull_request_target, which would let a
 # fork's code run with the key.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'intake-service/**'
       - '.github/workflows/eval.yml'
-  schedule:
-    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   eval:
+    # Draft PRs are work in progress; the run waits until the PR is marked ready.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
