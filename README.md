@@ -184,6 +184,8 @@ operator ──► intake :3000 (127.0.0.1 only)
 
 A line is READY automatically only when the model's confidence is at least `INTAKE_AUTO_ACCEPT_THRESHOLD` (0.90) and the quantity computed cleanly. Everything else waits for a person. If the model is down or slow, every line waits; nothing is accepted on a guess.
 
+Why it works this way: intake only proposes receipts and the site records them as scans ([ADR 0016](docs/adr/0016-llm-proposes-site-records.md)); sites reach it only through ingest-api ([ADR 0017](docs/adr/0017-receipts-go-through-ingest-api.md)); the threshold is set by false accepts ([ADR 0018](docs/adr/0018-threshold-by-false-accepts.md)); code, not the model, does the arithmetic and the IDs ([ADR 0019](docs/adr/0019-arithmetic-and-ids-in-code.md)); and the eval's test documents weren't written by a model ([ADR 0020](docs/adr/0020-golden-set-the-model-didnt-write.md)).
+
 ### Two implementations, one contract
 
 | | `intake-service/` | `intake-kotlin/` |
@@ -348,9 +350,11 @@ docs/adr/          architecture decisions
 13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; built, including keys in a TPM, tested against a software TPM)
 14. [The cheapest AWS test environment](docs/adr/0014-cheapest-aws-test-environment.md)
 15. [EKS alongside ECS, with a weighted cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md)
-
-<!-- 16 to 20: M8 (SPEC 8). -->
-
+16. [The LLM proposes; the site records](docs/adr/0016-llm-proposes-site-records.md)
+17. [Receipts go through ingest-api](docs/adr/0017-receipts-go-through-ingest-api.md)
+18. [Set the threshold by false accepts, not accuracy](docs/adr/0018-threshold-by-false-accepts.md)
+19. [Arithmetic and IDs in code, not in the model](docs/adr/0019-arithmetic-and-ids-in-code.md)
+20. [A golden set the model didn't write](docs/adr/0020-golden-set-the-model-didnt-write.md) (the hand-written cases aren't in yet)
 21. [Edge SQLite work on platform threads, with no in-process write lock (for now)](docs/adr/0021-edge-sqlite-on-platform-threads.md)
 22. [Two intake implementations behind one contract](docs/adr/0022-two-intake-implementations-one-contract.md)
 23. [Each intake implementation owns its schema](docs/adr/0023-each-intake-owns-its-schema.md)
