@@ -61,6 +61,7 @@ Mapping from the GCP version:
 - Micronaut Serde for JSON.
 - Tests: JUnit 5 with Testcontainers (Postgres, LocalStack, Toxiproxy).
 - intake-service (M8, 6.8): TypeScript on Node 24 LTS, Fastify, zod, `@anthropic-ai/sdk`, transformers.js for local embeddings, pgvector, node-pg-migrate. Tests: Vitest with Testcontainers.
+- intake-kotlin (M8.7, 6.9): the same service in Kotlin on Micronaut, with the Anthropic Java SDK (`com.anthropic:anthropic-java`), ONNX Runtime (`com.microsoft.onnxruntime:onnxruntime`) and DJL's Hugging Face tokenizers (`ai.djl.huggingface:tokenizers`) for local embeddings, and Flyway. No pgvector library: vectors go over JDBC as text cast to `vector`. Tests: JUnit 5 with Testcontainers.
 
 ## 4. Modules
 
@@ -72,6 +73,7 @@ site-sync/
 ├── event-processor/   SQS consumer, Postgres writes, level recompute
 ├── fleet-sim/         scale-test load generator: many edge-agents in one JVM (docs/scale-test.md)
 ├── intake-service/    TypeScript: LLM receiving intake, SKU matching, review queue, evals (M8, 6.8)
+├── intake-kotlin/     the same intake service in Kotlin, behind the same contract (M8.7, 6.9)
 ├── docker-compose.yml
 ├── Dockerfile         one build stage, a runtime target per service
 ├── docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
@@ -390,7 +392,7 @@ Rules:
 - The model sits behind a small `LlmClient` interface, chosen by `INTAKE_LLM`: `anthropic` (default, through `@anthropic-ai/sdk`, model from `INTAKE_MODEL`) or `fake` (answers from fixture files, for tests and drills, so they need no API key). `ANTHROPIC_API_KEY` goes in `.env`, and only its name in `.env.example`.
 - Embeddings are computed locally with transformers.js (`all-MiniLM-L6-v2`, 384 dimensions), so the catalog never leaves the machine and no second API key is needed.
 
-Tables (Postgres, schema `intake`). intake-service owns the schema and migrates it at startup with node-pg-migrate; the Kotlin services never touch it.
+Tables (Postgres, schema `intake`). intake-service owns the schema and migrates it at startup with node-pg-migrate; the Kotlin services never touch it (intake-kotlin has its own, 6.9).
 
 - `sku_catalog(sku PK, description, unit, pack_size, embedding vector(384))`, seeded from `intake-service/seed/catalog.json` (about 200 synthetic SKUs) by `npm run seed`
 - `document(document_id PK, site_id, text, model, prompt_version, threshold, usage jsonb, created_at)`
@@ -402,6 +404,32 @@ Tables (Postgres, schema `intake`). intake-service owns the schema and migrates 
 Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (default 0.90, set by the M8.5 sweep), `INTAKE_SITES` (default `site-a,site-b`).
 
 Not in M8: tracing (6.7), the AWS environment (7.1), PDFs and images.
+
+### 6.9 intake-kotlin (M8.7)
+
+A second implementation of 6.8, in Kotlin on Micronaut, in the Gradle module `intake-kotlin/`. A deployment runs one of the two, never both (9.20). Everything in 6.8 holds for it unless this section says otherwise: the operator and site APIs (paths, bodies, status codes, ports 3000 and 3001), the rules, the decisions, the tables and the config names.
+
+The contract, and where its single copy lives. intake-service owns these files; the Kotlin build copies them in and never edits them:
+
+- The HTTP APIs in 6.8. The eval runner grades either implementation through them (`--url`), and the drills call them.
+- The prompts and output schemas: `intake-service/prompts/{extract-v2,match-v1}.txt` and `.schema.json`. A prompt version names one text and one schema, so equal versions mean equal prompts. A TypeScript test checks that its zod schemas produce the committed JSON schemas.
+- The catalog seed, `intake-service/seed/catalog.json`.
+- The fake model's fixtures, `intake-service/fixtures/llm/`, read the same way (6.8's `INTAKE_LLM=fake`).
+- Quantity parsing cases, `intake-service/contract/quantity-cases.json` (`{ count, unit, packSize, quantity | null }`), which both implementations' tests run.
+
+What differs from 6.8:
+
+- **Schema:** its own schema, `intake_kt`, with the same tables, migrated by Flyway at startup (9.21). It never reads or writes `intake`.
+- **Seed:** at startup it embeds and inserts any catalog SKU missing from its table, so it needs no separate seed step. Vectors from one implementation are never mixed with the other's.
+- **Embeddings:** the same model, all-MiniLM-L6-v2 (384 dimensions), run with ONNX Runtime; DJL's tokenizer reads the model's `tokenizer.json`, and our code does the mean pooling and normalization (9.22). The Docker image holds the model files, pinned by SHA-256, as the TypeScript image does.
+- **Model calls:** the Anthropic Java SDK, with the TypeScript client's request options (structured output against the shared schema, low effort, server-side fallback). Outputs are parsed into data classes and checked by code (every field present, SKU among the candidates, confidence in 0..1); invalid output gets one retry, as in 6.8.
+- **Concurrency:** coroutines. Lines are matched in parallel, and one `withTimeout` holds the 60s budget for all of a document's model calls.
+- **Ports:** both listeners belong to one Micronaut server, and a filter answers `404` to an operator route on 3001 or a site route on 3000.
+- **Config:** `DATABASE_URL` (JDBC form), `DATABASE_USER` and `DATABASE_PASSWORD`, like the other Kotlin services; the `INTAKE_*` names and defaults of 6.8, in `application.yml`.
+
+Choosing one in compose: each service has a profile, `intake-ts` or `intake-kotlin`, and both answer to the network alias `intake-service`, so ingest-api's `INTAKE_URL` doesn't change. `.env.example` sets `COMPOSE_PROFILES=intake-ts`. Switching on a running stack: stop the old one once its READY receipts are applied, then start the other; each has its own schema, so nothing is carried over (9.21). Helm doesn't deploy either yet; when it does, one value picks the image.
+
+Evals: the runner in `intake-service/evals/` grades it over HTTP. `--label` names the implementation in the report (`typescript` when the runner starts the service itself; required with `--url`), and each label has its own baseline, `evals/baseline-<label>.json` (`baseline.json` becomes `baseline-typescript.json`). The CI eval job runs for each implementation whose files, or the contract's, a ready PR touches.
 
 ## 7. Local environment
 
@@ -520,6 +548,14 @@ Build in this order. Don't start a milestone until the previous one builds and i
   *Done when:* `npm run eval` prints the metrics table, and CI fails a PR that breaks a gate.
 - **M8.6 Docs.** A README section with the intake diagram and how to run the drill and the evals; ADRs 0016 to 0020 (0015 is the EKS ADR, PR #34); the latest report in `intake-service/evals/report.md`.
 
+- **M8.7 Kotlin intake (6.9, 9.20 to 9.22).** One PR per step; after each, `./gradlew build`, `npm ci && npm test`, and the drills still pass.
+  - **M8.7.1 Contract files.** The prompts, schemas and quantity cases move into the files 6.9 lists, the TypeScript service reads them, and the runner gains `--label` and per-label baselines. *Done when:* the TypeScript tests pass, including the schema check, with no change in behavior.
+  - **M8.7.2 Skeleton, schema, embeddings.** The module, Flyway's `intake_kt`, the ONNX embedder and the startup seed. *Done when:* a nearest-neighbor query on each SKU's own description returns that SKU first (as in M8.1), and an embedding of a fixed text matches the TypeScript embedder's to within 1e-4 per dimension.
+  - **M8.7.3 Extraction, matching, quantity.** The `LlmClient` interface with the Anthropic and fake clients. *Done when:* tests cover what M8.2's and M8.3's do, and every shared quantity case passes.
+  - **M8.7.4 APIs, store, compose.** Both APIs, the store, the Dockerfile target and the compose profile. *Done when:* tests cover what M8.4's do for intake-service, and `scripts/drill-intake.sh` passes with `COMPOSE_PROFILES=intake-kotlin`.
+  - **M8.7.5 Eval.** A paid run against the Kotlin service (`npm run eval -- --url ... --label kotlin`), its baseline, and the CI job. *Done when:* the report passes the gates and is committed beside the TypeScript one, with the two compared in the PR.
+  - **M8.7.6 Docs.** The README's intake section covers both and how to pick one; ADRs for 9.20 to 9.22.
+
 Eval suite (M8.5), in `intake-service/evals/`:
 
 - **Golden set:** about 100 synthetic documents in `golden/`, each with its text and the expected lines (a SKU or no match, and a quantity). An expected line can also give the fields as the document writes them (`fields`: the count, the unit in canonical form, and the pack size or null), which extraction is graded on. Generated lines always have them; hand-written ones may.
@@ -626,6 +662,18 @@ A seeded generator script plus hand-written hard cases. Test data written by a m
 ### 9.19 EKS alongside ECS, with a weighted cutover
 
 The EKS services share 7.1's load balancer through their own target group, and the listener splits ingest-api traffic by weight. Moving to EKS, and back, is one apply, with no DNS change at the edges, and ECS stays as the fallback. event-processor moves by replica count, which is safe because two processors on one queue already are (9.1, 9.4, 6.5). **Cost:** about $0.17/hour more while EKS is up; a public Kubernetes API endpoint, guarded by IAM, so the deploy workflow's runners can reach it; and Kubernetes Secrets that must be refreshed when their sources rotate.
+
+### 9.20 Two intake implementations behind one contract
+
+intake-service exists in TypeScript and in Kotlin, and a deployment picks one. A team runs what its people can support: a Node shop and a JVM shop shouldn't each have to adopt the other's runtime to use the feature. What keeps them the same product is the contract (6.9): one API, one copy of the prompts and schemas, one catalog, shared fixtures and parsing cases, and one eval that grades both over HTTP. "Is the Kotlin port as good?" is then a number, not an opinion. **Cost:** every behavior change lands twice, and the two can drift wherever the contract doesn't reach (timeouts, logging, error text). If one implementation stops being deployed, delete it rather than let it rot.
+
+### 9.21 Each implementation owns its schema
+
+The Kotlin service migrates its own schema, `intake_kt`, with Flyway, rather than sharing `intake` with the TypeScript service. Two migration tools can't safely share one schema's history, and giving one tool to both would couple their releases. Each is then deployable alone. **Cost:** switching a running deployment means letting READY receipts drain first, and the old schema's history stays behind; the table layout is kept the same by this spec, not by shared migration files.
+
+### 9.22 ONNX Runtime and a tokenizer, not an embedding framework
+
+The Kotlin service runs all-MiniLM-L6-v2 with ONNX Runtime and DJL's tokenizer, and does mean pooling and normalization itself, rather than using a framework's embedding module (LangChain4j). It's about 40 lines, two libraries instead of a framework, and nothing about how a line becomes a vector is hidden. A test compares its output with the TypeScript embedder's. **Cost:** we own the pooling code and the model download, and a model change means changing both.
 
 ## 10. Out of scope
 
