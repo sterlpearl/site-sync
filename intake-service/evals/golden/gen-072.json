@@ -7,32 +7,62 @@
     {
       "rawText": "10 ea Extension lead, 6 socet, 3 m",
       "sku": "SKU-57",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 10,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "Ear plugs, foam, corded - 4 ctn x 200",
       "sku": "SKU-159",
-      "quantity": 800
+      "quantity": 800,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 200
+      }
     },
     {
       "rawText": "11 pads STICKY NOTES 76 X 76 MM YELLOW",
       "sku": "SKU-170",
-      "quantity": 11
+      "quantity": 11,
+      "fields": {
+        "count": 11,
+        "unit": "pad",
+        "packSize": null
+      }
     },
     {
       "rawText": "9 bottles Bleach thick 750 ml",
       "sku": "SKU-32",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "bottle",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 cases FLAT WASHERS ZINC M8 (case/10)",
       "sku": "SKU-135",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "6 cs LED tube T8 1500 mm 22 W 10ct",
       "sku": "SKU-54",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

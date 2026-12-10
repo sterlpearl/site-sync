@@ -7,22 +7,42 @@
     {
       "rawText": "S6-8990  6 boxes of 100 Spring wshr zinc M8  @ 88.99",
       "sku": "SKU-26",
-      "quantity": 6
+      "quantity": 6,
+      "fields": {
+        "count": 6,
+        "unit": "box",
+        "packSize": 100
+      }
     },
     {
       "rawText": "S2-5733  2 x Step stool, 2-step, steel  @ 4.27",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 2,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S3-0567  4 pr Safety glasses, clear lens  @ 58.31",
       "sku": "SKU-157",
-      "quantity": 4
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "pair",
+        "packSize": null
+      }
     },
     {
       "rawText": "S4-7773  19 bx Hex nuts, zinc, M8 (100ct)  @ 48.98",
       "sku": "SKU-132",
-      "quantity": 19
+      "quantity": 19,
+      "fields": {
+        "count": 19,
+        "unit": "box",
+        "packSize": 100
+      }
     }
   ]
 }

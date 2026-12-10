@@ -7,12 +7,22 @@
     {
       "rawText": "5 cases of 10 Gel pens blk  @ 16.59",
       "sku": "SKU-46",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "Mop bucket with wringer 20 L, 4 dz  @ 46.38",
       "sku": "SKU-34",
-      "quantity": 48
+      "quantity": 48,
+      "fields": {
+        "count": 4,
+        "unit": "dozen",
+        "packSize": null
+      }
     }
   ]
 }

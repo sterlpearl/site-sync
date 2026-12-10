@@ -7,27 +7,52 @@
     {
       "rawText": "S5-0869  6 cases cardboard 50 x 50 x 1000 mm Corner protectors (case/100)  @ 46.04",
       "sku": "SKU-183",
-      "quantity": 600
+      "quantity": 600,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 100
+      }
     },
     {
       "rawText": "S1-7544  9 boxes of 50 Machine bolts, hex, zinc, M12 x 60  @ 48.87",
       "sku": "SKU-21",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "box",
+        "packSize": 50
+      }
     },
     {
       "rawText": "S7-6186  20 pr sfty boots, stl toe, size 9  @ 24.63",
       "sku": "SKU-42",
-      "quantity": 20
+      "quantity": 20,
+      "fields": {
+        "count": 20,
+        "unit": "pair",
+        "packSize": null
+      }
     },
     {
       "rawText": "S2-7071  9 box/50 Green tea bags  @ 42.26",
       "sku": "SKU-72",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "box",
+        "packSize": 50
+      }
     },
     {
       "rawText": "S8-4856  Gresae cartridge, lithium, 400 g - 11 each  @ 5.65",
       "sku": "SKU-73",
-      "quantity": 11
+      "quantity": 11,
+      "fields": {
+        "count": 11,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

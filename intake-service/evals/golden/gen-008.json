@@ -7,27 +7,52 @@
     {
       "rawText": "S4-2185  5 doz Lithim coin cell, CR2032",
       "sku": "SKU-118",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "S8-1158  Safety boots, steel toe, size 11 - 18 pairs",
       "sku": "SKU-44",
-      "quantity": 18
+      "quantity": 18,
+      "fields": {
+        "count": 18,
+        "unit": "pair",
+        "packSize": null
+      }
     },
     {
       "rawText": "S6-9407  13 ea GU10 5 W warm white LED bulb",
       "sku": "SKU-55",
-      "quantity": 13
+      "quantity": 13,
+      "fields": {
+        "count": 13,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S8-9011  21 x Extenion lead, 4 socket, 2 m",
       "sku": "SKU-178",
-      "quantity": 21
+      "quantity": 21,
+      "fields": {
+        "count": 21,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S6-1694  23 rl Flor marking tape, 50 mm x 33 m, green",
       "sku": "SKU-91",
-      "quantity": 23
+      "quantity": 23,
+      "fields": {
+        "count": 23,
+        "unit": "roll",
+        "packSize": null
+      }
     }
   ]
 }

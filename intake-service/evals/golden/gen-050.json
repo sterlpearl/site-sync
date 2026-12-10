@@ -7,17 +7,32 @@
     {
       "rawText": "S1-0575  Folding umbrella, navy - 1",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S2-4008  2 cs Shipping box, sgl wall, 300 x 200 x 150 mm 25ct",
       "sku": "SKU-94",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 25
+      }
     },
     {
       "rawText": "S4-2333  2 cases of 12 Aklaline batteries, AAA",
       "sku": "SKU-116",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 12
+      }
     }
   ]
 }

@@ -97,6 +97,8 @@ describe('intake APIs', () => {
     expect(response.statusCode).toBe(201);
     doc = response.json();
     expect(doc).toMatchObject({ documentId: documentIdOf('site-a', DOCUMENT), siteId: 'site-a', model: 'fake', promptVersion: 'extract-v2+match-v1' });
+    // What decided it is stored with it: the threshold, and no usage, since the fake model reports none.
+    expect(doc).toMatchObject({ threshold: 0.9, usage: null });
     expect(doc.lines.map((l) => [l.matchedSku, l.quantity, l.decision, l.receiptStatus])).toEqual([
       ['SKU-75', 4, 'AUTO', 'READY'],
       ['SKU-84', 6, 'REVIEW', 'NONE'],

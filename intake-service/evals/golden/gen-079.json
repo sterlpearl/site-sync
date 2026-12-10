@@ -7,22 +7,42 @@
     {
       "rawText": "S4-0312  1 case of 12 SHIPPING LABELS THERMAL 100 X 100 MM",
       "sku": "SKU-12",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "S9-0750  6 cases Storage bin, stackable, red, medium (case/10)",
       "sku": "SKU-60",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S6-9096  14 pairs sfty boots, stl toe, size 10",
       "sku": "SKU-43",
-      "quantity": 14
+      "quantity": 14,
+      "fields": {
+        "count": 14,
+        "unit": "pair",
+        "packSize": null
+      }
     },
     {
       "rawText": "S7-1382  14 reams Copy paper A4 80 gsm",
       "sku": "SKU-113",
-      "quantity": 14
+      "quantity": 14,
+      "fields": {
+        "count": 14,
+        "unit": "ream",
+        "packSize": null
+      }
     }
   ]
 }

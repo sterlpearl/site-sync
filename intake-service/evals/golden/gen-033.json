@@ -7,22 +7,42 @@
     {
       "rawText": "9 pack/100 Cable ties, natural, nyllon, 200 mm",
       "sku": "SKU-122",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "pack",
+        "packSize": 100
+      }
     },
     {
       "rawText": "2 cases of 6 CENTREFEED WIPING ROLL BLUE",
       "sku": "SKU-141",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 6
+      }
     },
     {
       "rawText": "4 cases High-visibility vest orange med",
       "sku": "SKU-37",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "16 ea Storage bin, stackable, yellow, medium",
       "sku": "SKU-63",
-      "quantity": 16
+      "quantity": 16,
+      "fields": {
+        "count": 16,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

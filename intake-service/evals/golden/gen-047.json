@@ -7,27 +7,52 @@
     {
       "rawText": "2 cs Thermal receipt paper, 57 mm x 40 m 50ct",
       "sku": "SKU-112",
-      "quantity": 100
+      "quantity": 100,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 50
+      }
     },
     {
       "rawText": "4 cases hex zinc M12 x 60 Machine bolts",
       "sku": "SKU-21",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "5 cases of 10 white Safety helmet",
       "sku": "SKU-40",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "2 cases Corner protectors, cardboard, 50 x 50 x 1000 mm",
       "sku": "SKU-183",
-      "quantity": 200
+      "quantity": 200,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 doz MOP HEAD COTTON 400 G",
       "sku": "SKU-156",
-      "quantity": 48
+      "quantity": 48,
+      "fields": {
+        "count": 4,
+        "unit": "dozen",
+        "packSize": null
+      }
     }
   ]
 }

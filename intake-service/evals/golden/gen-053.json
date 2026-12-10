@@ -7,22 +7,42 @@
     {
       "rawText": "ship box, sgl wall, 200 x 150 x 100 mm, 5 dz  @ 52.75",
       "sku": "SKU-7",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 rl Flor marking tape, 50 mm x 33 m, blue  @ 70.77",
       "sku": "SKU-92",
-      "quantity": 4
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "15 each CLIPBOARD A4 HARDBOARD  @ 21.77",
       "sku": "SKU-171",
-      "quantity": 15
+      "quantity": 15,
+      "fields": {
+        "count": 15,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "Folding umbrella, navy - 1  @ 59.01",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

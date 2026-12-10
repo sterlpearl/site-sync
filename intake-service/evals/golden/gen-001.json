@@ -7,12 +7,22 @@
     {
       "rawText": "3 x Mop bucket with wringer, 20 L  @ 70.14",
       "sku": "SKU-34",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "Stapler desktop 25 sheet - 19 each  @ 17.01",
       "sku": "SKU-52",
-      "quantity": 19
+      "quantity": 19,
+      "fields": {
+        "count": 19,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

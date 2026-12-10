@@ -7,17 +7,32 @@
     {
       "rawText": "S4-8383  100 sheets Disinfectant wipes - three tubs",
       "sku": "SKU-33",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "tub",
+        "packSize": null
+      }
     },
     {
       "rawText": "S2-1641  4 box/200 Self-tapping scr pan head zinc 4.8 x 19 mm",
       "sku": "SKU-20",
-      "quantity": 4
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "box",
+        "packSize": 200
+      }
     },
     {
       "rawText": "S4-2551  4 cs LED bulb GU10 5 W warm wht 10ct",
       "sku": "SKU-55",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

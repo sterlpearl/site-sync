@@ -7,22 +7,42 @@
     {
       "rawText": "24 box/50 Green tea bags",
       "sku": "SKU-72",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 24,
+        "unit": "box",
+        "packSize": 50
+      }
     },
     {
       "rawText": "Floor mkg tape 50 mm x 33 m rd - 2 rolls",
       "sku": "SKU-90",
-      "quantity": 2
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "13 box/100 WALL PLUGS NYLON 6 MM",
       "sku": "SKU-137",
-      "quantity": 13
+      "quantity": 13,
+      "fields": {
+        "count": 13,
+        "unit": "box",
+        "packSize": 100
+      }
     },
     {
       "rawText": "Pallet jack wheel, polyurethane, 200 mm - 3 each",
       "sku": "SKU-206",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

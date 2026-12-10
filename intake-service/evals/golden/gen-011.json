@@ -7,32 +7,62 @@
     {
       "rawText": "S3-1741  4 ea Potted plant, artificial, 60 cm",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S9-4957  Claw hammer, 450 g - 6",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 6,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S9-2580  1 case Nitrile gloves, powder-free, small (case/10)",
       "sku": "SKU-74",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S9-3281  Strapping polypropylene 12 mm x 1000 m - 17 rolls",
       "sku": "SKU-181",
-      "quantity": 17
+      "quantity": 17,
+      "fields": {
+        "count": 17,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "S4-6225  9 x Dustpan and brush set",
       "sku": "SKU-36",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S4-4127  1 doz LED tube, T8, 1500 mm, 22 W",
       "sku": "SKU-54",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "dozen",
+        "packSize": null
+      }
     }
   ]
 }

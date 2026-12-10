@@ -7,27 +7,52 @@
     {
       "rawText": "S9-6877  2 cases Stapler desktop 25 sheet",
       "sku": "SKU-52",
-      "quantity": 20
+      "quantity": 20,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "S5-8507  6 ea Electric kettle, 1.7 L",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 6,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S8-7777  3 box/500 Envelopes, DL, white, window",
       "sku": "SKU-50",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "box",
+        "packSize": 500
+      }
     },
     {
       "rawText": "S3-2357  Microfibre cloths, 400 x 400 mm, green - 6 ctn x 10",
       "sku": "SKU-153",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S6-6548  6 cases BIN LINERS CLEAR RECYCLING 60 L",
       "sku": "SKU-145",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": null
+      }
     }
   ]
 }

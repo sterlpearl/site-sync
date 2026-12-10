@@ -41,6 +41,20 @@ describe('golden set', () => {
     }
   });
 
+  it('gives the fields as written for every generated line, consistent with its quantity', () => {
+    const catalog = new Map(readCatalog().map((item) => [item.sku, item]));
+    for (const c of cases.filter((g) => g.source === 'generated')) {
+      for (const line of c.expected) {
+        expect(line.fields, `${c.id}: ${line.rawText}`).toBeDefined();
+        const item = line.sku === null ? undefined : catalog.get(line.sku);
+        if (item === undefined || line.fields === undefined) continue;
+        // The quantity is the count, times the case's size for cases, times 12 for dozens.
+        const per = line.fields.unit === 'case' ? item.packSize : line.fields.unit === 'dozen' ? 12 : 1;
+        expect(line.fields.count * per, `${c.id}: ${line.rawText}`).toBe(line.quantity);
+      }
+    }
+  });
+
   it('has a mix of the cases the spec asks for', () => {
     const generated = cases.filter((c) => c.source === 'generated');
     const lines = generated.flatMap((c) => c.expected);

@@ -7,12 +7,22 @@
     {
       "rawText": "Wireless keyboard, full size - 4",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 cases Wood scr zinc csk 6 x 80 mm",
       "sku": "SKU-18",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": null
+      }
     }
   ]
 }

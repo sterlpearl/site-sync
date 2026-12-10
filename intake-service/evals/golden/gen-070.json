@@ -7,17 +7,32 @@
     {
       "rawText": "S8-2096  1 x Folding umbrella, navy",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S3-1893  cbl lugs, copper, 16 mm2 - 4 ctn x 10",
       "sku": "SKU-200",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S7-6788  18 pairs sfty glasses, clr lens",
       "sku": "SKU-157",
-      "quantity": 18
+      "quantity": 18,
+      "fields": {
+        "count": 18,
+        "unit": "pair",
+        "packSize": null
+      }
     }
   ]
 }

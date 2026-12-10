@@ -7,22 +7,42 @@
     {
       "rawText": "6 cases Mop head cotton 400 g (case/10)",
       "sku": "SKU-156",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "4 ea Cordless drill, 18 V",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 cs Hook and loop cable straps, 200 mm 10/cs",
       "sku": "SKU-123",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "1 cs SAFETY GLASSES CLEAR LENS 12/cs",
       "sku": "SKU-157",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 12
+      }
     }
   ]
 }

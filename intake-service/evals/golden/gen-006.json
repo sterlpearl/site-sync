@@ -7,12 +7,22 @@
     {
       "rawText": "1 case Poly mailer bags, white, 350 x 450 mm (case/5)",
       "sku": "SKU-107",
-      "quantity": 5
+      "quantity": 5,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 5
+      }
     },
     {
       "rawText": "5 cs CABLE TIES BLACK NYLON 100 MM 10/cs",
       "sku": "SKU-119",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

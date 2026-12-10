@@ -7,12 +7,22 @@
     {
       "rawText": "S8-4578  5 cs Cut-resistant work glovse, medium 12ct",
       "sku": "SKU-81",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "S1-4253  13 boxes of 200 Self-tapping scr pan head zinc 4.8 x 19 mm",
       "sku": "SKU-20",
-      "quantity": 13
+      "quantity": 13,
+      "fields": {
+        "count": 13,
+        "unit": "box",
+        "packSize": 200
+      }
     }
   ]
 }

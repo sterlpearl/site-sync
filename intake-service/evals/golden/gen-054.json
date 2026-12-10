@@ -7,32 +7,62 @@
     {
       "rawText": "6 each shpg box, sgl wall, 200 x 150 x 100 mm  @ 56.06",
       "sku": "SKU-7",
-      "quantity": 6
+      "quantity": 6,
+      "fields": {
+        "count": 6,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "2 cases Lubricant spray, multi-purpose, 400 ml (case/12)  @ 36.09",
       "sku": "SKU-199",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "1 case of 10 Hex nuts, zinc, M12  @ 11.68",
       "sku": "SKU-22",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "3 cs LED FLOODLIGHT 50 W IP65 4/cs  @ 8.32",
       "sku": "SKU-56",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 4
+      }
     },
     {
       "rawText": "19 box/12 Gel pens, black  @ 57.50",
       "sku": "SKU-46",
-      "quantity": 19
+      "quantity": 19,
+      "fields": {
+        "count": 19,
+        "unit": "box",
+        "packSize": 12
+      }
     },
     {
       "rawText": "1 case of 10 Zip-lock bags, 4 mil, 100 x 150 mm  @ 35.86",
       "sku": "SKU-103",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

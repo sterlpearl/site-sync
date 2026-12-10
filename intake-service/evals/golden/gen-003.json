@@ -7,22 +7,42 @@
     {
       "rawText": "S3-2565  HIGH-VISIBILITY VEST ORANGE LARGE, 1 dz",
       "sku": "SKU-38",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "S9-6368  19 ea Brooom, soft bristle, 300 mm",
       "sku": "SKU-35",
-      "quantity": 19
+      "quantity": 19,
+      "fields": {
+        "count": 19,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S7-7669  3 x Wireless keyboard, full size",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S6-6949  3 x Step stool, 2-step, steel",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

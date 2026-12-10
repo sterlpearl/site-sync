@@ -7,32 +7,62 @@
     {
       "rawText": "6 cs STORAGE BIN STACKABLE BLUE SMALL 10ct",
       "sku": "SKU-184",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "10 rolls Kitchen roll, 2-ply",
       "sku": "SKU-30",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 10,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 roll/25 Bin liners, black, heavy duty, 120 L",
       "sku": "SKU-28",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "roll",
+        "packSize": 25
+      }
     },
     {
       "rawText": "powder-free extra large Vinyl gloves - 1 ctn x 10",
       "sku": "SKU-4",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "Barcode lbls, thrml, 50 x 25 mm - 18 rolls",
       "sku": "SKU-109",
-      "quantity": 18
+      "quantity": 18,
+      "fields": {
+        "count": 18,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 cases Hex nuts, zinc, M8",
       "sku": "SKU-132",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": null
+      }
     }
   ]
 }

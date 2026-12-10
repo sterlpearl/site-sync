@@ -7,32 +7,62 @@
     {
       "rawText": "3 cases Wood screws, zinc, cuontersunk, 6 x 80 mm (case/10)",
       "sku": "SKU-18",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "5 cs 500 mm x 300 m 20 micron Stretch wrap 6ct",
       "sku": "SKU-101",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 6
+      }
     },
     {
       "rawText": "9 x High-visibility vest, orange, large",
       "sku": "SKU-38",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "15 bx Strapping seals 13 mm (2000ct)",
       "sku": "SKU-182",
-      "quantity": 15
+      "quantity": 15,
+      "fields": {
+        "count": 15,
+        "unit": "box",
+        "packSize": 2000
+      }
     },
     {
       "rawText": "2 cases of 12 Box cutteer, retractable, 18 mm",
       "sku": "SKU-172",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "8 roll/50 clear recycling 60 L Bin liners",
       "sku": "SKU-145",
-      "quantity": 8
+      "quantity": 8,
+      "fields": {
+        "count": 8,
+        "unit": "roll",
+        "packSize": 50
+      }
     }
   ]
 }

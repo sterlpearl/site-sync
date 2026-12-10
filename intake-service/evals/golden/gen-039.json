@@ -7,32 +7,62 @@
     {
       "rawText": "6 cases Paallet wrap, hand, black, 400 mm x 250 m",
       "sku": "SKU-180",
-      "quantity": 36
+      "quantity": 36,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "Office chair, ergonomic, mesh back - 5",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 5,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "6 cases WOOD SCREWS ZINC COUNTERSUNK 5 X 50 MM (case/10)",
       "sku": "SKU-126",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "Folding umbrella, navy - 3",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "2 cs CABLE REEL 4 SOCKET 25 M 2ct",
       "sku": "SKU-58",
-      "quantity": 4
+      "quantity": 4,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 2
+      }
     },
     {
       "rawText": "2 cs Pallet lbls, 150 x 100 mm, removable 6ct",
       "sku": "SKU-179",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 6
+      }
     }
   ]
 }

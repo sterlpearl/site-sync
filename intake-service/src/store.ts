@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Candidate } from './catalog.ts';
 import type { ExtractedLine } from './extraction.ts';
 import type { ProcessedDocument } from './intake.ts';
+import type { ModelUsage } from './llm.ts';
 
 export type LineDecision = 'AUTO' | 'REVIEW' | 'ACCEPTED' | 'CORRECTED' | 'REJECTED';
 export type ReceiptStatus = 'NONE' | 'READY' | 'APPLIED';
@@ -49,6 +50,10 @@ export interface DocumentView {
   siteId: string;
   model: string;
   promptVersion: string;
+  /** The auto-accept threshold the lines were decided at; null for documents stored before it was recorded. */
+  threshold: number | null;
+  /** Tokens per model that answered; null when the client reported none (the fake model) or before it was recorded. */
+  usage: ModelUsage[] | null;
   createdAt: string;
   lines: LineView[];
 }
@@ -75,6 +80,8 @@ const DocumentRow = z.object({
   site_id: z.string(),
   model: z.string(),
   prompt_version: z.string(),
+  threshold: z.number().nullable(),
+  usage: z.custom<ModelUsage[]>().nullable(),
   created_at: z.date(),
 });
 
@@ -97,7 +104,7 @@ function toLine(row: z.infer<typeof LineRow>): LineView {
 }
 
 export async function findDocument(db: pg.Pool | pg.PoolClient, documentId: string): Promise<DocumentView | null> {
-  const doc = await db.query('SELECT document_id, site_id, model, prompt_version, created_at FROM document WHERE document_id = $1', [documentId]);
+  const doc = await db.query('SELECT document_id, site_id, model, prompt_version, threshold, usage, created_at FROM document WHERE document_id = $1', [documentId]);
   if (doc.rows.length === 0) return null;
   const d = DocumentRow.parse(doc.rows[0]);
   const lines = await db.query('SELECT * FROM line WHERE document_id = $1 ORDER BY line_no', [documentId]);
@@ -106,6 +113,8 @@ export async function findDocument(db: pg.Pool | pg.PoolClient, documentId: stri
     siteId: d.site_id,
     model: d.model,
     promptVersion: d.prompt_version,
+    threshold: d.threshold,
+    usage: d.usage,
     createdAt: d.created_at.toISOString(),
     lines: z.array(LineRow).parse(lines.rows).map(toLine),
   };
@@ -118,16 +127,16 @@ export async function findDocument(db: pg.Pool | pg.PoolClient, documentId: stri
  */
 export async function saveDocument(
   pool: pg.Pool,
-  doc: { documentId: string; siteId: string; text: string; model: string },
+  doc: { documentId: string; siteId: string; text: string; model: string; threshold: number; usage: ModelUsage[] | null },
   processed: ProcessedDocument,
 ): Promise<DocumentView> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const inserted = await client.query(
-      `INSERT INTO document (document_id, site_id, text, model, prompt_version) VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO document (document_id, site_id, text, model, prompt_version, threshold, usage) VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (document_id) DO NOTHING`,
-      [doc.documentId, doc.siteId, doc.text, doc.model, processed.promptVersion],
+      [doc.documentId, doc.siteId, doc.text, doc.model, processed.promptVersion, doc.threshold, doc.usage === null ? null : JSON.stringify(doc.usage)],
     );
     if (inserted.rowCount === 1) {
       for (const line of processed.lines) {

@@ -7,27 +7,52 @@
     {
       "rawText": "5 x Microwave oven, 20 L  @ 11.56",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 5,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "1 cs Cut-resistant work glvs extra lg 12/cs  @ 50.53",
       "sku": "SKU-83",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "6 cs Latex glv, PF, sm 10ct  @ 37.07",
       "sku": "SKU-78",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "Rechargeable batteries, NiMH, AA - 4 ctn x 10  @ 12.77",
       "sku": "SKU-14",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "3 cs Hearing defenders, over-head 10/cs  @ 8.73",
       "sku": "SKU-45",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

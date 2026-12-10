@@ -60,6 +60,16 @@ export class AnthropicLlmClient implements LlmClient {
       throw new LlmUnavailableError(`model declined (${response.stop_details?.category ?? 'no category'})`);
     }
     const text = response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
-    return { output: parseOutput(text), model: response.model };
+    const { usage } = response;
+    return {
+      output: parseOutput(text),
+      model: response.model,
+      usage: {
+        inputTokens: usage.input_tokens,
+        outputTokens: usage.output_tokens,
+        cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
+        cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+      },
+    };
   }
 }

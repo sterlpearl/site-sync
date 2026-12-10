@@ -7,17 +7,32 @@
     {
       "rawText": "Shipping box, sgl wall, 600 x 400 x 400 mm, 2 dz",
       "sku": "SKU-97",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 dozen SHIPPING BOX SINGLE WALL 200 X 150 X 100 MM",
       "sku": "SKU-7",
-      "quantity": 36
+      "quantity": 36,
+      "fields": {
+        "count": 3,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "1 case of 25 ship box, single wall, 500 x 400 x 300 mm",
       "sku": "SKU-96",
-      "quantity": 25
+      "quantity": 25,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 25
+      }
     }
   ]
 }

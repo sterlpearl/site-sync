@@ -7,12 +7,22 @@
     {
       "rawText": "5 dozen stor bin stack blu sm",
       "sku": "SKU-184",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "22 boxes of 100 Spring wahsers, zinc, M10",
       "sku": "SKU-27",
-      "quantity": 22
+      "quantity": 22,
+      "fields": {
+        "count": 22,
+        "unit": "box",
+        "packSize": 100
+      }
     }
   ]
 }

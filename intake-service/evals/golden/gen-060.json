@@ -7,32 +7,62 @@
     {
       "rawText": "1 dozen 50 piece First aid kit refill",
       "sku": "SKU-164",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "14 rolls Floor marking tape, 50 mm x 33 m, red",
       "sku": "SKU-90",
-      "quantity": 14
+      "quantity": 14,
+      "fields": {
+        "count": 14,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "Cut-resistant work glovves, large - 1 ctn x 12",
       "sku": "SKU-82",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "2 cases Shipping box, single wall, 600 x 400 x 400 mm (case/25)",
       "sku": "SKU-97",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 25
+      }
     },
     {
       "rawText": "3 ea Folding umbrella, navy",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "Fire extinguisher, CO2, 2 kg - 4",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

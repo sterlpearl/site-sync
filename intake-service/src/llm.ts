@@ -15,6 +15,15 @@ export interface LlmClient {
 export interface ModelCall {
   output: unknown;
   model: string;
+  /** Tokens billed for the call, when the client knows them (the evals price them, M8.5). */
+  usage?: TokenUsage;
+}
+
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheWriteTokens: number;
+  cacheReadTokens: number;
 }
 
 /** The model couldn't answer: the API failed, was unreachable, or declined. Lines then go to review. */
@@ -39,4 +48,59 @@ export async function createLlmClient(config: { INTAKE_LLM: 'anthropic' | 'fake'
   }
   const [{ default: Anthropic }, { AnthropicLlmClient }] = await Promise.all([import('@anthropic-ai/sdk'), import('./anthropic-llm.ts')]);
   return new AnthropicLlmClient(new Anthropic(), config.INTAKE_MODEL);
+}
+
+/** A document's tokens for one model (a fallback model can answer some of its calls). */
+export interface ModelUsage extends TokenUsage {
+  model: string;
+  calls: number;
+}
+
+/**
+ * Wraps a client and keeps every answer, so the tokens a document used can be stored with it.
+ * One per document: it isn't shared between documents processed at once.
+ */
+export class UsageRecorder implements LlmClient {
+  private readonly inner: LlmClient;
+  private readonly calls: ModelCall[] = [];
+
+  constructor(inner: LlmClient) {
+    this.inner = inner;
+  }
+
+  get model(): string {
+    return this.inner.model;
+  }
+
+  async extract(documentText: string, signal: AbortSignal): Promise<ModelCall> {
+    return this.keep(await this.inner.extract(documentText, signal));
+  }
+
+  async match(line: ExtractedLine, candidates: Candidate[], signal: AbortSignal): Promise<ModelCall> {
+    return this.keep(await this.inner.match(line, candidates, signal));
+  }
+
+  /** Totals per model, in order of first answer; null if any answer came without usage (the fake model). */
+  usage(): ModelUsage[] | null {
+    if (this.calls.some((call) => call.usage === undefined)) return null;
+    const byModel = new Map<string, ModelUsage>();
+    for (const { model, usage } of this.calls) {
+      if (usage === undefined) continue;
+      const total = byModel.get(model) ?? { model, calls: 0, inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0 };
+      byModel.set(model, {
+        model,
+        calls: total.calls + 1,
+        inputTokens: total.inputTokens + usage.inputTokens,
+        outputTokens: total.outputTokens + usage.outputTokens,
+        cacheWriteTokens: total.cacheWriteTokens + usage.cacheWriteTokens,
+        cacheReadTokens: total.cacheReadTokens + usage.cacheReadTokens,
+      });
+    }
+    return [...byModel.values()];
+  }
+
+  private keep(call: ModelCall): ModelCall {
+    this.calls.push(call);
+    return call;
+  }
 }

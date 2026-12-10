@@ -7,27 +7,52 @@
     {
       "rawText": "1 case of 6 PALLET LABELS 150 X 100 MM REMOVABLE  @ 55.51",
       "sku": "SKU-179",
-      "quantity": 6
+      "quantity": 6,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 6
+      }
     },
     {
       "rawText": "11 boxes of 2000 13 mm Strapping seals  @ 60.20",
       "sku": "SKU-182",
-      "quantity": 11
+      "quantity": 11,
+      "fields": {
+        "count": 11,
+        "unit": "box",
+        "packSize": 2000
+      }
     },
     {
       "rawText": "3 ea Wireless keyboard, full size  @ 13.68",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "Straping, polypropylene, 12 mm x 1000 m - 13 rolls  @ 30.70",
       "sku": "SKU-181",
-      "quantity": 13
+      "quantity": 13,
+      "fields": {
+        "count": 13,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "8 each DUSTPAN AND BRUSH SET  @ 65.60",
       "sku": "SKU-36",
-      "quantity": 8
+      "quantity": 8,
+      "fields": {
+        "count": 8,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

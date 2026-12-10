@@ -7,32 +7,62 @@
     {
       "rawText": "Shipping box, singgle wall, 400 x 300 x 200 mm x1",
       "sku": "SKU-95",
-      "quantity": 1
+      "quantity": 1,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "Extension lead, 6 socket, 3 m x1",
       "sku": "SKU-57",
-      "quantity": 1
+      "quantity": 1,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "5 bx Nlon lock nuts, zinc, M10 (100ct)",
       "sku": "SKU-25",
-      "quantity": 5
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "box",
+        "packSize": 100
+      }
     },
     {
       "rawText": "8 rl Stretch wrap, 500 mm x 300 m, 20 micron",
       "sku": "SKU-101",
-      "quantity": 8
+      "quantity": 8,
+      "fields": {
+        "count": 8,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "Door mat, rubber, 60 x 90 cm - 6",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 6,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "Label holder, magnetic, 100 x 40 mm x1",
       "sku": "SKU-188",
-      "quantity": 1
+      "quantity": 1,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

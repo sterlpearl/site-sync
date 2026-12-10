@@ -367,7 +367,7 @@ operator ──► intake-service :3000 (127.0.0.1 only)
 
 Operator API (port 3000). No auth: compose publishes it on 127.0.0.1 only, like the dashboard, and a deployment must add auth before exposing it.
 
-- `POST /v1/sites/{siteId}/documents` with `{ text }`. `404` for a site not in `INTAKE_SITES`. Synchronous, with a 60s budget for model calls. Returns each line's extraction, candidates, match, confidence, quantity and decision.
+- `POST /v1/sites/{siteId}/documents` with `{ text }`. `404` for a site not in `INTAKE_SITES`. Synchronous, with a 60s budget for model calls. Returns each line's extraction, candidates, match, confidence, quantity and decision, and the document's model, prompt version, threshold and token usage. `201` when it was processed now, `200` when it had been processed before.
 - `GET /v1/documents/{documentId}`.
 - `GET /v1/review?siteId=`: lines waiting for a person, oldest first.
 - `POST /v1/review/{documentId}/{lineNo}` with `{ action: ACCEPT | CORRECT | REJECT, sku?, quantity? }`. ACCEPT and CORRECT make the line's receipt READY. CORRECT needs a catalog `sku` and `quantity > 0`. ACCEPT keeps the line's match and quantity, so a line without both gets `400` (use CORRECT). A line already decided gets `409`; an unknown one, `404`.
@@ -386,20 +386,20 @@ Rules:
 - Model output is validated with zod. Invalid output gets one retry; then the line goes to REVIEW.
 - If the model is unavailable, over its 60s budget, or times out, every line goes to REVIEW. Nothing is made READY automatically.
 - A line is READY automatically only when its confidence is at least `INTAKE_AUTO_ACCEPT_THRESHOLD` and its quantity computed cleanly (9.16). A line with no match goes to REVIEW, since a person may know the SKU.
-- Each document stores the model name and prompt version, so any result can be traced to what produced it.
+- Each document stores the model name, prompt version and the threshold its lines were decided at, so any result can be traced to what produced it, and the tokens its model calls used per model (`usage`: `[{ model, calls, inputTokens, outputTokens, cacheWriteTokens, cacheReadTokens }]`, or null when the client reports none, as the fake doesn't).
 - The model sits behind a small `LlmClient` interface, chosen by `INTAKE_LLM`: `anthropic` (default, through `@anthropic-ai/sdk`, model from `INTAKE_MODEL`) or `fake` (answers from fixture files, for tests and drills, so they need no API key). `ANTHROPIC_API_KEY` goes in `.env`, and only its name in `.env.example`.
 - Embeddings are computed locally with transformers.js (`all-MiniLM-L6-v2`, 384 dimensions), so the catalog never leaves the machine and no second API key is needed.
 
 Tables (Postgres, schema `intake`). intake-service owns the schema and migrates it at startup with node-pg-migrate; the Kotlin services never touch it.
 
 - `sku_catalog(sku PK, description, unit, pack_size, embedding vector(384))`, seeded from `intake-service/seed/catalog.json` (about 200 synthetic SKUs) by `npm run seed`
-- `document(document_id PK, site_id, text, model, prompt_version, created_at)`
+- `document(document_id PK, site_id, text, model, prompt_version, threshold, usage jsonb, created_at)`
 - `line(document_id, line_no, raw_text, extracted jsonb NULL, candidates jsonb, matched_sku NULL, confidence NULL, quantity NULL, decision, review_reason NULL, receipt_id UNIQUE, receipt_status, ready_at NULL, decided_at NULL, applied_at NULL, PRIMARY KEY (document_id, line_no))`
   - `extracted` and `confidence` are null when the model's answer couldn't be used (an outage, or invalid output twice); `review_reason` says why a line waits for a person; `ready_at` is when its receipt became READY
   - `decision`: AUTO, REVIEW, ACCEPTED, CORRECTED, REJECTED
   - `receipt_status`: NONE (under review or rejected), READY, APPLIED
 
-Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (set by the M8.5 sweep; 0.95 until then), `INTAKE_SITES` (default `site-a,site-b`).
+Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (default 0.90, set by the M8.5 sweep), `INTAKE_SITES` (default `site-a,site-b`).
 
 Not in M8: tracing (6.7), the AWS environment (7.1), PDFs and images.
 
@@ -522,22 +522,30 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 Eval suite (M8.5), in `intake-service/evals/`:
 
-- **Golden set:** about 100 synthetic documents in `golden/`, each with its text and the expected lines (a SKU or no match, and a quantity).
+- **Golden set:** about 100 synthetic documents in `golden/`, each with its text and the expected lines (a SKU or no match, and a quantity). An expected line can also give the fields as the document writes them (`fields`: the count, the unit in canonical form, and the pack size or null), which extraction is graded on. Generated lines always have them; hand-written ones may.
   - About 80 come from a seeded generator script. It writes catalog items with abbreviations, typos, reordered words and pack-size phrasings ("12ct", "case/12", "dozen"), and adds freight and tax lines and items that aren't in the catalog.
   - About 20 are hand-written hard cases: near-duplicate SKUs, ambiguous units, a quantity inside the description, a total line that looks like an item.
   - No LLM writes the golden set (9.18).
 - **Metrics, per run:**
-  - Extraction: the share of lines found, and field accuracy on count, unit and pack size.
-  - Match precision: automatically READY lines with the right SKU and quantity.
-  - Coverage: the share of matchable lines made READY automatically.
-  - Review rate: the share of lines sent to a person.
+  - "All lines" means the expected lines plus any extra line intake produced that isn't one of them (freight read as an item, or a header sent to review after a failed extraction). An extra line made READY is a false accept.
+  - Extraction: the share of expected lines found, and field accuracy on count, unit and pack size, over the found lines that have `fields`.
+  - Match precision: of the automatically READY lines, the share with the right SKU and quantity.
+  - Coverage: the share of matchable lines (expected SKU not null) made READY automatically with the right SKU and quantity.
+  - Review rate: the share of all lines sent to a person.
   - **False-accept rate:** automatically READY lines with the wrong SKU or quantity, as a share of all lines. This is the headline number.
-  - Cost and latency per document.
+  - Cost and latency per document. Cost uses the list price of the model that answered; a model missing from the runner's price table shows as unknown.
+  - The runner grades over HTTP, through `POST /v1/sites/{siteId}/documents`, so it grades any implementation of the operator API. By default it starts this service itself on its own database; `--url` grades one already running.
+  - The service under test runs at threshold 0 on a fresh database. Each line that could be READY then comes back AUTO with its confidence, and the runner applies each threshold to those answers, so the sweep costs one run. The runner refuses a document decided at another threshold, or one the service had processed before (`200`), whose usage and latency wouldn't be this run's.
 - **Threshold:** the runner sweeps the threshold from 0.50 to 0.95 and prints the review rate and false-accept rate at each step. Pick the lowest review rate that keeps false accepts under 1%, and commit it as the default `INTAKE_AUTO_ACCEPT_THRESHOLD`.
-- **CI:** runs on PRs that touch `intake-service/`, and nightly, with `ANTHROPIC_API_KEY` from a GitHub secret (skipped, not failed, when the secret isn't there).
+  - The sweep's pick is a recommendation, not the default. A threshold below the lowest one where the golden set shows a false accept is a guess: zero false accepts in a few hundred lines only says the rate is probably under 1%. So the default stays above that range until the set has cases that show where errors start.
+  - First full run (2026-12-10, claude-sonnet-5-5, 80 generated cases): no false accepts at any threshold, so the sweep picked 0.55. The default is 0.90: the review rate drops from 28% (at 0.95) to 17.5% and coverage rises from 83% to 96%. Revisit it once the hand-written cases are in.
+- **CI:** runs on ready (not draft) PRs that touch `intake-service/`, and by hand, with `ANTHROPIC_API_KEY` from a GitHub secret (skipped, not failed, when the secret isn't there).
   - It fails if the false-accept rate is above 1%, or if coverage drops more than 3 points below the committed baseline (`baseline.json`).
   - Changing the baseline is a deliberate commit, with the new report in the PR description.
   - Each run uploads its report (the metrics, the model and the prompt version) as a build artifact.
+  - The gates use `INTAKE_AUTO_ACCEPT_THRESHOLD` (default 0.90), and `baseline.json` records coverage at that threshold. Until `baseline.json` exists, the coverage gate is skipped and the report says so. `npm run eval -- --update-baseline` writes it.
+  - Pull requests from forks get no secrets, so they skip it too. The workflow never uses `pull_request_target`.
+  - No nightly or scheduled run: each run costs about $1, and an idle repo should cost nothing. A model change shows up on the next intake PR, or in a run started by hand.
 
 Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); the EKS cutover (7.2, ADR 0015 steps 2 and 3; not yet); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (not yet). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 

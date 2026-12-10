@@ -7,22 +7,42 @@
     {
       "rawText": "S8-3686  3 cs Toner cartridge, black, laser 2ct",
       "sku": "SKU-190",
-      "quantity": 6
+      "quantity": 6,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 2
+      }
     },
     {
       "rawText": "S9-2716  1 case 2-ply Facial tissues (case/24)",
       "sku": "SKU-31",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 24
+      }
     },
     {
       "rawText": "S8-0473  6 boxes of 200 SELF-TAPPING SCREWS PAN HEAD ZINC 4.8 X 19 MM",
       "sku": "SKU-20",
-      "quantity": 6
+      "quantity": 6,
+      "fields": {
+        "count": 6,
+        "unit": "box",
+        "packSize": 200
+      }
     },
     {
       "rawText": "S9-3518  4 cs Drining water, still, 500 ml 24ct",
       "sku": "SKU-195",
-      "quantity": 96
+      "quantity": 96,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 24
+      }
     }
   ]
 }

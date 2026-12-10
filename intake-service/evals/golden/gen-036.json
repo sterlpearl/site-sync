@@ -7,17 +7,32 @@
     {
       "rawText": "16 rolls Kithen roll, 2-ply",
       "sku": "SKU-30",
-      "quantity": 16
+      "quantity": 16,
+      "fields": {
+        "count": 16,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "24 ea stor bin, stack, blu, lg",
       "sku": "SKU-186",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 24,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "Computer monitor, 24 inch - 4",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }
