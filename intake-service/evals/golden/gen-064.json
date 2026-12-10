@@ -7,22 +7,42 @@
     {
       "rawText": "Dustpan and brush set - 3 ctn x 6",
       "sku": "SKU-36",
-      "quantity": 18
+      "quantity": 18,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 6
+      }
     },
     {
       "rawText": "3 x Cordless drill, 18 V",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 cases Wood scr, zinc, csk, 6 x 80 mm",
       "sku": "SKU-18",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "6 cs Green tea bags 10/cs",
       "sku": "SKU-72",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

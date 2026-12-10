@@ -7,32 +7,62 @@
     {
       "rawText": "S8-3777  16 boxes of 100 nyl lock nuts, zinc, M6  @ 86.23",
       "sku": "SKU-23",
-      "quantity": 16
+      "quantity": 16,
+      "fields": {
+        "count": 16,
+        "unit": "box",
+        "packSize": 100
+      }
     },
     {
       "rawText": "S5-3802  9 pk Hook and loop cable straps, 200 mm (50ct)  @ 1.41",
       "sku": "SKU-123",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "pack",
+        "packSize": 50
+      }
     },
     {
       "rawText": "S7-3471  Shipping box, single wall, 700 x 500 x 500 mm, 3 dz  @ 80.93",
       "sku": "SKU-8",
-      "quantity": 36
+      "quantity": 36,
+      "fields": {
+        "count": 3,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "S4-0534  14 bx Vinyl gloves, powder-free, large  @ 10.71",
       "sku": "SKU-3",
-      "quantity": 14
+      "quantity": 14,
+      "fields": {
+        "count": 14,
+        "unit": "box",
+        "packSize": null
+      }
     },
     {
       "rawText": "S3-0719  17 rolls Printer ribbon, thermal transfer, resin, 110 mm x 300 m  @ 59.94",
       "sku": "SKU-68",
-      "quantity": 17
+      "quantity": 17,
+      "fields": {
+        "count": 17,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "S3-4857  2 cs Masking tape, 48 mm x 50 m 24/cs  @ 66.14",
       "sku": "SKU-87",
-      "quantity": 48
+      "quantity": 48,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 24
+      }
     }
   ]
 }

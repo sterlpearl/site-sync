@@ -7,12 +7,22 @@
     {
       "rawText": "4 doz Lithium coin cell CR2032",
       "sku": "SKU-118",
-      "quantity": 48
+      "quantity": 48,
+      "fields": {
+        "count": 4,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 mil 100 x 150 mm Zip-lock bags - 3 ctn x 10",
       "sku": "SKU-103",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

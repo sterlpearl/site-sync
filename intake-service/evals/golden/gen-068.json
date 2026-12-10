@@ -7,17 +7,32 @@
     {
       "rawText": "3 x Step stool, 2-step, steel",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "nine rl Duct tape silver 48 mm x 25 m",
       "sku": "SKU-88",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "2 doz Extension lead, 4 socket, 2 m",
       "sku": "SKU-178",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "dozen",
+        "packSize": null
+      }
     }
   ]
 }

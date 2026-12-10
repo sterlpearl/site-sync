@@ -7,12 +7,22 @@
     {
       "rawText": "S3-5455  5 cs A4 80 gsm Copy paper 5/cs",
       "sku": "SKU-113",
-      "quantity": 25
+      "quantity": 25,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 5
+      }
     },
     {
       "rawText": "S4-2379  5 dozen 6 socket 3 m Extension lead",
       "sku": "SKU-57",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     }
   ]
 }

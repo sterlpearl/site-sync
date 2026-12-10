@@ -55,7 +55,7 @@ describe('AnthropicLlmClient', () => {
   it('asks for structured output with the document in tags, and parses the answer', async () => {
     reply = message({ content: [{ type: 'text', text: '{"lines":[]}' }] });
     const call = await llm.extract('PACKING SLIP 1', AbortSignal.timeout(5_000));
-    expect(call).toEqual({ output: { lines: [] }, model: 'claude-sonnet-5-5' });
+    expect(call).toEqual({ output: { lines: [] }, model: 'claude-sonnet-5-5', usage: { inputTokens: 1, outputTokens: 1, cacheWriteTokens: 0, cacheReadTokens: 0 } });
 
     const [request] = requests;
     expect(request?.body).toMatchObject({
@@ -72,7 +72,7 @@ describe('AnthropicLlmClient', () => {
     const line = { rawText: '6 rl tape clr', description: 'tape clr', count: '6', unit: 'rl', packSize: null };
     const candidates = [{ sku: 'SKU-84', description: 'Packing tape, clear, 48 mm x 100 m', unit: 'roll', packSize: 36, distance: 0.1 }];
     const call = await llm.match(line, candidates, AbortSignal.timeout(5_000));
-    expect(call).toEqual({ output: { sku: 'SKU-84', confidence: 0.9 }, model: 'claude-sonnet-5-5' });
+    expect(call).toEqual({ output: { sku: 'SKU-84', confidence: 0.9 }, model: 'claude-sonnet-5-5', usage: { inputTokens: 1, outputTokens: 1, cacheWriteTokens: 0, cacheReadTokens: 0 } });
 
     const body = requests[0]?.body;
     expect(body).toMatchObject({ fallbacks: 'default', output_config: { effort: 'low', format: { type: 'json_schema' } } });
@@ -87,6 +87,19 @@ describe('AnthropicLlmClient', () => {
   it('reports the model that answered, which may be a fallback', async () => {
     reply = message({ model: 'claude-sonnet-5', content: [{ type: 'text', text: '{"lines":[]}' }] });
     expect((await llm.extract('doc', AbortSignal.timeout(5_000))).model).toBe('claude-sonnet-5');
+  });
+
+  it('reports the tokens billed, cache reads and writes included, for the evals to price', async () => {
+    reply = message({
+      content: [{ type: 'text', text: '{"lines":[]}' }],
+      usage: { input_tokens: 120, output_tokens: 45, cache_creation_input_tokens: 300, cache_read_input_tokens: 900 },
+    });
+    expect((await llm.extract('doc', AbortSignal.timeout(5_000))).usage).toEqual({
+      inputTokens: 120,
+      outputTokens: 45,
+      cacheWriteTokens: 300,
+      cacheReadTokens: 900,
+    });
   });
 
   it('passes text that is not JSON through, for validation to refuse', async () => {

@@ -7,27 +7,52 @@
     {
       "rawText": "1 doz Alkaline btatery, 9 V",
       "sku": "SKU-117",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "Bin liners, black, heavy duty, 240 L - 4 ctn x 10",
       "sku": "SKU-29",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "5 x Fire extinguisher, CO2, 2 kg",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 5,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "19 x Label holder, magnetic, 100 x 40 mm",
       "sku": "SKU-188",
-      "quantity": 19
+      "quantity": 19,
+      "fields": {
+        "count": 19,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 x Step stool, 2-step, steel",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

@@ -7,27 +7,52 @@
     {
       "rawText": "LATEX GLOVES POWDER-FREE MEDIUM - 4 ctn x 10",
       "sku": "SKU-79",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "Barcode labels, thermal, 50 x 25 mm - 10 rolls",
       "sku": "SKU-109",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 10,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "8 boxes Nitrile gloves, powder-free, small",
       "sku": "SKU-74",
-      "quantity": 8
+      "quantity": 8,
+      "fields": {
+        "count": 8,
+        "unit": "box",
+        "packSize": null
+      }
     },
     {
       "rawText": "three ea black inkjet Ink cartridge",
       "sku": "SKU-189",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "19 x Storage bin, stackable, yelllow, small",
       "sku": "SKU-62",
-      "quantity": 19
+      "quantity": 19,
+      "fields": {
+        "count": 19,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

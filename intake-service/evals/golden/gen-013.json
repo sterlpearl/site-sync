@@ -7,27 +7,52 @@
     {
       "rawText": "1 cs Padlock laminated stl 40 mm 6ct",
       "sku": "SKU-204",
-      "quantity": 6
+      "quantity": 6,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 6
+      }
     },
     {
       "rawText": "1 ea Microwave oven, 20 L",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "5 cases Electrical tape PVC 19 mm x 20 m rd (case/10)",
       "sku": "SKU-202",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "Interior paint, white, 5 L - 4",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "5 ea Headset, noise-cancelling",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 5,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

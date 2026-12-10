@@ -7,22 +7,42 @@
     {
       "rawText": "S7-4458  2 cases Storage bin, stacckable, red, small",
       "sku": "SKU-59",
-      "quantity": 20
+      "quantity": 20,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "S6-3419  32 GB USB flash drive, 5 dz",
       "sku": "SKU-192",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "S5-7784  WALL PLUGS NYLON 6 MM - 6 ctn x 10",
       "sku": "SKU-137",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S7-0887  18 ea SHIPPING BOX DOUBLE WALL 600 X 400 X 400 MM",
       "sku": "SKU-99",
-      "quantity": 18
+      "quantity": 18,
+      "fields": {
+        "count": 18,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

@@ -7,32 +7,62 @@
     {
       "rawText": "S7-3874  13 box/100 Wall plugs, nylon, 8 mm  @ 36.45",
       "sku": "SKU-138",
-      "quantity": 13
+      "quantity": 13,
+      "fields": {
+        "count": 13,
+        "unit": "box",
+        "packSize": 100
+      }
     },
     {
       "rawText": "S7-7292  1 case of 10 zinc M6 Hex nuts  @ 67.82",
       "sku": "SKU-131",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S2-7696  18 pairs Cut-resistant work gloves, meium  @ 75.63",
       "sku": "SKU-81",
-      "quantity": 18
+      "quantity": 18,
+      "fields": {
+        "count": 18,
+        "unit": "pair",
+        "packSize": null
+      }
     },
     {
       "rawText": "S6-8784  6 cs Pallet wrap, hand, blk, 400 mm x 250 m 6/cs  @ 30.73",
       "sku": "SKU-180",
-      "quantity": 36
+      "quantity": 36,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 6
+      }
     },
     {
       "rawText": "S2-3262  1 case Zip-lock bags, 4 mil, 230 x 300 mm  @ 48.41",
       "sku": "SKU-105",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "S6-0115  21 boxes of 20 Dust msks, FFP2  @ 45.98",
       "sku": "SKU-163",
-      "quantity": 21
+      "quantity": 21,
+      "fields": {
+        "count": 21,
+        "unit": "box",
+        "packSize": 20
+      }
     }
   ]
 }

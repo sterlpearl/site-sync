@@ -7,12 +7,22 @@
     {
       "rawText": "S6-2909  18 x STORAGE BIN STACKABLE RED LARGE",
       "sku": "SKU-61",
-      "quantity": 18
+      "quantity": 18,
+      "fields": {
+        "count": 18,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S2-3467  5 cases GEL PENS BLACK (case/10)",
       "sku": "SKU-46",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

@@ -7,17 +7,32 @@
     {
       "rawText": "S5-6859  5 cases of 10 Rechargeable btateries, NiMH, AA  @ 82.42",
       "sku": "SKU-14",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S3-0151  22 packs of 50 Paper cups, 12 oz  @ 9.59",
       "sku": "SKU-69",
-      "quantity": 22
+      "quantity": 22,
+      "fields": {
+        "count": 22,
+        "unit": "pack",
+        "packSize": 50
+      }
     },
     {
       "rawText": "S8-8112  1 ea Wireless keyboard, full size  @ 71.66",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

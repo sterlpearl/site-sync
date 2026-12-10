@@ -7,22 +7,42 @@
     {
       "rawText": "1 case of 10 Zip-lock bags 4 mil 100 x 150 mm",
       "sku": "SKU-103",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "16 x Extension lead 6 socket 3 m",
       "sku": "SKU-57",
-      "quantity": 16
+      "quantity": 16,
+      "fields": {
+        "count": 16,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "15 pk ppr cups, 12 oz (50ct)",
       "sku": "SKU-69",
-      "quantity": 15
+      "quantity": 15,
+      "fields": {
+        "count": 15,
+        "unit": "pack",
+        "packSize": 50
+      }
     },
     {
       "rawText": "4 ea Folding umbrella, navy",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

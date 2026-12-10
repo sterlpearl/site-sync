@@ -7,12 +7,22 @@
     {
       "rawText": "Whiteboard markers assorted - 2 ctn x 12",
       "sku": "SKU-169",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "3 x Potted plant, artificial, 60 cm",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

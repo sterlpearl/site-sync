@@ -11,6 +11,7 @@
     "seed": "node src/seed.ts",
     "download-model": "node src/download-model.ts",
     "golden": "node evals/generate.ts",
+    "eval": "node evals/run.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsc --noEmit && vitest run"
   },

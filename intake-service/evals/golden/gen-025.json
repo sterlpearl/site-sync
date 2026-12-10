@@ -7,22 +7,42 @@
     {
       "rawText": "1 doz LED tube, T8, 1200 mm, 18 W",
       "sku": "SKU-175",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 doz Heaaring defenders, over-head",
       "sku": "SKU-45",
-      "quantity": 36
+      "quantity": 36,
+      "fields": {
+        "count": 3,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "12 pr sfty boots stl toe size 9",
       "sku": "SKU-42",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 12,
+        "unit": "pair",
+        "packSize": null
+      }
     },
     {
       "rawText": "1 cs Ballpoint pens, blk 10/cs",
       "sku": "SKU-166",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

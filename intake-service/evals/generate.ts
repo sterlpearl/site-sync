@@ -11,7 +11,7 @@
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { GOLDEN_DIR, GoldenCase, type ExpectedLine } from './golden.ts';
+import { GOLDEN_DIR, GoldenCase, type ExpectedFields, type ExpectedLine } from './golden.ts';
 
 export const SEED = 20261209;
 export const GENERATED_CASES = 80;
@@ -177,8 +177,8 @@ function countText(count: number, random: Random): string {
   return word !== undefined && count > 1 && random.chance(0.06) ? word : String(count);
 }
 
-/** One item line, and the quantity in the item's on-hand unit that it means. */
-function itemLine(item: CatalogItem, random: Random): { text: string; quantity: number; kind: string } {
+/** One item line, the quantity in the item's on-hand unit that it means, and the fields as written. */
+function itemLine(item: CatalogItem, random: Random): { text: string; quantity: number; fields: ExpectedFields } {
   const desc = describe(item, random.pick<Variant>(['exact', 'exact', 'abbreviated', 'abbreviated', 'typo', 'reordered', 'shouted']), random);
   const base = baseUnit(item.unit);
   const contents = contentsOf(item.unit);
@@ -190,22 +190,23 @@ function itemLine(item: CatalogItem, random: Random): { text: string; quantity: 
     const n = random.int(1, 6);
     const p = item.packSize;
     const cases = n === 1 ? 'case' : 'cases';
-    const forms = [
-      `${n} ${cases} ${desc} (case/${p})`,
-      `${n} cs ${desc} ${p}/cs`,
-      `${n} ${cases} of ${p} ${desc}`,
-      `${n} ${cases} ${desc}`,
-      `${desc} - ${n} ctn x ${p}`,
+    const forms: [string, number | null][] = [
+      [`${n} ${cases} ${desc} (case/${p})`, p],
+      [`${n} cs ${desc} ${p}/cs`, p],
+      [`${n} ${cases} of ${p} ${desc}`, p],
+      [`${n} ${cases} ${desc}`, null],
+      [`${desc} - ${n} ctn x ${p}`, p],
     ];
     // "12ct" would read as the box's contents for an item counted in boxes of N, so only without them.
-    if (contents === null) forms.push(`${n} cs ${desc} ${p}ct`);
-    return { text: random.pick(forms), quantity: n * p, kind: 'case' };
+    if (contents === null) forms.push([`${n} cs ${desc} ${p}ct`, p]);
+    const [text, packSize] = random.pick(forms);
+    return { text, quantity: n * p, fields: { count: n, unit: 'case', packSize } };
   }
 
   if (kind === 'dozen') {
     const d = random.int(1, 5);
     const form = random.pick([`${d} dozen ${desc}`, `${d} doz ${desc}`, `${desc}, ${d} dz`]);
-    return { text: form, quantity: d * 12, kind: 'dozen' };
+    return { text: form, quantity: d * 12, fields: { count: d, unit: 'dozen', packSize: null } };
   }
 
   const count = random.int(1, 24);
@@ -219,12 +220,14 @@ function itemLine(item: CatalogItem, random: Random): { text: string; quantity: 
   } else {
     forms.push(`${c} ${plural(base, count)} of ${contents} ${desc}`, `${c} ${abbr ?? base} ${desc} (${contents}ct)`, `${c} ${base}/${contents} ${desc}`);
   }
-  return { text: random.pick(forms), quantity: count, kind: 'unit' };
+  // A unit counted in boxes of N states N on every form above; otherwise no pack size is written.
+  return { text: random.pick(forms), quantity: count, fields: { count, unit: base, packSize: contents } };
 }
 
-function notInCatalogLine(random: Random): string {
+function notInCatalogLine(random: Random): { text: string; fields: ExpectedFields } {
   const count = random.int(1, 6);
-  return random.pick([`${count} x ${random.pick(NOT_IN_CATALOG)}`, `${count} ea ${random.pick(NOT_IN_CATALOG)}`, `${random.pick(NOT_IN_CATALOG)} - ${count}`]);
+  const text = random.pick([`${count} x ${random.pick(NOT_IN_CATALOG)}`, `${count} ea ${random.pick(NOT_IN_CATALOG)}`, `${random.pick(NOT_IN_CATALOG)} - ${count}`]);
+  return { text, fields: { count, unit: 'each', packSize: null } };
 }
 
 function money(random: Random, min: number, max: number): string {
@@ -255,15 +258,16 @@ function generateCase(n: number, catalog: CatalogItem[], random: Random): Golden
     let text: string;
     let line: ExpectedLine;
     if (random.chance(0.12)) {
-      text = notInCatalogLine(random);
-      line = { rawText: '', sku: null, quantity: null };
+      const generated = notInCatalogLine(random);
+      text = generated.text;
+      line = { rawText: '', sku: null, quantity: null, fields: generated.fields };
     } else {
       let item = random.pick(catalog);
       while (used.has(item.sku)) item = random.pick(catalog);
       used.add(item.sku);
       const generated = itemLine(item, random);
       text = generated.text;
-      line = { rawText: '', sku: item.sku, quantity: generated.quantity };
+      line = { rawText: '', sku: item.sku, quantity: generated.quantity, fields: generated.fields };
     }
     if (coded) text = `S${random.int(1, 9)}-${String(random.int(1, 9999)).padStart(4, '0')}  ${text}`;
     if (priced) text = `${text}  @ ${money(random, 1, 90)}`;

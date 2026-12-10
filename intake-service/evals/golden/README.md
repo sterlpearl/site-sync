@@ -10,7 +10,12 @@ The documents intake is graded on. Each file is one case, checked by the zod sch
   "siteId": "site-a",
   "text": "PACKING SLIP PS-1234\nSupplier 3\nShip to: Site A\n\n2 cs Nitrile gloves, powder-free, medium (case/10)\nFreight 12.50",
   "expected": [
-    { "rawText": "2 cs Nitrile gloves, powder-free, medium (case/10)", "sku": "SKU-75", "quantity": 20 }
+    {
+      "rawText": "2 cs Nitrile gloves, powder-free, medium (case/10)",
+      "sku": "SKU-75",
+      "quantity": 20,
+      "fields": { "count": 2, "unit": "case", "packSize": 10 }
+    }
   ],
   "notes": "optional: what makes this case hard"
 }
@@ -21,6 +26,10 @@ The documents intake is graded on. Each file is one case, checked by the zod sch
 - `rawText` must be one whole line of `text`, exactly.
 - `sku` is the catalog SKU (`seed/catalog.json`) the line is, or `null` if no SKU fits. A line with a
   SKU has a `quantity`; a line without one has `"quantity": null`.
+- `fields` (optional) is what the line writes, for grading extraction: the `count` as a number, the
+  `unit` in canonical form (singular, unabbreviated: `case` for "cs" or "ctn", `dozen` for "doz",
+  `each` when the line names none), and the `packSize` the line states, or `null`. Generated lines
+  always have it; add it to hand-written lines when you can.
 - `quantity` is in the SKU's on-hand unit (the catalog's `unit`). The catalog's `packSize` is how
   many of those units a supplier case holds, so "3 cases" of an item with `packSize` 12 is 36.
 

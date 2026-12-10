@@ -15,6 +15,15 @@ export interface LlmClient {
 export interface ModelCall {
   output: unknown;
   model: string;
+  /** Tokens billed for the call, when the client knows them (the evals price them, M8.5). */
+  usage?: TokenUsage;
+}
+
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheWriteTokens: number;
+  cacheReadTokens: number;
 }
 
 /** The model couldn't answer: the API failed, was unreachable, or declined. Lines then go to review. */

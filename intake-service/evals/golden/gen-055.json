@@ -7,12 +7,22 @@
     {
       "rawText": "S9-1204  5 cases single wall 600 x 400 x 400 mm Shipping box",
       "sku": "SKU-97",
-      "quantity": 125
+      "quantity": 125,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "S2-3649  5 dozen High-visibility vest, yellow, exra large",
       "sku": "SKU-162",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     }
   ]
 }

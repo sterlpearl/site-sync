@@ -7,12 +7,22 @@
     {
       "rawText": "24 boxes Vinyl gloves pwdr-free M  @ 35.77",
       "sku": "SKU-2",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 24,
+        "unit": "box",
+        "packSize": null
+      }
     },
     {
       "rawText": "Vinyl glvs pwdr-free small - 22 boxes  @ 26.25",
       "sku": "SKU-1",
-      "quantity": 22
+      "quantity": 22,
+      "fields": {
+        "count": 22,
+        "unit": "box",
+        "packSize": null
+      }
     }
   ]
 }

@@ -7,22 +7,42 @@
     {
       "rawText": "S8-7090  HAND SANITISER GEL 500 ML - 2 ctn x 12",
       "sku": "SKU-147",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "S6-2494  3 dozen Box cutter retractable 18 mm",
       "sku": "SKU-172",
-      "quantity": 36
+      "quantity": 36,
+      "fields": {
+        "count": 3,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "S7-0938  Potted plant, artificial, 60 cm - 2",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 2,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S7-4213  6 cs Kitchhen roll, 2-ply 24ct",
       "sku": "SKU-30",
-      "quantity": 144
+      "quantity": 144,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 24
+      }
     }
   ]
 }

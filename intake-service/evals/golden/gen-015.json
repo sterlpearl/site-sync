@@ -7,17 +7,32 @@
     {
       "rawText": "18 bottles Drinking water, still, 500 ml",
       "sku": "SKU-195",
-      "quantity": 18
+      "quantity": 18,
+      "fields": {
+        "count": 18,
+        "unit": "bottle",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 cases LED tube T8 1200 mm 18 W",
       "sku": "SKU-175",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "6 cases Ear plugs, foam, corded",
       "sku": "SKU-159",
-      "quantity": 1200
+      "quantity": 1200,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": null
+      }
     }
   ]
 }

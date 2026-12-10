@@ -7,17 +7,32 @@
     {
       "rawText": "3 cases of 10 Nylon lock nuts, zinc, M6",
       "sku": "SKU-23",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "5 cases mach bolts hex zinc M6 x 30 (case/10)",
       "sku": "SKU-128",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "23 pack/50 Hook and loop cable straps, 200 mm",
       "sku": "SKU-123",
-      "quantity": 23
+      "quantity": 23,
+      "fields": {
+        "count": 23,
+        "unit": "pack",
+        "packSize": 50
+      }
     }
   ]
 }

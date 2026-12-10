@@ -6,11 +6,27 @@ import { z } from 'zod';
  * catalog SKU fits, so the line must go to review with no match; it then has no quantity either.
  * Freight, tax, totals, headers and addresses are not expected lines at all.
  */
+/**
+ * The fields as the line writes them, which extraction is graded on: the count, the unit in canonical
+ * form (singular and unabbreviated: "case" for "cs" or "ctn", "dozen" for "doz") and the pack size,
+ * or null when the line states none.
+ */
+export const ExpectedFields = z
+  .object({
+    count: z.number().int().positive(),
+    unit: z.string().regex(/^[a-z]+$/),
+    packSize: z.number().int().positive().nullable(),
+  })
+  .strict();
+export type ExpectedFields = z.infer<typeof ExpectedFields>;
+
 export const ExpectedLine = z
   .object({
     rawText: z.string().min(1),
     sku: z.string().min(1).nullable(),
     quantity: z.number().int().positive().nullable(),
+    // Optional: generated lines always have it, hand-written ones may.
+    fields: ExpectedFields.optional(),
   })
   .strict()
   .refine((line) => (line.sku === null) === (line.quantity === null), 'a line has a sku and a quantity, or neither');

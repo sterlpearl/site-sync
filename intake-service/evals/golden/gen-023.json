@@ -7,17 +7,32 @@
     {
       "rawText": "cbl lugs copper 16 mm2 - 3 ctn x 10",
       "sku": "SKU-200",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "3 cs WALL PLUGS NYLON 6 MM 10/cs",
       "sku": "SKU-137",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "Safety boots, steel toe, size 8 - 3 pairs",
       "sku": "SKU-41",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "pair",
+        "packSize": null
+      }
     }
   ]
 }

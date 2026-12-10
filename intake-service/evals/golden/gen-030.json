@@ -7,22 +7,42 @@
     {
       "rawText": "5 cases stor bin, stackable, blue, small",
       "sku": "SKU-184",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 dozen folding 150 kg Hand truck",
       "sku": "SKU-205",
-      "quantity": 48
+      "quantity": 48,
+      "fields": {
+        "count": 4,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "hi-vis vest yellow lg - 5 each",
       "sku": "SKU-161",
-      "quantity": 5
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 cases Permanent markers blk chisel tip (case/10)",
       "sku": "SKU-168",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

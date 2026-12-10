@@ -7,27 +7,52 @@
     {
       "rawText": "5 rl Bin liners, blk, 30 L (50ct)  @ 24.83",
       "sku": "SKU-142",
-      "quantity": 5
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "roll",
+        "packSize": 50
+      }
     },
     {
       "rawText": "16 boxes of 50 Green tea bags  @ 78.87",
       "sku": "SKU-72",
-      "quantity": 16
+      "quantity": 16,
+      "fields": {
+        "count": 16,
+        "unit": "box",
+        "packSize": 50
+      }
     },
     {
       "rawText": "5 dozen High-visibility vest, yellow, large  @ 44.80",
       "sku": "SKU-161",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "2 x Headset, noise-cancelling  @ 50.58",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 2,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "24 box/12 black chisel tip Permanent markers  @ 20.78",
       "sku": "SKU-168",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 24,
+        "unit": "box",
+        "packSize": 12
+      }
     }
   ]
 }

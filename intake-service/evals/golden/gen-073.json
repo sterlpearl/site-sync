@@ -7,27 +7,52 @@
     {
       "rawText": "5 cases Ballpoint pens, black",
       "sku": "SKU-166",
-      "quantity": 50
+      "quantity": 50,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "4 rl Flor marking tape, 50 mm x 33 m, red",
       "sku": "SKU-90",
-      "quantity": 4
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 ea Door mat, rubber, 60 x 90 cm",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "CLIPBOARD A4 HARDBOARD - 24 each",
       "sku": "SKU-171",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 24,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "2 cases FFP2 Dust masks (case/10)",
       "sku": "SKU-163",
-      "quantity": 20
+      "quantity": 20,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 10
+      }
     }
   ]
 }

@@ -7,17 +7,32 @@
     {
       "rawText": "4 cases Hex nuts, zinc, M10",
       "sku": "SKU-133",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "6 cases Bin liners, black, 30 L",
       "sku": "SKU-142",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "19 box/50 hex zinc M6 x 30 Machine bolts",
       "sku": "SKU-128",
-      "quantity": 19
+      "quantity": 19,
+      "fields": {
+        "count": 19,
+        "unit": "box",
+        "packSize": 50
+      }
     }
   ]
 }

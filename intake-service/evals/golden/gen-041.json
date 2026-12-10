@@ -7,12 +7,22 @@
     {
       "rawText": "S9-5929  Interior paint, white, 5 L - 4",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S3-2176  5 cases 26/6 Staples (case/20)",
       "sku": "SKU-51",
-      "quantity": 100
+      "quantity": 100,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 20
+      }
     }
   ]
 }

@@ -7,32 +7,62 @@
     {
       "rawText": "S2-7311  4 ea Electric kettle, 1.7 L",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S8-6127  3 cases of 10 Plastic cutlery set, compostable",
       "sku": "SKU-70",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S2-5286  5 dozen USB flash drive, 32 GB",
       "sku": "SKU-192",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "S4-5019  4 doz Extension lead, 4 socket, 2 m",
       "sku": "SKU-178",
-      "quantity": 48
+      "quantity": 48,
+      "fields": {
+        "count": 4,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "S5-4850  stor bin stack yel M x3",
       "sku": "SKU-63",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S2-0977  Packing tape clr 48 mm x 100 m - 13 rolls",
       "sku": "SKU-84",
-      "quantity": 13
+      "quantity": 13,
+      "fields": {
+        "count": 13,
+        "unit": "roll",
+        "packSize": null
+      }
     }
   ]
 }

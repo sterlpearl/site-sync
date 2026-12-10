@@ -7,17 +7,32 @@
     {
       "rawText": "S7-6317  3 ea Desk fan, 30 cm, oscillating  @ 45.11",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 3,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S5-3080  Electical tape, PVC, 19 mm x 20 m, black - 3 rolls  @ 33.09",
       "sku": "SKU-201",
-      "quantity": 3
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "S9-7276  2 doz Shelf divier, wire, 300 mm  @ 16.20",
       "sku": "SKU-187",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "dozen",
+        "packSize": null
+      }
     }
   ]
 }

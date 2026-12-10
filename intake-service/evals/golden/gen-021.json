@@ -7,12 +7,22 @@
     {
       "rawText": "S8-1816  4 cs Nitrile gloves, powder-free, medium 10/cs",
       "sku": "SKU-75",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 4,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S4-3047  6 cases thermal 50 x 25 mm Barcode labels (case/12)",
       "sku": "SKU-109",
-      "quantity": 72
+      "quantity": 72,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 12
+      }
     }
   ]
 }

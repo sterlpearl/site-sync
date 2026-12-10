@@ -7,12 +7,22 @@
     {
       "rawText": "S4-7343  nine rl Kitchen roll, 2-ply",
       "sku": "SKU-30",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "roll",
+        "packSize": null
+      }
     },
     {
       "rawText": "S2-8010  6 each SPIRAL NOTEBOOK A5 RULED",
       "sku": "SKU-48",
-      "quantity": 6
+      "quantity": 6,
+      "fields": {
+        "count": 6,
+        "unit": "each",
+        "packSize": null
+      }
     }
   ]
 }

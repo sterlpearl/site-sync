@@ -522,22 +522,26 @@ Build in this order. Don't start a milestone until the previous one builds and i
 
 Eval suite (M8.5), in `intake-service/evals/`:
 
-- **Golden set:** about 100 synthetic documents in `golden/`, each with its text and the expected lines (a SKU or no match, and a quantity).
+- **Golden set:** about 100 synthetic documents in `golden/`, each with its text and the expected lines (a SKU or no match, and a quantity). An expected line can also give the fields as the document writes them (`fields`: the count, the unit in canonical form, and the pack size or null), which extraction is graded on. Generated lines always have them; hand-written ones may.
   - About 80 come from a seeded generator script. It writes catalog items with abbreviations, typos, reordered words and pack-size phrasings ("12ct", "case/12", "dozen"), and adds freight and tax lines and items that aren't in the catalog.
   - About 20 are hand-written hard cases: near-duplicate SKUs, ambiguous units, a quantity inside the description, a total line that looks like an item.
   - No LLM writes the golden set (9.18).
 - **Metrics, per run:**
-  - Extraction: the share of lines found, and field accuracy on count, unit and pack size.
-  - Match precision: automatically READY lines with the right SKU and quantity.
-  - Coverage: the share of matchable lines made READY automatically.
-  - Review rate: the share of lines sent to a person.
+  - "All lines" means the expected lines plus any extra line intake produced that isn't one of them (freight read as an item, or a header sent to review after a failed extraction). An extra line made READY is a false accept.
+  - Extraction: the share of expected lines found, and field accuracy on count, unit and pack size, over the found lines that have `fields`.
+  - Match precision: of the automatically READY lines, the share with the right SKU and quantity.
+  - Coverage: the share of matchable lines (expected SKU not null) made READY automatically with the right SKU and quantity.
+  - Review rate: the share of all lines sent to a person.
   - **False-accept rate:** automatically READY lines with the wrong SKU or quantity, as a share of all lines. This is the headline number.
-  - Cost and latency per document.
+  - Cost and latency per document. Cost uses the list price of the model that answered; a model missing from the runner's price table shows as unknown.
+  - The runner processes each document once with every eligible line kept, then applies each threshold to those results, so the sweep costs one run.
 - **Threshold:** the runner sweeps the threshold from 0.50 to 0.95 and prints the review rate and false-accept rate at each step. Pick the lowest review rate that keeps false accepts under 1%, and commit it as the default `INTAKE_AUTO_ACCEPT_THRESHOLD`.
 - **CI:** runs on PRs that touch `intake-service/`, and nightly, with `ANTHROPIC_API_KEY` from a GitHub secret (skipped, not failed, when the secret isn't there).
   - It fails if the false-accept rate is above 1%, or if coverage drops more than 3 points below the committed baseline (`baseline.json`).
   - Changing the baseline is a deliberate commit, with the new report in the PR description.
   - Each run uploads its report (the metrics, the model and the prompt version) as a build artifact.
+  - The gates use `INTAKE_AUTO_ACCEPT_THRESHOLD` (0.95 until the sweep sets it). Until `baseline.json` exists, the coverage gate is skipped and the report says so. `npm run eval -- --update-baseline` writes it.
+  - Pull requests from forks get no secrets, so they skip it too. The workflow never uses `pull_request_target`.
 
 Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); the EKS cutover (7.2, ADR 0015 steps 2 and 3; not yet); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (not yet). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 

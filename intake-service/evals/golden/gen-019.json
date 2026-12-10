@@ -7,32 +7,62 @@
     {
       "rawText": "2 cases Ink cartridge, blak, inkjet (case/5)",
       "sku": "SKU-189",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 5
+      }
     },
     {
       "rawText": "5 cases clear 48 mm x 100 m Packing tape",
       "sku": "SKU-84",
-      "quantity": 180
+      "quantity": 180,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "2 cases Toilet tissue, 2-ply, 200 sheets (case/48)",
       "sku": "SKU-140",
-      "quantity": 96
+      "quantity": 96,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 48
+      }
     },
     {
       "rawText": "19 bx Wood scr zinc countersunk 5 x 50 mm (200ct)",
       "sku": "SKU-126",
-      "quantity": 19
+      "quantity": 19,
+      "fields": {
+        "count": 19,
+        "unit": "box",
+        "packSize": 200
+      }
     },
     {
       "rawText": "Fire extinguisher, CO2, 2 kg - 1",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "9 bx 26/6 Staples (5000ct)",
       "sku": "SKU-51",
-      "quantity": 9
+      "quantity": 9,
+      "fields": {
+        "count": 9,
+        "unit": "box",
+        "packSize": 5000
+      }
     }
   ]
 }

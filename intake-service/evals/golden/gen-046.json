@@ -7,32 +7,62 @@
     {
       "rawText": "12 bx Machine bolts hex zinc M6 x 30 (50ct)  @ 49.84",
       "sku": "SKU-128",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 12,
+        "unit": "box",
+        "packSize": 50
+      }
     },
     {
       "rawText": "Shipping box, single wall, 400 x 300 x 200 mm, 5 dz  @ 86.41",
       "sku": "SKU-95",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "2 cases Gel pens, black  @ 12.81",
       "sku": "SKU-46",
-      "quantity": 20
+      "quantity": 20,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "3 cases Wall plugs, nylon, 8 mm (case/10)  @ 41.60",
       "sku": "SKU-138",
-      "quantity": 30
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "2 cases Thermal receitp paper, 80 mm x 80 m (case/20)  @ 35.14",
       "sku": "SKU-111",
-      "quantity": 40
+      "quantity": 40,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 20
+      }
     },
     {
       "rawText": "22 box/50 mach bolts hex zinc M12 x 60  @ 33.79",
       "sku": "SKU-21",
-      "quantity": 22
+      "quantity": 22,
+      "fields": {
+        "count": 22,
+        "unit": "box",
+        "packSize": 50
+      }
     }
   ]
 }

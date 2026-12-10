@@ -7,17 +7,32 @@
     {
       "rawText": "6 cs foam corded Ear plugs 200ct",
       "sku": "SKU-159",
-      "quantity": 1200
+      "quantity": 1200,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 200
+      }
     },
     {
       "rawText": "Grease cart lithium 400 g, 1 dz",
       "sku": "SKU-73",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "6 cs Shelf divider, wire, 300 mm 20ct",
       "sku": "SKU-187",
-      "quantity": 120
+      "quantity": 120,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 20
+      }
     }
   ]
 }

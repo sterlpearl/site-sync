@@ -7,17 +7,32 @@
     {
       "rawText": "7 bx zinc countersunk 3.5 x 25 mm Wood screws (200ct)",
       "sku": "SKU-17",
-      "quantity": 7
+      "quantity": 7,
+      "fields": {
+        "count": 7,
+        "unit": "box",
+        "packSize": 200
+      }
     },
     {
       "rawText": "6 cs Stapler, dsktop, 25 sheet 10/cs",
       "sku": "SKU-52",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "20 box/500 Enveloeps, C5, white, self-seal",
       "sku": "SKU-49",
-      "quantity": 20
+      "quantity": 20,
+      "fields": {
+        "count": 20,
+        "unit": "box",
+        "packSize": 500
+      }
     }
   ]
 }

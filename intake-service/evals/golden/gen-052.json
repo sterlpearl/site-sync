@@ -7,22 +7,42 @@
     {
       "rawText": "S1-5627  Broom, soft bristle, 300 mm, 4 dz",
       "sku": "SKU-35",
-      "quantity": 48
+      "quantity": 48,
+      "fields": {
+        "count": 4,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "S9-4336  6 ea Claw hammer, 450 g",
       "sku": null,
-      "quantity": null
+      "quantity": null,
+      "fields": {
+        "count": 6,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "S2-2679  2 packs of 100 ZIP-LOCK BAGS 4 MIL 230 X 300 MM",
       "sku": "SKU-105",
-      "quantity": 2
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "pack",
+        "packSize": 100
+      }
     },
     {
       "rawText": "S1-7911  orange medium High-visibility vest, 2 dz",
       "sku": "SKU-37",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "dozen",
+        "packSize": null
+      }
     }
   ]
 }

@@ -7,27 +7,52 @@
     {
       "rawText": "2 cases of 10 4 mil 230 x 300 mm Zip-lock bags  @ 24.73",
       "sku": "SKU-105",
-      "quantity": 20
+      "quantity": 20,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "4 ea Padlock, laminated steel, 40 mm  @ 39.69",
       "sku": "SKU-204",
-      "quantity": 4
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "5 cases Floor mkg tape 50 mm x 33 m blu (case/12)  @ 16.46",
       "sku": "SKU-92",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 5,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "12 x shpg box double wall 600 x 400 x 400 mm  @ 81.50",
       "sku": "SKU-99",
-      "quantity": 12
+      "quantity": 12,
+      "fields": {
+        "count": 12,
+        "unit": "each",
+        "packSize": null
+      }
     },
     {
       "rawText": "1 cs Toner cartridge, yellow, laser 2ct  @ 56.55",
       "sku": "SKU-67",
-      "quantity": 2
+      "quantity": 2,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 2
+      }
     }
   ]
 }

@@ -7,17 +7,32 @@
     {
       "rawText": "S1-0388  1 cs Vinyl gloves, powder-free, exttra large 10ct",
       "sku": "SKU-4",
-      "quantity": 10
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
     },
     {
       "rawText": "S7-0529  6 cases Packing tape brown 48 mm x 100 m",
       "sku": "SKU-85",
-      "quantity": 216
+      "quantity": 216,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": null
+      }
     },
     {
       "rawText": "S4-2498  6 cases Spring wshr zinc M10",
       "sku": "SKU-27",
-      "quantity": 60
+      "quantity": 60,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": null
+      }
     }
   ]
 }

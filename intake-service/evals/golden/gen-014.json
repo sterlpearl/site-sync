@@ -7,17 +7,32 @@
     {
       "rawText": "2 doz Stapler desktop 25 sheet",
       "sku": "SKU-52",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "dozen",
+        "packSize": null
+      }
     },
     {
       "rawText": "Dishwashing liquid, 1 L - 6 ctn x 12",
       "sku": "SKU-151",
-      "quantity": 72
+      "quantity": 72,
+      "fields": {
+        "count": 6,
+        "unit": "case",
+        "packSize": 12
+      }
     },
     {
       "rawText": "1 cs Duct tape, silver, 48 mm x 25 m 24/cs",
       "sku": "SKU-88",
-      "quantity": 24
+      "quantity": 24,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 24
+      }
     }
   ]
 }

@@ -1,0 +1,65 @@
+name: Intake eval
+
+# SPEC 8, M8.5: the eval suite against the real model, on PRs that touch intake-service and nightly.
+# It needs the ANTHROPIC_API_KEY secret, and is skipped (not failed) without it. Pull requests from
+# forks get no secrets, so they skip too; never switch this to pull_request_target, which would let a
+# fork's code run with the key.
+on:
+  pull_request:
+    paths:
+      - 'intake-service/**'
+      - '.github/workflows/eval.yml'
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per PR at a time: a newer push cancels the older run, so a burst of pushes costs one run.
+concurrency:
+  group: eval-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: intake-service
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      INTAKE_LLM: anthropic
+    steps:
+      - name: Skip without the API key
+        if: env.ANTHROPIC_API_KEY == ''
+        working-directory: .
+        run: echo "::notice title=Intake eval skipped::No ANTHROPIC_API_KEY secret (or a PR from a fork), so the eval didn't run."
+      - uses: actions/checkout@v7
+        if: env.ANTHROPIC_API_KEY != ''
+      - name: Set up Node 24
+        if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: intake-service/package-lock.json
+      - if: env.ANTHROPIC_API_KEY != ''
+        run: npm ci
+      # Starts its own pgvector container, calls the model, and exits 1 if a gate fails.
+      - name: Run the eval
+        if: env.ANTHROPIC_API_KEY != ''
+        run: npm run eval
+      - name: Add the report to the run summary
+        if: always() && env.ANTHROPIC_API_KEY != '' && hashFiles('intake-service/evals/report.md') != ''
+        run: cat evals/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-report
+          path: |
+            intake-service/evals/report.md
+            intake-service/evals/report.json
+          if-no-files-found: ignore
