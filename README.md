@@ -264,7 +264,7 @@ docs/adr/          architecture decisions
 12. [One trace per scan, with the batch as a link](docs/adr/0012-one-trace-per-scan.md)
 13. [Short-lived site certificates (mTLS), not static tokens or IAM Roles Anywhere](docs/adr/0013-short-lived-site-certificates.md) (accepted; built, including keys in a TPM, tested against a software TPM)
 14. [The cheapest AWS test environment](docs/adr/0014-cheapest-aws-test-environment.md)
-15. [EKS alongside ECS, with a weighted cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md) (proposed)
+15. [EKS alongside ECS, with a weighted cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md)
 
 <!-- 16 to 20: M8 (SPEC 8). -->
 
@@ -274,7 +274,7 @@ docs/adr/          architecture decisions
 
 Kotlin 2.3, Micronaut 5.2 on JDK 25 (what Micronaut Launch generates today), Postgres 16, AWS SDK v2. LocalStack is pinned to `4.14.0`, the last image that runs without a LocalStack auth token.
 
-Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). It can also run the cloud services on EKS next to ECS and move traffic between them by weight (SPEC 7.2, [ADR 0015](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md), proposed); the EKS side hasn't been applied yet. Sites authenticate with short-lived per-site certificates, locally and in AWS ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)); there are no site tokens.
+Terraform for an AWS test environment is in [infra/terraform](infra/terraform/README.md); it's applied for test sessions and destroyed after (see docs/scale-test.md). It can also run the cloud services on EKS next to ECS and move traffic between them by weight (SPEC 7.2, [ADR 0015](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md), accepted for test, with what we'd change for production); the EKS side hasn't been applied yet. Sites authenticate with short-lived per-site certificates, locally and in AWS ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)); there are no site tokens.
 
 ## How this was built
 

@@ -1,6 +1,6 @@
 # ADR 0015: EKS alongside ECS, with a weighted cutover
 
-- **Status:** Proposed. Step 1 (this design, the Terraform, the chart and the deploy workflow) is written and checked by CI (`terraform validate`, `helm lint`, `helm template`), but nothing is applied.
+- **Status:** Accepted for the test environment (2026-12-10). Step 1 (this design, the Terraform, the chart and the deploy workflow) is written and checked by CI (`terraform validate`, `helm lint`, `helm template`), but nothing is applied. "What we'd change for production" below lists what this design trades away to stay cheap and short-lived.
 - **Date:** 2026-12-05
 - **Spec:** section 7.2
 - **Issue:** #33
@@ -40,6 +40,21 @@ Deploys roll ingest-api one pod at a time with `maxUnavailable: 0`, and the name
 1. **Step 1 (this ADR):** Terraform, chart, bootstrap script and deploy workflow, checked by CI. Nothing applied.
 2. **Step 2, ingest-api:** apply with `enable_eks`, bootstrap, deploy. With the weights at 100/0, check that the EKS target group shows healthy pods. Then 90/10 and 0/100, running `CLOUD=aws scripts/drill-outage.sh` at each. Then rehearse the rollback (100/0) during a drill. Verify on the way: Pod Identity credentials through the Micronaut AWS client, and kubelet probes with the default-deny policy.
 3. **Step 3, event-processor and the drills:** `cloud.sh` gets a `CLOUD=aws` path through `kubectl port-forward` (a small forwarding pod for RDS), and `fleet-rehearsal.sh` restarts ingest-api with `kubectl rollout restart` after it changes the known sites (it does `ecs update-service --force-new-deployment` today). Then move the processor and rerun scenario 1 of the scale test, which also answers #27 a third way: does ingest-api scale out on CPU before it runs out of memory?
+
+## What we'd change for production
+
+This design is for a test environment that's up a few hours at a time. These are the choices that are fine there and that we'd revisit for anything long-lived, most important first.
+
+| Today | For production | Why it matters |
+|---|---|---|
+| Public Kubernetes API endpoint (`0.0.0.0/0`), so GitHub-hosted runners can deploy | A private endpoint, with deploys from a self-hosted runner in the VPC (or GitHub's larger runners with fixed IPs, allow-listed) | Every request needs IAM credentials and an access entry, so it's a locked door, not an open one. But a stolen credential or an EKS flaw is reachable from anywhere, and it's the first thing a security review flags. |
+| Secrets copied into Kubernetes by `eks-bootstrap.sh` | External Secrets Operator (or the Secrets Store CSI driver) syncing from Secrets Manager | The copies go stale. RDS rotates its password every 7 days, and a cluster left up longer stops writing to the database until someone reruns the script. |
+| Pods share the nodes' security group; network policies keep services apart | Security groups for pods (needs instance types with trunk interfaces), with the network policies kept as a second layer | If the policy agent stops, separation is gone at the network level. Production wants two independent layers. |
+| Nodes in public subnets with public IPs, no NAT gateway | Private subnets with a NAT gateway or VPC endpoints for ECR, STS, SQS and the rest | The security group admits nothing from the internet, so this is mostly appearance, but it's one misconfigured rule away from exposure, and auditors expect private nodes. |
+| One node group, 2 nodes, on-demand | Nodes across three availability zones, Karpenter or Cluster Autoscaler, and Spot for spare capacity | Two nodes can't survive losing a zone during a deploy, and nothing adds nodes when the pod autoscaler wants more. |
+| One event-processor replica | Two or more (safe already: idempotent writes and the alert advisory lock) | One pod is a single point of delay: if it's rescheduled, scans queue up until it's back. |
+| ECS and EKS both running during the cutover | Retire one once the other has carried full traffic through a drill and a rollback | Two live copies double the cost and make "which one is serving?" a question someone has to answer during an incident. |
+| Images gated only on critical ECR findings | Also sign images and verify the signature at admission | Proves what's running is what CI built. |
 
 ## Alternatives considered
 
