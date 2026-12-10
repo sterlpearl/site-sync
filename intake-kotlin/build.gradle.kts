@@ -93,17 +93,19 @@ val embeddingModelDir = layout.buildDirectory.dir("embedding-model")
 val downloadEmbeddingModel by tasks.registering {
     description = "Downloads the embedding model at a pinned revision and checks its SHA-256."
     val dir = embeddingModelDir
-    inputs.property("revision", embeddingRevision)
-    inputs.property("files", embeddingFiles)
-    outputs.dir(dir)
+    // No declared outputs: Gradle would empty the directory before running, and the Docker build
+    // keeps it in a cache mount. Each run checks the files' SHA-256 and downloads only what's wrong.
     doLast {
+        fun sha256Of(file: File) = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
         for ((path, sha256) in embeddingFiles) {
             val target = dir.get().file(path.substringAfterLast('/')).asFile
+            // Already here and right (the Docker build keeps the directory in a cache): no download.
+            if (target.isFile && sha256Of(target) == sha256) continue
             target.parentFile.mkdirs()
             val url = "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/$embeddingRevision/$path"
             val partial = File(target.path + ".part")
             URI(url).toURL().openStream().use { input -> partial.outputStream().use { input.copyTo(it) } }
-            val actual = MessageDigest.getInstance("SHA-256").digest(partial.readBytes()).joinToString("") { "%02x".format(it) }
+            val actual = sha256Of(partial)
             check(actual == sha256) { "$path: SHA-256 $actual, expected $sha256" }
             partial.renameTo(target)
         }
