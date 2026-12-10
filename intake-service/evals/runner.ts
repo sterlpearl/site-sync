@@ -1,13 +1,8 @@
 /**
- * Runs intake on every golden document and builds the report (SPEC 8, M8.5). The CLI is evals/run.ts;
- * this part takes its database, embedder and model as arguments, so tests can run it with a fake.
+ * Runs the golden set through an intake service's operator API and builds the report (SPEC 8, M8.5).
+ * It grades over HTTP, so it grades any implementation of the API; the CLI is evals/run.ts.
  */
-import type pg from 'pg';
-import type { Candidate } from '../src/catalog.ts';
-import type { Embedder } from '../src/embeddings.ts';
-import type { ExtractedLine } from '../src/extraction.ts';
-import { processDocument } from '../src/intake.ts';
-import type { LlmClient, ModelCall } from '../src/llm.ts';
+import { z } from 'zod';
 import type { GoldenCase } from './golden.ts';
 import {
   checkGates,
@@ -30,52 +25,57 @@ export interface CaseResult {
   caseId: string;
   lines: GradedLine[];
   latencyMs: number;
-  /** In dollars; null when any call's cost is unknown. */
+  /** In dollars; null when the service reported no usage, or a model has no price. */
   cost: number | null;
   models: string[];
   promptVersion: string;
 }
 
-/** Wraps the model so one document's calls can be counted and priced. */
-class RecordingLlm implements LlmClient {
-  readonly calls: ModelCall[] = [];
-  private readonly inner: LlmClient;
+/** The parts of POST /v1/sites/{siteId}/documents' answer (SPEC 6.8) the eval reads. Checked, since it may come from any implementation. */
+const DocumentAnswer = z.object({
+  model: z.string(),
+  promptVersion: z.string(),
+  threshold: z.number().nullable(),
+  usage: z
+    .array(
+      z.object({
+        model: z.string(),
+        calls: z.number().int().nonnegative(),
+        inputTokens: z.number().int().nonnegative(),
+        outputTokens: z.number().int().nonnegative(),
+        cacheWriteTokens: z.number().int().nonnegative(),
+        cacheReadTokens: z.number().int().nonnegative(),
+      }),
+    )
+    .nullable(),
+  lines: z.array(
+    z.object({
+      rawText: z.string(),
+      extracted: z
+        .object({ rawText: z.string(), description: z.string(), count: z.string(), unit: z.string(), packSize: z.string().nullable() })
+        .nullable(),
+      matchedSku: z.string().nullable(),
+      confidence: z.number().nullable(),
+      quantity: z.number().nullable(),
+      decision: z.string(),
+    }),
+  ),
+});
 
-  constructor(inner: LlmClient) {
-    this.inner = inner;
-  }
-
-  get model(): string {
-    return this.inner.model;
-  }
-
-  async extract(documentText: string, signal: AbortSignal): Promise<ModelCall> {
-    return this.record(await this.inner.extract(documentText, signal));
-  }
-
-  async match(line: ExtractedLine, candidates: Candidate[], signal: AbortSignal): Promise<ModelCall> {
-    return this.record(await this.inner.match(line, candidates, signal));
-  }
-
-  private record(call: ModelCall): ModelCall {
-    this.calls.push(call);
-    return call;
-  }
-}
-
-export interface EvalDeps {
-  pool: pg.Pool;
-  embedder: Embedder;
-  llm: LlmClient;
+/** The service can't be graded as it is: wrong threshold, a document it had already processed, or an error. */
+export class EvalTargetError extends Error {
+  override readonly name = 'EvalTargetError';
 }
 
 /**
- * Processes each case once, at threshold 0, so every line that could be READY keeps its confidence;
- * the metrics then apply each threshold to the same results, and the sweep costs one run.
- * `concurrency` documents run at a time.
+ * Submits each case to the operator API at `baseUrl`, `concurrency` at a time. The service must run
+ * at threshold 0, so every line that could be READY comes back AUTO with its confidence; the metrics
+ * then apply each threshold to the same answers, and the sweep costs one run. It must also have a
+ * fresh database: a document it had seen returns the stored answer (200), whose usage and latency
+ * aren't this run's.
  */
 export async function runCases(
-  deps: EvalDeps,
+  baseUrl: string,
   cases: GoldenCase[],
   options: { concurrency?: number; onCase?: (result: CaseResult, done: number) => void } = {},
 ): Promise<CaseResult[]> {
@@ -87,18 +87,31 @@ export async function runCases(
       const index = next++;
       const golden = cases[index];
       if (golden === undefined) continue;
-      const llm = new RecordingLlm(deps.llm);
       const started = performance.now();
-      const processed = await processDocument({ ...deps, llm }, golden.text, 0);
+      const response = await fetch(new URL(`/v1/sites/${golden.siteId}/documents`, baseUrl), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: golden.text }),
+        // The service's own model budget is 60s per document (SPEC 6.8); this only stops a hung service.
+        signal: AbortSignal.timeout(120_000),
+      });
       const latencyMs = performance.now() - started;
-      const costs = llm.calls.map((call) => callCost(call.model, call.usage));
+      if (response.status === 200) throw new EvalTargetError(`${golden.id}: the service had already processed this document; give it a fresh database`);
+      if (response.status !== 201) throw new EvalTargetError(`${golden.id}: HTTP ${response.status}: ${await response.text()}`);
+      const answer = DocumentAnswer.safeParse(await response.json());
+      if (!answer.success) throw new EvalTargetError(`${golden.id}: unexpected answer: ${z.prettifyError(answer.error)}`);
+      const doc = answer.data;
+      if (doc.threshold !== 0) {
+        throw new EvalTargetError(`the service decided at threshold ${doc.threshold}; run it with INTAKE_AUTO_ACCEPT_THRESHOLD=0 for the eval`);
+      }
+      const costs = doc.usage?.map((u) => callCost(u.model, u)) ?? [null];
       const result: CaseResult = {
         caseId: golden.id,
-        lines: gradeCase(golden, processed),
+        lines: gradeCase(golden, doc.lines),
         latencyMs,
         cost: costs.some((c) => c === null) ? null : costs.reduce<number>((sum, c) => sum + (c ?? 0), 0),
-        models: processed.models,
-        promptVersion: processed.promptVersion,
+        models: doc.usage?.map((u) => u.model) ?? doc.model.split(', '),
+        promptVersion: doc.promptVersion,
       };
       results[index] = result;
       options.onCase?.(result, ++done);

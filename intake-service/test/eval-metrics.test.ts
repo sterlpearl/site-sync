@@ -12,7 +12,7 @@ import {
   type ThresholdMetrics,
 } from '../evals/metrics.ts';
 import { callCost } from '../evals/pricing.ts';
-import type { ProcessedDocument, ProcessedLine } from '../src/intake.ts';
+import type { ProcessedLine } from '../src/intake.ts';
 
 const GOLDEN: GoldenCase = {
   id: 'gen-900',
@@ -41,8 +41,8 @@ function line(rawText: string, fields: Partial<ProcessedLine> = {}): ProcessedLi
   };
 }
 
-function doc(lines: ProcessedLine[]): ProcessedDocument {
-  return { models: ['test'], promptVersion: 'test', lines };
+function doc(lines: ProcessedLine[]): ProcessedLine[] {
+  return lines;
 }
 
 function graded(fields: Partial<GradedLine>): GradedLine {

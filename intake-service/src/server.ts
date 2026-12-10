@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Embedder } from './embeddings.ts';
 import { ModelBudget, MODEL_BUDGET_MS } from './extraction.ts';
 import { processDocument } from './intake.ts';
-import type { LlmClient } from './llm.ts';
+import { UsageRecorder, type LlmClient } from './llm.ts';
 import {
   ackReceipt, decideLine, documentIdOf, findDocument, MAX_RECEIPTS, readyReceipts, ReviewAction, reviewQueue, saveDocument,
 } from './store.ts';
@@ -63,9 +63,14 @@ export function buildOperatorApp(deps: OperatorDeps): FastifyInstance {
     if (existing !== null) return reply.code(200).send(existing);
 
     const budget = new ModelBudget(deps.modelBudgetMs ?? MODEL_BUDGET_MS);
-    const processed = await processDocument(deps, body.data.text, deps.threshold, budget);
+    const llm = new UsageRecorder(deps.llm);
+    const processed = await processDocument({ ...deps, llm }, body.data.text, deps.threshold, budget);
     const model = processed.models.length > 0 ? processed.models.join(', ') : deps.llm.model;
-    const stored = await saveDocument(deps.pool, { documentId, siteId, text: body.data.text, model }, processed);
+    const stored = await saveDocument(
+      deps.pool,
+      { documentId, siteId, text: body.data.text, model, threshold: deps.threshold, usage: llm.usage() },
+      processed,
+    );
     return reply.code(201).send(stored);
   });
 

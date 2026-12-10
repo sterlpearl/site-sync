@@ -2,9 +2,20 @@
  * Grading and metrics for the eval suite (SPEC 8, M8.5). Pure functions: the runner feeds them what
  * intake produced for each golden document, and they say how good it was.
  */
-import type { ProcessedDocument, ProcessedLine } from '../src/intake.ts';
+import type { ExtractedLine } from '../src/extraction.ts';
 import { normalizeUnit, parseCount, parsePackSize } from '../src/quantity.ts';
 import type { ExpectedLine, GoldenCase } from './golden.ts';
+
+/** What grading needs from each line intake returned: the parts of the operator API's line (SPEC 6.8). */
+export interface IntakeLine {
+  rawText: string;
+  extracted: ExtractedLine | null;
+  matchedSku: string | null;
+  confidence: number | null;
+  quantity: number | null;
+  /** As decided at threshold 0 (the eval's service runs there), so AUTO means READY at any threshold its confidence meets. */
+  decision: string;
+}
 
 /** One line of "all lines" (SPEC 8): an expected line, or an extra line intake produced. */
 export interface GradedLine {
@@ -36,9 +47,9 @@ export function normalizeText(text: string): string {
  * Pairs what intake produced with the expected lines: first by the same text, then by one text
  * containing the other (the model may drop a price or a code). Each line pairs at most once.
  */
-export function gradeCase(golden: GoldenCase, processed: ProcessedDocument): GradedLine[] {
-  const remaining = new Set(processed.lines);
-  const pairs = new Map<ExpectedLine, ProcessedLine>();
+export function gradeCase(golden: GoldenCase, lines: IntakeLine[]): GradedLine[] {
+  const remaining = new Set(lines);
+  const pairs = new Map<ExpectedLine, IntakeLine>();
   const take = (test: (expected: string, got: string) => boolean): void => {
     for (const expected of golden.expected) {
       if (pairs.has(expected)) continue;
@@ -57,8 +68,7 @@ export function gradeCase(golden: GoldenCase, processed: ProcessedDocument): Gra
   return graded;
 }
 
-function grade(caseId: string, rawText: string, expected: ExpectedLine | null, line: ProcessedLine | null): GradedLine {
-  // processDocument runs at threshold 0, so AUTO there means READY at any threshold its confidence meets.
+function grade(caseId: string, rawText: string, expected: ExpectedLine | null, line: IntakeLine | null): GradedLine {
   const eligible = line?.decision === 'AUTO';
   const found = line !== null && line.extracted !== null;
   return {
