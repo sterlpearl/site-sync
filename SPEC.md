@@ -399,7 +399,7 @@ Tables (Postgres, schema `intake`). intake-service owns the schema and migrates 
   - `decision`: AUTO, REVIEW, ACCEPTED, CORRECTED, REJECTED
   - `receipt_status`: NONE (under review or rejected), READY, APPLIED
 
-Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (set by the M8.5 sweep; 0.95 until then), `INTAKE_SITES` (default `site-a,site-b`).
+Config: `DATABASE_URL`, `INTAKE_LLM`, `INTAKE_MODEL`, `ANTHROPIC_API_KEY`, `INTAKE_AUTO_ACCEPT_THRESHOLD` (default 0.90, set by the M8.5 sweep), `INTAKE_SITES` (default `site-a,site-b`).
 
 Not in M8: tracing (6.7), the AWS environment (7.1), PDFs and images.
 
@@ -537,11 +537,13 @@ Eval suite (M8.5), in `intake-service/evals/`:
   - The runner grades over HTTP, through `POST /v1/sites/{siteId}/documents`, so it grades any implementation of the operator API. By default it starts this service itself on its own database; `--url` grades one already running.
   - The service under test runs at threshold 0 on a fresh database. Each line that could be READY then comes back AUTO with its confidence, and the runner applies each threshold to those answers, so the sweep costs one run. The runner refuses a document decided at another threshold, or one the service had processed before (`200`), whose usage and latency wouldn't be this run's.
 - **Threshold:** the runner sweeps the threshold from 0.50 to 0.95 and prints the review rate and false-accept rate at each step. Pick the lowest review rate that keeps false accepts under 1%, and commit it as the default `INTAKE_AUTO_ACCEPT_THRESHOLD`.
+  - The sweep's pick is a recommendation, not the default. A threshold below the lowest one where the golden set shows a false accept is a guess: zero false accepts in a few hundred lines only says the rate is probably under 1%. So the default stays above that range until the set has cases that show where errors start.
+  - First full run (2026-12-10, claude-sonnet-5-5, 80 generated cases): no false accepts at any threshold, so the sweep picked 0.55. The default is 0.90: the review rate drops from 28% (at 0.95) to 17.5% and coverage rises from 83% to 96%. Revisit it once the hand-written cases are in.
 - **CI:** runs on PRs that touch `intake-service/`, and nightly, with `ANTHROPIC_API_KEY` from a GitHub secret (skipped, not failed, when the secret isn't there).
   - It fails if the false-accept rate is above 1%, or if coverage drops more than 3 points below the committed baseline (`baseline.json`).
   - Changing the baseline is a deliberate commit, with the new report in the PR description.
   - Each run uploads its report (the metrics, the model and the prompt version) as a build artifact.
-  - The gates use `INTAKE_AUTO_ACCEPT_THRESHOLD` (0.95 until the sweep sets it). Until `baseline.json` exists, the coverage gate is skipped and the report says so. `npm run eval -- --update-baseline` writes it.
+  - The gates use `INTAKE_AUTO_ACCEPT_THRESHOLD` (default 0.90), and `baseline.json` records coverage at that threshold. Until `baseline.json` exists, the coverage gate is skipped and the report says so. `npm run eval -- --update-baseline` writes it.
   - Pull requests from forks get no secrets, so they skip it too. The workflow never uses `pull_request_target`.
 
 Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); the EKS cutover (7.2, ADR 0015 steps 2 and 3; not yet); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (not yet). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)

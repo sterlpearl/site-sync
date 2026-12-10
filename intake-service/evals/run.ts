@@ -11,9 +11,9 @@
  *   npm run eval -- --cases gen-001,gen-007
  *   npm run eval -- --update-baseline     also write evals/baseline.json (a deliberate commit)
  *
- * The gates use INTAKE_AUTO_ACCEPT_THRESHOLD (0.95 by default), the threshold the service would run
+ * The gates use INTAKE_AUTO_ACCEPT_THRESHOLD (0.90 by default), the threshold the service would run
  * at in production. With INTAKE_LLM=anthropic the model is real and costs money; the SDK finds
- * ANTHROPIC_API_KEY (from .env) itself.
+ * ANTHROPIC_API_KEY itself; npm run eval loads ../.env if it exists.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -65,7 +65,7 @@ if (args['update-baseline'] && partial) throw new Error('--update-baseline needs
 
 // The threshold the gates judge: the one production would use. Same parsing as the service's config.
 const gateThreshold = z
-  .preprocess((v) => (v === '' ? undefined : v), z.coerce.number().min(0).max(1).default(0.95))
+  .preprocess((v) => (v === '' ? undefined : v), z.coerce.number().min(0).max(1).default(0.9))
   .parse(process.env['INTAKE_AUTO_ACCEPT_THRESHOLD']);
 
 const service = args.url === undefined ? await startService() : { url: args.url, model: null, stop: async () => {} };

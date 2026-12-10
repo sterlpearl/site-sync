@@ -8,7 +8,7 @@ describe('config', () => {
       INTAKE_SITES: ['site-a', 'site-b'],
       INTAKE_LLM: 'anthropic',
       INTAKE_MODEL: 'claude-sonnet-5-5',
-      INTAKE_AUTO_ACCEPT_THRESHOLD: 0.95,
+      INTAKE_AUTO_ACCEPT_THRESHOLD: 0.9,
       INTAKE_OPERATOR_PORT: 3000,
       INTAKE_SITE_PORT: 3001,
     });
@@ -30,7 +30,7 @@ describe('config', () => {
   it('reads the threshold and refuses one outside 0 to 1', () => {
     expect(loadConfig({ DATABASE_URL: 'postgres://x', INTAKE_AUTO_ACCEPT_THRESHOLD: '0.8' }).INTAKE_AUTO_ACCEPT_THRESHOLD).toBe(0.8);
     expect(() => loadConfig({ DATABASE_URL: 'postgres://x', INTAKE_AUTO_ACCEPT_THRESHOLD: '1.5' })).toThrow();
-    expect(loadConfig({ DATABASE_URL: 'postgres://x', INTAKE_AUTO_ACCEPT_THRESHOLD: '' }).INTAKE_AUTO_ACCEPT_THRESHOLD).toBe(0.95);
+    expect(loadConfig({ DATABASE_URL: 'postgres://x', INTAKE_AUTO_ACCEPT_THRESHOLD: '' }).INTAKE_AUTO_ACCEPT_THRESHOLD).toBe(0.9);
   });
 
   it('needs DATABASE_URL', () => {
