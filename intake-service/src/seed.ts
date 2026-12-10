@@ -6,8 +6,8 @@ import { createPool, migrate } from './db.ts';
 import { Embedder } from './embeddings.ts';
 
 const config = loadConfig();
-await migrate(config.DATABASE_URL);
-const pool = createPool(config.DATABASE_URL);
+const vector = await migrate(config.DATABASE_URL);
+const pool = createPool(config.DATABASE_URL, vector);
 const embedder = await Embedder.load();
 try {
   const items = await readCatalog();

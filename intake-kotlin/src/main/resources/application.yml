@@ -1,0 +1,31 @@
+micronaut:
+  application:
+    name: intake-kotlin
+
+datasources:
+  default:
+    url: ${DATABASE_URL:`jdbc:postgresql://localhost:5432/sitesync`}
+    username: ${DATABASE_USER:sitesync}
+    password: ${DATABASE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    db-type: postgres
+    # Schema intake_kt, then pgvector's schema if it lives elsewhere (intake-service may have created
+    # it first; SPEC 6.8). Looked up on every new connection, so either service can start first.
+    connection-init-sql: >-
+      SELECT set_config('search_path', concat_ws(',', 'intake_kt',
+        (SELECT extnamespace::regnamespace::text FROM pg_extension
+         WHERE extname = 'vector' AND extnamespace::regnamespace::text <> 'intake_kt')), false)
+
+flyway:
+  datasources:
+    default:
+      enabled: true
+      schemas: intake_kt
+      create-schemas: true
+      locations: classpath:db/intake
+
+intake:
+  embedding:
+    # all-MiniLM-L6-v2's model.onnx and tokenizer.json (SPEC 6.9). The Docker image puts them here;
+    # Gradle's test and run tasks point at build/embedding-model.
+    model-dir: ${INTAKE_EMBEDDING_MODEL_DIR:/app/model}

@@ -134,8 +134,8 @@ async function startService(): Promise<{ url: string; model: string; stop: () =>
     stopContainer = async () => void (await container.stop());
   }
   const config = loadConfig({ ...process.env, DATABASE_URL: databaseUrl });
-  await migrate(databaseUrl);
-  const pool = createPool(databaseUrl);
+  const vector = await migrate(databaseUrl);
+  const pool = createPool(databaseUrl, vector);
   const [embedder, llm, catalog] = await Promise.all([Embedder.load(), createLlmClient(config), readCatalog()]);
   await seedCatalog(pool, embedder, catalog);
   const app = buildOperatorApp({ pool, embedder, llm, sites: config.INTAKE_SITES, threshold: 0 });
