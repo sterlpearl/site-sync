@@ -1,6 +1,19 @@
 micronaut:
   application:
     name: intake-kotlin
+  server:
+    netty:
+      # One server, two ports (SPEC 6.9): the operator API and the site API. PortFilter keeps each
+      # API's routes on its own port.
+      listeners:
+        operator:
+          port: ${intake.operator-port}
+        site:
+          port: ${intake.site-port}
+  serde:
+    serialization:
+      # Nulls are written, as intake-service writes them: `"matchedSku": null`, not a missing key.
+      inclusion: always
 
 datasources:
   default:
@@ -25,6 +38,11 @@ flyway:
       locations: classpath:db/intake
 
 intake:
+  sites: ${INTAKE_SITES:site-a,site-b}
+  # Empty means the default, 0.90 (SPEC 6.8).
+  auto-accept-threshold: ${INTAKE_AUTO_ACCEPT_THRESHOLD:}
+  operator-port: ${INTAKE_OPERATOR_PORT:3000}
+  site-port: ${INTAKE_SITE_PORT:3001}
   # anthropic (default) or fake (fixtures, for tests and drills; no key needed). SPEC 6.8.
   llm: ${INTAKE_LLM:anthropic}
   model: ${INTAKE_MODEL:claude-sonnet-5-5}
@@ -32,3 +50,9 @@ intake:
     # all-MiniLM-L6-v2's model.onnx and tokenizer.json (SPEC 6.9). The Docker image puts them here;
     # Gradle's test and run tasks point at build/embedding-model.
     model-dir: ${INTAKE_EMBEDDING_MODEL_DIR:/app/model}
+
+# micronaut-flyway brings Micronaut's management endpoints. /health is ours (HealthController,
+# answering as intake-service does), and the rest aren't part of the API.
+endpoints:
+  all:
+    enabled: false

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Intake drill (SPEC 8, M8.4). Needs the stack's .env; brings up intake with INTAKE_LLM=fake, so no API key:
-#   1. (re)starts intake-service, ingest-api and both edges with intake on (INTAKE_URL,
+# Intake drill (SPEC 8, M8.4, M8.7.4). Needs the stack's .env; brings up intake with INTAKE_LLM=fake, so no API key.
+# It runs against the intake COMPOSE_PROFILES picks (SPEC 6.9): intake-ts (the default) or intake-kotlin.
+#   1. (re)starts that intake (stopping the other), ingest-api and both edges with intake on (INTAKE_URL,
 #      EDGE_RECEIPTS_ENABLED=true, INTAKE_LLM=fake);
 #   2. cuts Site A's link to ingest-api through Toxiproxy;
 #   3. submits a packing slip for Site A; the fake model makes both its lines READY;
@@ -11,7 +12,7 @@
 #      matches the cloud's for every SKU.
 # Prints PASS (exit 0) or FAIL (exit 1). The stack keeps intake on afterwards, with the fake model.
 #
-# Environment: SITE_A_URL (default http://localhost:8081), INTAKE_OPERATOR_URL (default
+# Environment: COMPOSE_PROFILES (else .env's), SITE_A_URL (default http://localhost:8081), INTAKE_OPERATOR_URL (default
 # http://localhost:3000), TOXIPROXY_URL (default http://localhost:8474), WAIT_TIMEOUT (default 180).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -69,11 +70,22 @@ cleanup() {
 trap cleanup EXIT
 cloud_init || fail "couldn't reach the local cloud"
 
-log "Starting intake-service, ingest-api and the edges with intake on (fake model)"
+# Which intake: COMPOSE_PROFILES from the environment, else from .env, else intake-ts.
+profiles=${COMPOSE_PROFILES-}
+[[ -z $profiles && -f .env ]] && profiles=$(sed -n 's/^COMPOSE_PROFILES=//p' .env | tail -n 1)
+case ",$profiles," in
+  *,intake-ts,*,intake-kotlin,* | *,intake-kotlin,*,intake-ts,*) fail "COMPOSE_PROFILES names both intakes; a stack runs one (SPEC 6.9)" ;;
+  *,intake-kotlin,*) intake_service=intake-kotlin other_intake=intake-ts ;;
+  *) intake_service=intake-ts other_intake=intake-kotlin ;;
+esac
+
+log "Starting $intake_service, ingest-api and the edges with intake on (fake model)"
+# Both intakes publish port 3000, so the other one stops first.
+docker compose stop "$other_intake" >/dev/null 2>&1 || true
 INTAKE_URL=http://intake-service:3001 EDGE_RECEIPTS_ENABLED=true INTAKE_LLM=fake \
-  docker compose up -d --build intake-service ingest-api edge-site-a edge-site-b >/dev/null 2>&1 ||
+  docker compose up -d --build "$intake_service" ingest-api edge-site-a edge-site-b >/dev/null 2>&1 ||
   fail "docker compose up failed"
-wait_until "intake-service" "$wait_timeout" curl -sf "$intake/health"
+wait_until "$intake_service" "$wait_timeout" curl -sf "$intake/health"
 wait_until "Site A edge-agent" "$wait_timeout" edge_curl -sf "$site_a/sync/status"
 wait_until "Toxiproxy" 60 curl -sf "$toxiproxy/proxies/site-a"
 site_a_link true

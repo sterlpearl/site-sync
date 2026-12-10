@@ -1,0 +1,5 @@
+# Tests that don't call the APIs bind random ports, so a stack running on 3000 and 3001 doesn't
+# get in their way. ApiTest picks free ports itself, since PortFilter needs to know them.
+intake:
+  operator-port: -1
+  site-port: -1

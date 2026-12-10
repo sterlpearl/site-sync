@@ -162,9 +162,13 @@ services:
       localstack: { condition: service_healthy }
     restart: on-failure
 
-  intake-service:
-    # LLM receiving intake (SPEC 6.8, M8). Seeds its catalog, then serves the operator API on
-    # 127.0.0.1:3000. The site API on 3001 isn't published: only ingest-api may reach it (9.15).
+  # LLM receiving intake (SPEC 6.8, 6.9). Two implementations of one contract; a profile picks one
+  # (COMPOSE_PROFILES in .env: intake-ts or intake-kotlin). Both answer to the alias intake-service,
+  # so ingest-api's INTAKE_URL doesn't change, and both publish the operator API on 127.0.0.1:3000.
+  # The site API on 3001 isn't published: only ingest-api may reach it (9.15).
+  intake-ts:
+    profiles: [intake-ts]
+    # Seeds its catalog, then serves both APIs.
     build: ./intake-service
     command: ["sh", "-c", "node src/seed.ts && exec node src/main.ts"]
     environment:
@@ -176,6 +180,30 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # Set by the M8.5 eval sweep; the service's default applies when this is unset.
       INTAKE_AUTO_ACCEPT_THRESHOLD: ${INTAKE_AUTO_ACCEPT_THRESHOLD:-}
+    networks:
+      default:
+        aliases: [intake-service]
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: on-failure
+
+  intake-kotlin:
+    profiles: [intake-kotlin]
+    # Migrates schema intake_kt and seeds its catalog at startup, then serves both APIs.
+    build: { context: ., target: intake-kotlin }
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/sitesync
+      DATABASE_USER: sitesync
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      INTAKE_SITES: site-a,site-b
+      INTAKE_LLM: ${INTAKE_LLM:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      INTAKE_AUTO_ACCEPT_THRESHOLD: ${INTAKE_AUTO_ACCEPT_THRESHOLD:-}
+    networks:
+      default:
+        aliases: [intake-service]
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

@@ -244,6 +244,7 @@ docker/            LocalStack queue init script, Toxiproxy config, power-cut dri
 infra/terraform/   AWS test environment: ECS, and EKS alongside it (applied for test sessions, then destroyed)
 deploy/            EKS: Helm chart (helm/site-sync) and cluster setup (k8s/)
 intake-service/    TypeScript: LLM receiving intake, SKU matching, review queue (M8, in progress)
+intake-kotlin/     Kotlin: the same intake behind the same contract; COMPOSE_PROFILES picks one (M8.7, in progress)
 scripts/           outage drill, load generator, DLQ replay
 docs/adr/          architecture decisions
 ```

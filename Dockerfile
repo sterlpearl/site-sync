@@ -7,9 +7,14 @@
 FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY . .
+# intake-kotlin's embedding model is downloaded once into a cache and checked by SHA-256 on every
+# build, then copied out of the cache so the intake-kotlin stage can take it.
 RUN --mount=type=cache,target=/root/.gradle \
+    --mount=type=cache,target=/src/intake-kotlin/build/embedding-model \
     ./gradlew --no-daemon --console=plain \
-        :edge-agent:shadowJar :ingest-api:shadowJar :event-processor:shadowJar
+        :edge-agent:shadowJar :ingest-api:shadowJar :event-processor:shadowJar \
+        :intake-kotlin:shadowJar :intake-kotlin:downloadEmbeddingModel \
+    && cp -r intake-kotlin/build/embedding-model /src/intake-kotlin-model
 
 FROM eclipse-temurin:25-jre AS runtime
 WORKDIR /app
@@ -37,6 +42,13 @@ COPY --from=build /src/ingest-api/build/libs/*-all.jar /app/app.jar
 
 FROM runtime AS event-processor
 COPY --from=build /src/event-processor/build/libs/*-all.jar /app/app.jar
+
+# The Kotlin intake (SPEC 6.9), with all-MiniLM-L6-v2's files, pinned by SHA-256 in its build, so it
+# never downloads at runtime. compose runs it with the intake-kotlin profile.
+FROM runtime AS intake-kotlin
+COPY --from=build /src/intake-kotlin/build/libs/*-all.jar /app/app.jar
+COPY --from=build /src/intake-kotlin-model /app/model
+EXPOSE 3000 3001
 
 # --- Power-cut drill only (scripts/drill-powercut.sh, SPEC 7). Never built by compose. ---
 # LazyFS (https://github.com/dsrhaslab/lazyfs) is a FUSE file system that keeps writes in its own

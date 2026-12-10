@@ -1,5 +1,6 @@
 package sitesync.intake
 
+import io.micronaut.serde.annotation.Serdeable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration
@@ -7,6 +8,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /** One item line as the model read it. Numbers are still text; code parses them (SPEC 9.17). */
+@Serdeable
 data class ExtractedLine(
     val rawText: String,
     val description: String,

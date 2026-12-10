@@ -23,6 +23,7 @@ data class CatalogItem(
 }
 
 /** A catalog item near a line's embedding. */
+@Serdeable
 data class Candidate(
     val sku: String,
     val description: String,
