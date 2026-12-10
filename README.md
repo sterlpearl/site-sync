@@ -8,7 +8,7 @@ A business runs many physical sites. Each site scans inventory in and out on its
 
 Everything runs locally with Docker Compose. The full design is in [SPEC.md](SPEC.md).
 
-In progress: M8, an LLM receiving-intake service (`intake-service/`, TypeScript) that turns supplier packing slips into receipts the sites apply as ordinary scans. Its design is SPEC 6.8 and decisions 9.14 to 9.18.
+It also has receiving intake (M8): an LLM reads supplier packing slips, and code checks what it read and turns it into receipts that the sites apply as ordinary scans. It's built twice, in TypeScript and in Kotlin, behind one contract and graded by one eval. See [Intake](#intake).
 
 ## How it works
 
@@ -53,13 +53,14 @@ docker compose up -d --build
 
 The first build compiles everything inside Docker and takes a couple of minutes. Compose refuses to start if a value in `.env` is missing.
 
-The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. The edges reach ingest-api over HTTPS with that certificate, and ingest-api has its own from step-ca (`enrol-ingest-api`). To retire a site, see SPEC 6.1. To enrol a site outside compose, see `scripts/enrol-site.sh`. Three ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
+The stack runs Postgres 16, LocalStack (SQS only, with `inventory-events` and its DLQ), Toxiproxy, ingest-api, event-processor, and one edge-agent per site. It also runs step-ca, the site CA from [ADR 0013](docs/adr/0013-short-lived-site-certificates.md). Before each edge starts, a one-shot `enrol-site-*` service gives it a 24-hour certificate, which the edge then renews itself; `/sync/status` shows when it expires. The edges reach ingest-api over HTTPS with that certificate, and ingest-api has its own from step-ca (`enrol-ingest-api`). To retire a site, see SPEC 6.1. To enrol a site outside compose, see `scripts/enrol-site.sh`. These ports are published, on `127.0.0.1` only, so other machines on your network can't reach them:
 
 | | URL |
 |---|---|
 | Site A edge-agent | http://localhost:8081 |
 | Site B edge-agent | http://localhost:8082 |
 | Toxiproxy control API | http://localhost:8474 |
+| Intake operator API (either implementation; see [Intake](#intake)) | http://localhost:3000 |
 
 Try a scan at Site A and watch it reach the cloud:
 
@@ -160,6 +161,84 @@ docker compose exec postgres psql -U sitesync -d sitesync -c 'SELECT * FROM v_ac
 
 Compose shortens the thresholds (offline after 45s, gap after 30s, checks every 5s, heartbeats every 10s), so the drill finishes quickly.
 
+## Intake
+
+Supplier documents (packing slips, invoices) become receipts that a site applies as `RECEIVED` scans. An LLM reads the document; code checks what it read, computes quantities and decides; the site records it (SPEC 6.8).
+
+```
+operator ──► intake :3000 (127.0.0.1 only)
+               1. extract lines (LLM, structured output)
+               2. find candidate SKUs (local embeddings + pgvector, top 5)
+               3. pick a SKU or no match, with a confidence (LLM)
+               4. compute the quantity (code, never the model)
+               5. decide: READY (automatic) or REVIEW (a person)
+               ▼
+         Postgres ◄── review API (operator)
+               ▲
+               │ intake :3001 (internal), X-Site-Id from ingest-api
+         ingest-api (site certificate)
+               ▲
+               │ pull READY receipts, ack
+         edge-agent ──► applied as a RECEIVED scan
+```
+
+A line is READY automatically only when the model's confidence is at least `INTAKE_AUTO_ACCEPT_THRESHOLD` (0.90) and the quantity computed cleanly. Everything else waits for a person. If the model is down or slow, every line waits; nothing is accepted on a guess.
+
+### Two implementations, one contract
+
+| | `intake-service/` | `intake-kotlin/` |
+|---|---|---|
+| Language | TypeScript on Node 24 (Fastify, zod) | Kotlin on Micronaut (coroutines) |
+| Model calls | `@anthropic-ai/sdk` | Anthropic Java SDK |
+| Embeddings | transformers.js | ONNX Runtime + DJL tokenizer ([ADR 0024](docs/adr/0024-onnx-runtime-not-an-embedding-framework.md)) |
+| Schema | `intake` (node-pg-migrate) | `intake_kt` (Flyway) ([ADR 0023](docs/adr/0023-each-intake-owns-its-schema.md)) |
+| Compose profile | `intake-ts` | `intake-kotlin` |
+
+They share one contract: the HTTP APIs, the prompts and output schemas (as files, sent byte for byte), the catalog seed, the fake model's fixtures, the quantity parsing cases, reference embeddings, and the eval ([ADR 0022](docs/adr/0022-two-intake-implementations-one-contract.md)). The single copy lives in `intake-service/`; the Kotlin build copies it in.
+
+A stack runs one. Pick it in `.env`:
+
+```sh
+COMPOSE_PROFILES=intake-ts       # or intake-kotlin
+```
+
+Both answer to the network name `intake-service`, so ingest-api and the edges don't change. To switch a running stack, let the current one's READY receipts be applied, then:
+
+```sh
+docker compose stop intake-ts            # the one you're leaving
+COMPOSE_PROFILES=intake-kotlin docker compose up -d --build intake-kotlin
+```
+
+Each keeps its own schema, so the new one starts empty and the old one's data stays where it was.
+
+### Try it
+
+`ANTHROPIC_API_KEY` in `.env` gives the real model. Without it the stack still runs and every line goes to review. `INTAKE_LLM=fake` answers from fixture files instead, for drills.
+
+```sh
+curl -s -X POST localhost:3000/v1/sites/site-a/documents -H 'content-type: application/json' \
+  -d '{"text":"PACKING SLIP 1001\n4 box Nitrile gloves, powder-free, medium\n6 roll Packing tape, clear"}'
+curl -s 'localhost:3000/v1/review?siteId=site-a'      # lines waiting for a person
+curl -s -X POST localhost:3000/v1/review/<documentId>/<lineNo> -H 'content-type: application/json' \
+  -d '{"action":"ACCEPT"}'                            # or CORRECT with sku and quantity, or REJECT
+```
+
+Receipts reach a site only when ingest-api knows where intake is and the edges pull. Both are off by default; set `INTAKE_URL=http://intake-service:3001` and `EDGE_RECEIPTS_ENABLED=true` in `.env` to turn them on.
+
+### Drill and evals
+
+`scripts/drill-intake.sh` runs against whichever intake `COMPOSE_PROFILES` picks, with the fake model (no key, no cost). It submits a packing slip for Site A while Site A is cut off, checks the READY receipts wait, restores the link, and checks each receipt was applied exactly once and Site A's on-hand matches the cloud's.
+
+The eval runs a golden set of 80 documents (320 lines) through an implementation's API with the real model, and reports false accepts, coverage, review rate, field accuracy, cost and latency, with a threshold sweep. Each run costs about $1.
+
+```sh
+cd intake-service && npm run eval            # TypeScript; starts its own database
+scripts/eval-kotlin.sh                       # Kotlin; the same runner with --url --label kotlin
+INTAKE_LLM=fake scripts/eval-kotlin.sh --limit 3   # free check of the plumbing
+```
+
+CI fails a PR if more than 1% of lines are accepted wrongly, or coverage drops more than 3 points below the committed baseline. The latest reports: [TypeScript](intake-service/evals/report-typescript.md), [Kotlin](intake-service/evals/report-kotlin.md). At the 0.90 threshold both had no false accepts in 320 lines, with coverage of 95.7% and 96.0%.
+
 ## APIs
 
 **edge-agent** (one per site). Every route needs `Authorization: Bearer <device key>`, else `401`. Each scanner has its own key (`EDGE_DEVICE_KEYS`), and its ID is recorded on every event it scans.
@@ -202,6 +281,9 @@ The build needs Docker running: the tests use Testcontainers (Postgres, LocalSta
 | `edge-agent` | Gapless `siteSeq` under 800 concurrent scans, on-hand rules, outbox, backoff and jitter, pruning, and an end-to-end test with the real cloud services in containers: events pile up while Toxiproxy cuts the link, then drain, and cloud levels match local ones |
 | `ingest-api` | `202`, `400`, `401`, `403`, and `503` with SQS cut through Toxiproxy |
 | `event-processor` | Same batch twice, shuffled vs ordered, `COUNTED` resets, poison to DLQ, sequence reuse, sync state and gaps, the reporting views, and a deterministic concurrent-transaction test |
+| `intake-kotlin` | Embedding parity with the TypeScript service, the shared quantity cases, extraction and matching with retries and timeouts, both APIs on their own ports, idempotent documents and receipts, a model outage sending every line to review |
+
+intake-service has its own tests: `cd intake-service && npm ci && npm test` (Testcontainers with the pgvector image; the model is the only thing faked).
 
 ## Configuration
 
@@ -243,9 +325,9 @@ docker-compose.yml local stack; Dockerfile builds every service
 docker/            LocalStack queue init script, Toxiproxy config, power-cut drill (LazyFS)
 infra/terraform/   AWS test environment: ECS, and EKS alongside it (applied for test sessions, then destroyed)
 deploy/            EKS: Helm chart (helm/site-sync) and cluster setup (k8s/)
-intake-service/    TypeScript: LLM receiving intake, SKU matching, review queue (M8, in progress)
-intake-kotlin/     Kotlin: the same intake behind the same contract; COMPOSE_PROFILES picks one (M8.7, in progress)
-scripts/           outage drill, load generator, DLQ replay
+intake-service/    TypeScript: LLM receiving intake, and the contract both intakes share (prompts, seed, fixtures, evals)
+intake-kotlin/     Kotlin: the same intake behind the same contract; COMPOSE_PROFILES picks one
+scripts/           drills, load generator, DLQ replay, Kotlin eval
 docs/adr/          architecture decisions
 ```
 
@@ -270,6 +352,9 @@ docs/adr/          architecture decisions
 <!-- 16 to 20: M8 (SPEC 8). -->
 
 21. [Edge SQLite work on platform threads, with no in-process write lock (for now)](docs/adr/0021-edge-sqlite-on-platform-threads.md)
+22. [Two intake implementations behind one contract](docs/adr/0022-two-intake-implementations-one-contract.md)
+23. [Each intake implementation owns its schema](docs/adr/0023-each-intake-owns-its-schema.md)
+24. [ONNX Runtime and a tokenizer, not an embedding framework](docs/adr/0024-onnx-runtime-not-an-embedding-framework.md)
 
 ## Versions
 
