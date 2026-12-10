@@ -27,6 +27,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core")
     implementation("org.jetbrains.kotlin:kotlin-reflect:${kotlinVersion}")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:${kotlinVersion}")
+    // The model behind intake (SPEC 6.9), through the official SDK.
+    implementation("com.anthropic:anthropic-java:3.19.0")
     // Local embeddings (SPEC 9.22): the model runs in ONNX Runtime, the tokenizer in DJL's bindings.
     implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
     implementation("ai.djl.huggingface:tokenizers:0.41.0")
@@ -68,6 +70,13 @@ tasks.processResources {
     from(contract.dir("seed")) { into("contract/seed") }
     from(contract.dir("prompts")) { into("contract/prompts"); exclude("README.md") }
     from(contract.dir("fixtures")) { into("contract/fixtures") }
+    // The fake model's fixtures, listed, since a jar's resources can't be listed reliably (SPEC 6.9).
+    val fixtures = contract.dir("fixtures/llm")
+    inputs.dir(fixtures)
+    doLast {
+        val names = fixtures.asFile.listFiles { f -> f.name.endsWith(".json") }.orEmpty().map { it.name }.sorted()
+        destinationDir.resolve("contract/fixtures/llm/index.txt").writeText(names.joinToString("\n", postfix = "\n"))
+    }
 }
 sourceSets.test {
     resources.srcDir(contract.dir("contract"))
