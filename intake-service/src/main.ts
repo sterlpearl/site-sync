@@ -5,8 +5,8 @@ import { createLlmClient } from './llm.ts';
 import { buildOperatorApp, buildSiteApp } from './server.ts';
 
 const config = loadConfig();
-await migrate(config.DATABASE_URL);
-const pool = createPool(config.DATABASE_URL);
+const vector = await migrate(config.DATABASE_URL);
+const pool = createPool(config.DATABASE_URL, vector);
 const [embedder, llm] = await Promise.all([Embedder.load(), createLlmClient(config)]);
 
 const operator = buildOperatorApp({ pool, embedder, llm, sites: config.INTAKE_SITES, threshold: config.INTAKE_AUTO_ACCEPT_THRESHOLD });

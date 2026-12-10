@@ -1,9 +1,9 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import type pg from 'pg';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nearest, readCatalog, seedCatalog, type CatalogItem } from '../src/catalog.ts';
-import { createPool, migrate } from '../src/db.ts';
-import { Embedder } from '../src/embeddings.ts';
+import { createPool, migrate, vectorSchema } from '../src/db.ts';
+import { Embedder, toVector } from '../src/embeddings.ts';
 
 // M8.1's done-when: a nearest-neighbor query on each SKU's own description returns that SKU first.
 describe('catalog', () => {
@@ -68,5 +68,36 @@ describe('catalog', () => {
       { table_schema: 'intake', table_name: 'pgmigrations' },
       { table_schema: 'intake', table_name: 'sku_catalog' },
     ]);
+  });
+});
+
+// pgvector exists once per database; when intake-kotlin created it first, it lives in intake_kt (SPEC 6.8, 6.9).
+describe('pgvector in another schema', () => {
+  let container: StartedPostgreSqlContainer;
+  let pool: pg.Pool;
+
+  beforeAll(async () => {
+    container = await new PostgreSqlContainer('pgvector/pgvector:pg16').start();
+    const setup = new pg.Client({ connectionString: container.getConnectionUri() });
+    await setup.connect();
+    await setup.query('CREATE SCHEMA intake_kt; CREATE EXTENSION vector SCHEMA intake_kt');
+    await setup.end();
+    pool = createPool(container.getConnectionUri(), await migrate(container.getConnectionUri()));
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await container?.stop();
+  });
+
+  it('migrates and searches with the extension where it already is', async () => {
+    expect(await vectorSchema(container.getConnectionUri())).toBe('intake_kt');
+    const unit = (i: number) => Array.from({ length: 384 }, (_, j) => (j === i ? 1 : 0));
+    for (const [i, sku] of ['SKU-A', 'SKU-B'].entries()) {
+      await pool.query('INSERT INTO sku_catalog VALUES ($1, $1, $2, NULL, $3::vector)', [sku, 'each', toVector(unit(i))]);
+    }
+    expect((await nearest(pool, unit(1), 2)).map((c) => c.sku)).toEqual(['SKU-B', 'SKU-A']);
+    const { rows } = await pool.query(`SELECT table_schema FROM information_schema.tables WHERE table_name = 'sku_catalog'`);
+    expect(rows).toEqual([{ table_schema: 'intake' }]);
   });
 });

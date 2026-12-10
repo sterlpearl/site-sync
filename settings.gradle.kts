@@ -11,4 +11,5 @@ include(
     "ingest-api",
     "event-processor",
     "fleet-sim",
+    "intake-kotlin",
 )

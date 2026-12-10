@@ -391,6 +391,7 @@ Rules:
 - Each document stores the model name, prompt version and the threshold its lines were decided at, so any result can be traced to what produced it, and the tokens its model calls used per model (`usage`: `[{ model, calls, inputTokens, outputTokens, cacheWriteTokens, cacheReadTokens }]`, or null when the client reports none, as the fake doesn't).
 - The model sits behind a small `LlmClient` interface, chosen by `INTAKE_LLM`: `anthropic` (default, through `@anthropic-ai/sdk`, model from `INTAKE_MODEL`) or `fake` (answers from fixture files, for tests and drills, so they need no API key). `ANTHROPIC_API_KEY` goes in `.env`, and only its name in `.env.example`.
 - Embeddings are computed locally with transformers.js (`all-MiniLM-L6-v2`, 384 dimensions), so the catalog never leaves the machine and no second API key is needed.
+- pgvector exists once per database, in the schema of whichever intake service created it first (its own schema; 6.9). Before migrating, and on every new connection, a service looks up that schema (`pg_extension`) and puts it on the search path after its own, so either service can start first and neither writes to the other's schema.
 
 Tables (Postgres, schema `intake`). intake-service owns the schema and migrates it at startup with node-pg-migrate; the Kotlin services never touch it (intake-kotlin has its own, 6.9).
 
@@ -415,14 +416,15 @@ The contract, and where its single copy lives. intake-service owns these files; 
 - The prompts and output schemas: `intake-service/prompts/{extract-v2,match-v1}.txt` and `.schema.json`. A prompt version names one text and one schema, so equal versions mean equal prompts. A TypeScript test checks that its zod schemas produce the committed JSON schemas.
 - The catalog seed, `intake-service/seed/catalog.json`.
 - The fake model's fixtures, `intake-service/fixtures/llm/`, read the same way (6.8's `INTAKE_LLM=fake`).
+- Reference embeddings, `intake-service/contract/embedding-reference.json`: texts and intake-service's vectors for them, which intake-kotlin must match to within 1e-4 per dimension.
 - Quantity parsing cases, `intake-service/contract/quantity-cases.json` (`{ item: { unit, packSize }, count, unit, packSize, quantity | null }`, null meaning it must fail), which both implementations' tests run.
 - The user messages each prompt is sent with, described in `intake-service/prompts/README.md`.
 
 What differs from 6.8:
 
-- **Schema:** its own schema, `intake_kt`, with the same tables, migrated by Flyway at startup (9.21). It never reads or writes `intake`.
-- **Seed:** at startup it embeds and inserts any catalog SKU missing from its table, so it needs no separate seed step. Vectors from one implementation are never mixed with the other's.
-- **Embeddings:** the same model, all-MiniLM-L6-v2 (384 dimensions), run with ONNX Runtime; DJL's tokenizer reads the model's `tokenizer.json`, and our code does the mean pooling and normalization (9.22). The Docker image holds the model files, pinned by SHA-256, as the TypeScript image does.
+- **Schema:** its own schema, `intake_kt`, with the same tables, migrated by Flyway at startup (9.21). It never reads or writes `intake`, though its search path may include it when pgvector lives there (6.8).
+- **Seed:** at startup it embeds and writes any catalog SKU missing from its table or different from the seed, so it needs no separate seed step. Vectors from one implementation are never mixed with the other's.
+- **Embeddings:** the same model, all-MiniLM-L6-v2 (384 dimensions) at the same Hugging Face revision as intake-service, run with ONNX Runtime; DJL's tokenizer reads the model's `tokenizer.json`, and our code does the mean pooling and normalization (9.22). The Docker image holds the model files, pinned by SHA-256, as the TypeScript image does.
 - **Model calls:** the Anthropic Java SDK, with the TypeScript client's request options (structured output against the shared schema, low effort, server-side fallback). Outputs are parsed into data classes and checked by code (every field present, SKU among the candidates, confidence in 0..1); invalid output gets one retry, as in 6.8.
 - **Concurrency:** coroutines. Lines are matched in parallel, and one `withTimeout` holds the 60s budget for all of a document's model calls.
 - **Ports:** both listeners belong to one Micronaut server, and a filter answers `404` to an operator route on 3001 or a site route on 3000.
