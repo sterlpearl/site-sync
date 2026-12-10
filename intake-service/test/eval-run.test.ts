@@ -82,26 +82,26 @@ describe('the eval runner', () => {
   it('grades a model that gets everything right: no false accepts, every field right, and the gates pass', async () => {
     const service = await serve(new GoldenModel(cases));
     const results = await runCases(service.url, cases, { concurrency: 2 }).finally(service.close);
-    const report = buildReport(results, cases, { model: 'golden', threshold: 0.95, baseline: null, partial: false });
+    const report = buildReport(results, cases, { label: 'test', model: 'golden', threshold: 0.95, baseline: null, partial: false });
 
     expect(report.metrics.falseAcceptRate).toBe(0);
     expect(report.metrics.matchPrecision).toBe(1);
     expect(report.extraction).toMatchObject({ foundRate: 1, missed: 0, extra: 0, count: 1, unit: 1, packSize: 1 });
     expect(report.metrics.coverage).toBeGreaterThan(0);
-    expect(report.gates).toEqual({ passed: true, failures: [], coverageSkipped: 'no baseline.json yet' });
+    expect(report.gates).toEqual({ passed: true, failures: [], coverageSkipped: 'no baseline for this implementation yet' });
     // The fake reports no token usage, so cost is unknown rather than zero.
     expect(report.cost.totalUsd).toBeNull();
 
     const markdown = reportMarkdown(report);
     expect(markdown).toContain('| **False-accept rate** | **0.0%**');
     expect(markdown).toContain('| 0.50 |');
-    expect(markdown).toContain('Coverage gate skipped: no baseline.json yet.');
+    expect(markdown).toContain('Coverage gate skipped: no baseline for this implementation yet.');
   });
 
   it('fails the gates for an overconfident model, and lists its false accepts', async () => {
     const service = await serve(new GoldenModel(cases, true));
     const results = await runCases(service.url, cases).finally(service.close);
-    const report = buildReport(results, cases, { model: 'golden', threshold: 0.95, baseline: null, partial: false });
+    const report = buildReport(results, cases, { label: 'test', model: 'golden', threshold: 0.95, baseline: null, partial: false });
 
     expect(report.metrics.falseAcceptRate).toBeGreaterThan(0.01);
     expect(report.gates.passed).toBe(false);

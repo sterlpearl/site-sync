@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rawText": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "count": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "packSize": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "rawText",
+          "description",
+          "count",
+          "unit",
+          "packSize"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "lines"
+  ]
+}

@@ -15,6 +15,8 @@ COPY package.json ./
 COPY src ./src
 COPY migrations ./migrations
 COPY seed ./seed
+# The prompts and output schemas, shared with intake-kotlin (SPEC 6.9).
+COPY prompts ./prompts
 # Answers for INTAKE_LLM=fake, which the drills use (SPEC 6.8).
 COPY fixtures ./fixtures
 USER node

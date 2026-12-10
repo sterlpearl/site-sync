@@ -1,9 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { LlmUnavailableError, parseOutput, type LlmClient, type ModelCall } from './llm.ts';
 import type { Candidate } from './catalog.ts';
 import type { ExtractedLine } from './extraction.ts';
-import { EXTRACT_SYSTEM_PROMPT, MATCH_SYSTEM_PROMPT, matchMessage, ModelExtraction, ModelMatch } from './prompts.ts';
+import { EXTRACT_OUTPUT_FORMAT, EXTRACT_SYSTEM_PROMPT, MATCH_OUTPUT_FORMAT, MATCH_SYSTEM_PROMPT, matchMessage } from './prompts.ts';
 
 /** Default INTAKE_MODEL (owner's choice, 2026-12-08). The M8.5 evals measure it. */
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -23,17 +22,17 @@ export class AnthropicLlmClient implements LlmClient {
   }
 
   extract(documentText: string, signal: AbortSignal): Promise<ModelCall> {
-    return this.call(EXTRACT_SYSTEM_PROMPT, `<document>\n${documentText}\n</document>`, zodOutputFormat(ModelExtraction), signal);
+    return this.call(EXTRACT_SYSTEM_PROMPT, `<document>\n${documentText}\n</document>`, EXTRACT_OUTPUT_FORMAT, signal);
   }
 
   match(line: ExtractedLine, candidates: Candidate[], signal: AbortSignal): Promise<ModelCall> {
-    return this.call(MATCH_SYSTEM_PROMPT, matchMessage(line, candidates), zodOutputFormat(ModelMatch), signal);
+    return this.call(MATCH_SYSTEM_PROMPT, matchMessage(line, candidates), MATCH_OUTPUT_FORMAT, signal);
   }
 
   private async call(
     system: string,
     content: string,
-    format: ReturnType<typeof zodOutputFormat>,
+    format: typeof EXTRACT_OUTPUT_FORMAT,
     signal: AbortSignal,
   ): Promise<ModelCall> {
     let response: Anthropic.Beta.BetaMessage;

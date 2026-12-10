@@ -1,12 +1,13 @@
 # Intake eval report
 
+- Implementation: typescript
 - Date: 2026-12-10T12:57:39.364Z
 - Model: claude-sonnet-5-5
 - Prompt version: extract-v2+match-v1
 - Cases: 80 (80 generated, 0 hand-written)
 - Threshold: 0.95
 
-> This run was graded at the old default, 0.95. The default is now 0.90 (SPEC 8, M8.5), and `baseline.json` records the 0.90 row of the sweep below: coverage 95.7%, review rate 17.5%, no false accepts.
+> This run was graded at the old default, 0.95. The default is now 0.90 (SPEC 8, M8.5), and `baseline-typescript.json` records the 0.90 row of the sweep below: coverage 95.7%, review rate 17.5%, no false accepts.
 
 ## Metrics
 

@@ -1,15 +1,17 @@
 /**
  * `npm run eval` (SPEC 8, M8.5): runs the golden set through an intake service's operator API, prints
- * the metrics table, writes evals/report.md and evals/report.json, and exits 1 if a CI gate fails.
+ * the metrics table, writes evals/report-<label>.md and .json, and exits 1 if a CI gate fails.
  *
  *   npm run eval                          starts this TypeScript service itself, on its own pgvector
  *                                         container; INTAKE_LLM and INTAKE_MODEL pick the model
- *   npm run eval -- --url http://127.0.0.1:3000
- *                                         grades a running service instead (any implementation), which
- *                                         must run at INTAKE_AUTO_ACCEPT_THRESHOLD=0 on a fresh database
- *   npm run eval -- --limit 5             the first 5 cases, for a cheap check (no coverage gate)
+ *   npm run eval -- --url http://127.0.0.1:3000 --label kotlin
+ *                                         grades a running service instead (any implementation, SPEC 6.9),
+ *                                         which must run at INTAKE_AUTO_ACCEPT_THRESHOLD=0 on a fresh
+ *                                         database; --label names it (typescript when the runner starts it)
+ *   npm run eval -- --limit 5             the first 5 cases, for a cheap check (no coverage gate; the
+ *                                         report goes to report-<label>.partial.md)
  *   npm run eval -- --cases gen-001,gen-007
- *   npm run eval -- --update-baseline     also write evals/baseline.json (a deliberate commit)
+ *   npm run eval -- --update-baseline     also write evals/baseline-<label>.json (a deliberate commit)
  *
  * The gates use INTAKE_AUTO_ACCEPT_THRESHOLD (0.90 by default), the threshold the service would run
  * at in production. With INTAKE_LLM=anthropic the model is real and costs money; the SDK finds
@@ -29,9 +31,6 @@ import { readGolden } from './golden.ts';
 import { percent, type Baseline } from './metrics.ts';
 import { buildReport, reportMarkdown, runCases } from './runner.ts';
 
-const BASELINE_FILE = new URL('./baseline.json', import.meta.url);
-const REPORT_MD = new URL('./report.md', import.meta.url);
-const REPORT_JSON = new URL('./report.json', import.meta.url);
 
 const BaselineFile = z.object({
   model: z.string(),
@@ -50,8 +49,14 @@ const { values: args } = parseArgs({
     cases: { type: 'string' },
     'update-baseline': { type: 'boolean', default: false },
     concurrency: { type: 'string', default: '4' },
+    label: { type: 'string' },
   },
 });
+
+// Each implementation has its own baseline and report (SPEC 6.9).
+if (args.url !== undefined && args.label === undefined) throw new Error('--url needs --label, the implementation it grades (typescript, kotlin)');
+const label = z.string().regex(/^[a-z][a-z0-9-]*$/, 'a label is lower case: typescript, kotlin').parse(args.label ?? 'typescript');
+const BASELINE_FILE = new URL(`./baseline-${label}.json`, import.meta.url);
 
 let cases = await readGolden();
 if (args.cases !== undefined) {
@@ -62,6 +67,10 @@ if (args.cases !== undefined) {
 if (args.limit !== undefined) cases = cases.slice(0, z.coerce.number().int().positive().parse(args.limit));
 const partial = args.cases !== undefined || args.limit !== undefined;
 if (args['update-baseline'] && partial) throw new Error('--update-baseline needs a full run: drop --limit and --cases');
+// A partial run writes beside the committed report, never over it.
+const reportName = `report-${label}${partial ? '.partial' : ''}`;
+const REPORT_MD = new URL(`./${reportName}.md`, import.meta.url);
+const REPORT_JSON = new URL(`./${reportName}.json`, import.meta.url);
 
 // The threshold the gates judge: the one production would use. Same parsing as the service's config.
 const gateThreshold = z
@@ -81,6 +90,7 @@ try {
 
   const answered = [...new Set(results.flatMap((r) => r.models))].sort();
   const report = buildReport(results, cases, {
+    label,
     model: service.model ?? answered.join(', '),
     threshold: gateThreshold,
     baseline,
@@ -102,7 +112,7 @@ try {
       date: report.date,
     };
     writeFileSync(BASELINE_FILE, `${JSON.stringify(next, null, 2)}\n`);
-    console.error(`Wrote evals/baseline.json: coverage ${percent(next.coverage)} at threshold ${next.threshold}.`);
+    console.error(`Wrote evals/baseline-${label}.json: coverage ${percent(next.coverage)} at threshold ${next.threshold}.`);
   }
   if (!report.gates.passed) process.exitCode = 1;
 } finally {

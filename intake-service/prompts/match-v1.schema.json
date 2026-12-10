@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "sku": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "confidence": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "sku",
+    "confidence"
+  ]
+}
