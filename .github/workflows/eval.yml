@@ -1,7 +1,8 @@
 name: Intake eval
 
-# SPEC 8, M8.5: the eval suite against the real model, on ready (not draft) PRs that touch
-# intake-service, or by hand. No schedule: nothing is charged while the repo is idle.
+# SPEC 8, M8.5, M8.7.5: the eval suite against the real model, on ready (not draft) PRs, or by hand.
+# One job per implementation (SPEC 6.9), each run only when a PR touches its files or the contract
+# they share; by hand, both run. No schedule: nothing is charged while the repo is idle.
 # It needs the ANTHROPIC_API_KEY secret, and is skipped (not failed) without it. Pull requests from
 # forks get no secrets, so they skip too; never switch this to pull_request_target, which would let a
 # fork's code run with the key.
@@ -10,6 +11,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'intake-service/**'
+      - 'intake-kotlin/**'
+      - 'scripts/eval-kotlin.sh'
       - '.github/workflows/eval.yml'
   workflow_dispatch:
 
@@ -22,9 +25,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  eval:
+  # Which implementations this PR touches. The contract (prompts, seed, golden set and grader in
+  # intake-service) belongs to both.
+  changes:
     # Draft PRs are work in progress; the run waits until the PR is marked ready.
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    outputs:
+      typescript: ${{ steps.paths.outputs.typescript }}
+      kotlin: ${{ steps.paths.outputs.kotlin }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ -z $BASE ]]; then
+            echo "typescript=true" >> "$GITHUB_OUTPUT"
+            echo "kotlin=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BASE"...HEAD)
+          shared='^(intake-service/(prompts|seed|contract|evals)/|\.github/workflows/eval\.yml$)'
+          grep -qE "^intake-service/|$shared" <<<"$changed" && ts=true || ts=false
+          grep -qE "^intake-kotlin/|^scripts/eval-kotlin\.sh$|$shared" <<<"$changed" && kt=true || kt=false
+          echo "typescript=$ts" >> "$GITHUB_OUTPUT"
+          echo "kotlin=$kt" >> "$GITHUB_OUTPUT"
+          echo "typescript=$ts kotlin=$kt"
+
+  eval:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -64,4 +97,56 @@ jobs:
           path: |
             intake-service/evals/report-typescript.md
             intake-service/evals/report-typescript.json
+          if-no-files-found: ignore
+
+  # intake-kotlin, graded through its operator API by the same runner (SPEC 6.9).
+  eval-kotlin:
+    needs: changes
+    if: needs.changes.outputs.kotlin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      INTAKE_LLM: anthropic
+    steps:
+      - name: Skip without the API key
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "::notice title=Kotlin intake eval skipped::No ANTHROPIC_API_KEY secret (or a PR from a fork), so the eval didn't run."
+      - uses: actions/checkout@v7
+        if: env.ANTHROPIC_API_KEY != ''
+      - name: Set up JDK 25
+        if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: temurin
+      - name: Set up Gradle
+        if: env.ANTHROPIC_API_KEY != ''
+        uses: gradle/actions/setup-gradle@v6
+      - name: Set up Node 24
+        if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: intake-service/package-lock.json
+      - if: env.ANTHROPIC_API_KEY != ''
+        working-directory: intake-service
+        run: npm ci
+      # Starts intake-kotlin on a fresh pgvector container, calls the model, and exits 1 if a gate fails.
+      - name: Run the eval
+        if: env.ANTHROPIC_API_KEY != ''
+        run: scripts/eval-kotlin.sh
+      - name: Add the report to the run summary
+        if: always() && env.ANTHROPIC_API_KEY != '' && hashFiles('intake-service/evals/report-kotlin.md') != ''
+        run: cat intake-service/evals/report-kotlin.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report and the service log
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-report-kotlin
+          path: |
+            intake-service/evals/report-kotlin.md
+            intake-service/evals/report-kotlin.json
+            intake-kotlin/build/eval-service.log
           if-no-files-found: ignore
