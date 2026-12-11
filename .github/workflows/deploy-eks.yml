@@ -143,7 +143,14 @@ jobs:
 
       - name: Roll back after a failed smoke test
         if: failure() && steps.smoke.conclusion == 'failure'
-        run: helm rollback site-sync --namespace "$NAMESPACE" --wait --timeout 10m
+        run: |
+          # On a first install there's no earlier revision to go back to: leave it for a person.
+          revisions=$(helm history site-sync --namespace "$NAMESPACE" --output json | jq length)
+          if (( revisions < 2 )); then
+            echo "::warning::First install: no earlier revision to roll back to. Fix forward, or helm uninstall."
+            exit 0
+          fi
+          helm rollback site-sync --namespace "$NAMESPACE" --wait --timeout 10m
 
       - name: Summary
         if: always()
