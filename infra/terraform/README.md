@@ -66,7 +66,7 @@ Sites authenticate only with certificates from the step-ca in your local compose
    registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com
    aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
    for service in ingest-api event-processor; do
-     docker buildx build --platform linux/arm64 --target "$service" -t "$registry/site-sync/${service}:latest" --push .
+     docker buildx build --platform linux/arm64 --target "$service" --provenance=false -t "$registry/site-sync/${service}:latest" --push .
    done
    ```
 6. **Everything else:** `tf apply`. RDS takes about 5–10 minutes. The processor creates the schema (Flyway) when it first starts. Port 443 opens to `allowed_cidrs`, and port 80 only redirects to it.

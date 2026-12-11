@@ -87,7 +87,9 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           for service in ingest-api event-processor; do
-            docker buildx build --platform linux/arm64 --target "$service" \
+            # No provenance attestation: with one, the tag names an image index, which ECR's
+            # basic scan doesn't scan, so the check below would find no scan for the tag.
+            docker buildx build --platform linux/arm64 --target "$service" --provenance=false \
               --tag "$REGISTRY/site-sync/$service:$TAG" --push .
           done
 
