@@ -119,7 +119,7 @@ CLOUD=aws scripts/drill-outage.sh    # #8: a separate Site A edge (port 8083) ag
 
 ## EKS alongside ECS (`enable_eks`)
 
-SPEC 7.2 and [ADR 0015](../../docs/adr/0015-eks-alongside-ecs-weighted-cutover.md). The same services on EKS, sharing this environment's VPC, queue, database and load balancer. ingest-api traffic moves between ECS and EKS by `ingest_weights`; nothing changes for the edges. **Proposed: nothing here has been applied.**
+SPEC 7.2 and [ADR 0015](../../docs/adr/0015-eks-alongside-ecs-weighted-cutover.md). The same services on EKS, sharing this environment's VPC, queue, database and load balancer. ingest-api traffic moves between ECS and EKS by `ingest_weights`; nothing changes for the edges. Applied and cut over on 2026-12-11 (ADR 0015, "Results").
 
 **Cost:** about $0.17/hour on top of the table above ($0.10 for the control plane, about $0.07 for two `t4g.medium` nodes), so about $4 a day. Raise `budget_limit_usd` for a long session, and destroy when done.
 
@@ -131,7 +131,7 @@ You also need `kubectl` and `helm` (v4): `brew install kubectl helm`.
    eks_api_cidrs = ["0.0.0.0/0"] # the deploy workflow's runners have no fixed IPs; IAM still guards the API
    ```
    If the account already has GitHub's OIDC provider, add `create_github_oidc_provider = false`.
-2. **Apply:** `tf apply`. The cluster takes about 10 minutes, the nodes a few more. Traffic stays on ECS (`ingest_weights = { ecs = 100, eks = 0 }`).
+2. **Apply:** `tf apply`. The cluster takes about 10 minutes, the nodes a few more. That can outlast the credentials `tf` passes in (15 minutes with `aws login`): if it stops with `ExpiredToken`, run `aws eks wait cluster-active --name site-sync` and `aws rds wait db-instance-available --db-instance-identifier site-sync`, then `tf untaint` the two resources it names, and `tf apply` again. Traffic stays on ECS (`ingest_weights = { ecs = 100, eks = 0 }`).
 3. **Bootstrap the cluster** from the repo root: `scripts/eks-bootstrap.sh`. It sets the kubectl context `site-sync-eks`, applies the namespace and the deployer's RBAC, installs the AWS Load Balancer Controller, and writes the services' ConfigMaps and Secrets (from Terraform's outputs, SSM and Secrets Manager, never printed).
 4. **GitHub, once:** create the environment `aws-test` with yourself as a required reviewer, and set its variable `AWS_DEPLOY_ROLE_ARN` to `tf output -raw github_deploy_role_arn`.
 5. **Deploy:** run the **Deploy to EKS** workflow (Actions tab) and approve it. It builds, pushes ARM64 images tagged with the commit, checks the ECR scans, runs `helm upgrade` (rolling back if the pods don't become ready), and runs `helm test`.

@@ -154,7 +154,9 @@ YAML
 }
 
 cloud_eks_port_forward() {
-  cloud_kubectl port-forward "pod/$cloud_forwarder" "$cloud_tunnel_port:5432" >>build/cloud-tunnel.log 2>&1 &
+  # exec, so $! is kubectl itself and not a subshell around it.
+  (exec kubectl --context "$cloud_eks_context" -n "$cloud_eks_namespace" port-forward "pod/$cloud_forwarder" \
+    "$cloud_tunnel_port:5432" >>build/cloud-tunnel.log 2>&1) &
   cloud_tunnel_pid=$!
 }
 
@@ -162,7 +164,7 @@ cloud_eks_port_forward() {
 # blips (an address change, a dropped Wi-Fi link). The pod keeps running, so start a new stream.
 cloud_eks_tunnel_alive() {
   [[ -z $cloud_forwarder ]] && return 0
-  kill -0 "$cloud_tunnel_pid" 2>/dev/null && nc -z 127.0.0.1 "$cloud_tunnel_port" 2>/dev/null && return 0
+  nc -z 127.0.0.1 "$cloud_tunnel_port" 2>/dev/null && return 0
   cloud_log "The port forward dropped; starting it again"
   kill "$cloud_tunnel_pid" 2>/dev/null || true
   cloud_eks_port_forward
