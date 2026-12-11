@@ -1,0 +1,39 @@
+{
+  "id": "hand-015",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "RAPID DISPATCH LOGISTICS\nPS #99104 | Site A\n\n10     Shipping labels, thermal, 100 x 100 mm\n5      Floor marking tape, 50 mm x 33 m, yellow\n2 cs   Chemical-resistant gloves, nitrile, 330 mm, medium (12pr/cs)",
+  "expected": [
+    {
+      "rawText": "10     Shipping labels, thermal, 100 x 100 mm",
+      "sku": "SKU-12",
+      "quantity": 10,
+      "fields": {
+        "count": 10,
+        "unit": "each",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "5      Floor marking tape, 50 mm x 33 m, yellow",
+      "sku": "SKU-89",
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "each",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "2 cs   Chemical-resistant gloves, nitrile, 330 mm, medium (12pr/cs)",
+      "sku": "SKU-5",
+      "quantity": 24,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 12
+      }
+    }
+  ],
+  "notes": "Numbers inside description - multiple numeric specs per line without explicit UOM labels"
+}

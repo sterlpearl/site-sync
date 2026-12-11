@@ -1,0 +1,34 @@
+{
+  "id": "hand-003",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "FASTENER WORLD LTD\nDispatch #FW-99201 | Site A\n\n10 bx  M8x40 Hex Machine Bolt ZP (50pc)\n2 cs   CSK Woodscrew Zinc 4.0x40 (10x200)\n5 bx   Flat Washer ZP M8 (100)",
+  "expected": [
+    {
+      "rawText": "10 bx  M8x40 Hex Machine Bolt ZP (50pc)",
+      "sku": "SKU-129",
+      "quantity": 10,
+      "fields": {
+        "count": 10,
+        "unit": "box",
+        "packSize": 50
+      }
+    },
+    {
+      "rawText": "2 cs   CSK Woodscrew Zinc 4.0x40 (10x200)",
+      "sku": "SKU-125",
+      "quantity": 20
+    },
+    {
+      "rawText": "5 bx   Flat Washer ZP M8 (100)",
+      "sku": "SKU-135",
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "box",
+        "packSize": 100
+      }
+    }
+  ],
+  "notes": "Near-duplicate SKUs - machine bolts vs wood screws with close metric dimensions"
+}

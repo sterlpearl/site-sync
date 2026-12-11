@@ -1,0 +1,49 @@
+{
+  "id": "hand-004",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "SAFEGUARD WORKWEAR\nPacking List 77104 -> Site B\n\n2 cs   Hi-Vis Vest Yellow Lge (10/cs)\n3 pr   Steel Toe Boot Blk Sz 10\n1 cs   Safety Glasses Tinted Lens (12pr)\n4 ea   Stackable Bin Blu Med",
+  "expected": [
+    {
+      "rawText": "2 cs   Hi-Vis Vest Yellow Lge (10/cs)",
+      "sku": "SKU-161",
+      "quantity": 20,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 10
+      }
+    },
+    {
+      "rawText": "3 pr   Steel Toe Boot Blk Sz 10",
+      "sku": "SKU-43",
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "pair",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "1 cs   Safety Glasses Tinted Lens (12pr)",
+      "sku": "SKU-158",
+      "quantity": 12,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 12
+      }
+    },
+    {
+      "rawText": "4 ea   Stackable Bin Blu Med",
+      "sku": "SKU-185",
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Near-duplicate SKUs - PPE colours and sizes (hi-vis vest, safety boots, tinted glasses)"
+}

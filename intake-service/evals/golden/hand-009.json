@@ -1,0 +1,39 @@
+{
+  "id": "hand-009",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "ALLIED WAREHOUSE GOODS\nRef #AW-1190 | Site A\n\n3 pk   Cable ties, black, nylon, 100 mm\n2 box  Document enclosure wallets, A5\n1 ctn  Envelopes, C5, white, self-seal",
+  "expected": [
+    {
+      "rawText": "3 pk   Cable ties, black, nylon, 100 mm",
+      "sku": "SKU-119",
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "pack",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "2 box  Document enclosure wallets, A5",
+      "sku": "SKU-10",
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "box",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "1 ctn  Envelopes, C5, white, self-seal",
+      "sku": "SKU-49",
+      "quantity": 1,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Ambiguous units - \"3 pk\" of cable ties (counted per pack of 100) and \"2 box\" of A5 wallets (case size 1)"
+}

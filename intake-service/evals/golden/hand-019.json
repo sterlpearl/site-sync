@@ -1,0 +1,29 @@
+{
+  "id": "hand-019",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "PRIME SUPPLY CO.\nPacking Slip #10922\nSite A Receiving\n\n5 rl   Packing tape, clear, 48 mm x 100 m\n2 bx   Permanent markers, black, bullet tip\nSubtotal qty: 7\nOut of stock - not shipped: 5 bx Ballpoint pens, blue",
+  "expected": [
+    {
+      "rawText": "5 rl   Packing tape, clear, 48 mm x 100 m",
+      "sku": "SKU-84",
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "roll",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "2 bx   Permanent markers, black, bullet tip",
+      "sku": "SKU-167",
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "box",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Total/summary lines that look like items - \"Subtotal qty: 7\" and \"Out of stock - not shipped: 5 bx...\""
+}

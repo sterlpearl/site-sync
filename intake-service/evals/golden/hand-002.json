@@ -1,0 +1,49 @@
+{
+  "id": "hand-002",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "METRO FACILITIES & OFFICE\nDelivery Note: DN-4091\nDeliver to: Site B\n\n5 ea   LED Lamp E27 9W Cool White\n2 cs   Coin Battery Lithium CR2025 (20/cs)\n3 cs   Water 500ml Sparkling (24 btls)\n1 ea   Toner Laser Magenta",
+  "expected": [
+    {
+      "rawText": "5 ea   LED Lamp E27 9W Cool White",
+      "sku": "SKU-177",
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "each",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "2 cs   Coin Battery Lithium CR2025 (20/cs)",
+      "sku": "SKU-16",
+      "quantity": 40,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 20
+      }
+    },
+    {
+      "rawText": "3 cs   Water 500ml Sparkling (24 btls)",
+      "sku": "SKU-71",
+      "quantity": 72,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 24
+      }
+    },
+    {
+      "rawText": "1 ea   Toner Laser Magenta",
+      "sku": "SKU-66",
+      "quantity": 1,
+      "fields": {
+        "count": 1,
+        "unit": "each",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Near-duplicate SKUs - warm vs cool white LEDs, CR2025 vs CR2032, and still vs sparkling water"
+}

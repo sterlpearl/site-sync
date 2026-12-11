@@ -1,0 +1,39 @@
+{
+  "id": "hand-012",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "POS & LABEL SYSTEMS\nDispatch Note 2049 | Site B\n\n3 rl   Thermal receipt paper, 80 mm x 80 m\n1 cs   Thermal receipt paper, 57 mm x 40 m (50/cs)\n6 rl   Shipping labels, thermal, 100 x 150 mm",
+  "expected": [
+    {
+      "rawText": "3 rl   Thermal receipt paper, 80 mm x 80 m",
+      "sku": "SKU-111",
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "roll",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "1 cs   Thermal receipt paper, 57 mm x 40 m (50/cs)",
+      "sku": "SKU-112",
+      "quantity": 50,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 50
+      }
+    },
+    {
+      "rawText": "6 rl   Shipping labels, thermal, 100 x 150 mm",
+      "sku": "SKU-108",
+      "quantity": 6,
+      "fields": {
+        "count": 6,
+        "unit": "roll",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Numbers inside description - thermal paper dimensions (80x80, 57x40) and label sizes (100x150)"
+}
