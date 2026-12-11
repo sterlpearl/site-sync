@@ -1,0 +1,59 @@
+{
+  "id": "hand-050",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER E SHIPPING SUPPLIES\nPO: PO-7730-150  |  BOL: BOL-90350  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  \n    >> 1 BX = 12 BATTERIES (TOTAL = 72 EA)\n02  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     \n03  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     \n04  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     \n05  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4     0 PR     \n    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)\n06  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     \n07  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      \n    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)\n08  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     \n09  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     \n10  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     \n11  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  ",
+      "sku": "SKU-116",
+      "quantity": 18
+    },
+    {
+      "rawText": "02  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "06  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     ",
+      "sku": "SKU-84",
+      "quantity": 36
+    },
+    {
+      "rawText": "07  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "08  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     ",
+      "sku": "SKU-76",
+      "quantity": 5
+    },
+    {
+      "rawText": "09  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     ",
+      "sku": "SKU-43",
+      "quantity": 2
+    },
+    {
+      "rawText": "10  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     ",
+      "sku": "SKU-77",
+      "quantity": 3
+    },
+    {
+      "rawText": "11  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     ",
+      "sku": "SKU-116",
+      "quantity": 12
+    }
+  ],
+  "notes": "Traps: multiplier x2, non received x1"
+}

@@ -1,0 +1,59 @@
+{
+  "id": "hand-064",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER B INDUSTRIAL DIRECT\nPO: PO-5508-164  |  BOL: BOL-90448  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     \n02  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     \n03  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     \n04  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     \n05  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      \n    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)\n06  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4    0* PR     \n    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)\n07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               96    96 EA     \n08  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     \n09  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     \n    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)\n10  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     \n11  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     ",
+      "sku": "SKU-84",
+      "quantity": 36
+    },
+    {
+      "rawText": "03  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               96    96 EA     ",
+      "sku": "SKU-115",
+      "quantity": 24
+    },
+    {
+      "rawText": "08  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     ",
+      "sku": "SKU-43",
+      "quantity": 4
+    },
+    {
+      "rawText": "09  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     ",
+      "sku": "SKU-14",
+      "quantity": 12
+    },
+    {
+      "rawText": "10  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: multiplier x1, non received x1, near dupe x1"
+}

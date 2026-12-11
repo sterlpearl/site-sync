@@ -1,0 +1,54 @@
+{
+  "id": "hand-067",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER F DISTRIBUTION\nPO: PO-9024-167  |  BOL: BOL-90469  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     \n02  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     \n    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)\n03  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     \n04  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                 6     6 PR     \n05  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400     0 EA     \n    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET\n06  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     \n07  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200     0 EA     \n    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)\n08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     \n09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     \n10  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     \n11  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     ",
+      "sku": "SKU-82",
+      "quantity": 10
+    },
+    {
+      "rawText": "02  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     ",
+      "sku": "SKU-115",
+      "quantity": 12
+    },
+    {
+      "rawText": "04  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                 6     6 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     ",
+      "sku": "SKU-77",
+      "quantity": 1
+    },
+    {
+      "rawText": "09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "10  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: near dupe x1, non received x2"
+}

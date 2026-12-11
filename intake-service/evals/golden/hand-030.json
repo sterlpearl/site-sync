@@ -1,0 +1,64 @@
+{
+  "id": "hand-030",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER D INDUSTRIAL SUPPLY\nPO: PO-8841-130  |  BOL: BOL-90210  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   \n    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)\n02  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     \n03  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100     0 EA     \n    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)\n04  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     \n05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     \n06  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     \n07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     \n08  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     \n    >> 1 DZ = 12 PAIRS (TOTAL = 36 PR)\n09  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     \n10  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     \n11  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     \n12  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   ",
+      "sku": "SKU-43",
+      "quantity": 12
+    },
+    {
+      "rawText": "02  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     ",
+      "sku": "SKU-82",
+      "quantity": 12
+    },
+    {
+      "rawText": "07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     ",
+      "sku": "SKU-115",
+      "quantity": 12
+    },
+    {
+      "rawText": "08  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "10  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     ",
+      "sku": "SKU-77",
+      "quantity": 1
+    },
+    {
+      "rawText": "12  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     ",
+      "sku": "SKU-29",
+      "quantity": 4
+    }
+  ],
+  "notes": "Traps: multiplier x2, non received x1"
+}

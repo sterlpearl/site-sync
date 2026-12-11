@@ -231,7 +231,7 @@ Receipts reach a site only when ingest-api knows where intake is and the edges p
 
 `scripts/drill-intake.sh` runs against whichever intake `COMPOSE_PROFILES` picks, with the fake model (no key, no cost). It submits a packing slip for Site A while Site A is cut off, checks the READY receipts wait, restores the link, and checks each receipt was applied exactly once and Site A's on-hand matches the cloud's.
 
-The eval runs a golden set of 100 documents (378 lines: 80 generated, 20 hand-written) through an implementation's API with the real model, and reports false accepts, coverage, review rate, field accuracy, cost and latency, with a threshold sweep. Each run costs about $1.
+The eval runs a golden set of 125 documents (629 lines: 80 generated, 45 hand-written) through an implementation's API with the real model, and reports false accepts, coverage, review rate, field accuracy, cost and latency, with a threshold sweep. Each run costs about $2.
 
 ```sh
 cd intake-service && npm run eval            # TypeScript; starts its own database

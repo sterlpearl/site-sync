@@ -1,0 +1,64 @@
+{
+  "id": "hand-045",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER C SUPPLY CO\nPO: PO-6192-145  |  BOL: BOL-90315  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  SCR-SHT-8X34-SS316   SHEET METAL SCREW #8 X 3/4IN 316 MARINE SS       250   250 EA     \n    >> ALLOY: 316 STAINLESS STEEL (NOT ZINC PLATED CARBON STEEL)\n02  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     \n03  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  \n04  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     \n05  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     \n    >> NOTE: SKU BLT-HEX-M8X35-LH IS REVERSE/LEFT-HAND THREAD (NON-STANDARD)\n06  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     \n07  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     \n08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     \n09  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     \n10  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     \n11  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  SCR-SHT-8X34-SS316   SHEET METAL SCREW #8 X 3/4IN 316 MARINE SS       250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  ",
+      "sku": "SKU-84",
+      "quantity": 72
+    },
+    {
+      "rawText": "04  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     ",
+      "sku": "SKU-201",
+      "quantity": 10
+    },
+    {
+      "rawText": "05  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     ",
+      "sku": "SKU-29",
+      "quantity": 2
+    },
+    {
+      "rawText": "09  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "10  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     ",
+      "sku": "SKU-76",
+      "quantity": 5
+    },
+    {
+      "rawText": "11  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     ",
+      "sku": "SKU-77",
+      "quantity": 1
+    }
+  ],
+  "notes": "Traps: near dupe x2, multiplier x1"
+}

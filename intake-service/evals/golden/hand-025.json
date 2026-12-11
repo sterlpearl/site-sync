@@ -1,0 +1,59 @@
+{
+  "id": "hand-025",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER F DISTRIBUTION\nPO: PO-9024-125  |  BOL: BOL-90175  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     \n02  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     \n03  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     \n    >> WIDTH CODE: EE (EXTRA WIDE) - VERIFY AGAINST STANDARD D WIDTH\n04  SCR-SHT-8X34-SS316   SHEET METAL SCREW #8 X 3/4IN 316 MARINE SS       250   250 EA     \n    >> ALLOY: 316 STAINLESS STEEL (NOT ZINC PLATED CARBON STEEL)\n05  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     \n06  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     \n07  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     \n08  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     \n09  BLT-HEX-M8X30-C      HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8            3     3 C      \n10  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     ",
+      "sku": "SKU-115",
+      "quantity": 12
+    },
+    {
+      "rawText": "03  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  SCR-SHT-8X34-SS316   SHEET METAL SCREW #8 X 3/4IN 316 MARINE SS       250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     ",
+      "sku": "SKU-116",
+      "quantity": 12
+    },
+    {
+      "rawText": "06  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     ",
+      "sku": "SKU-201",
+      "quantity": 10
+    },
+    {
+      "rawText": "07  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     ",
+      "sku": "SKU-132",
+      "quantity": 1
+    },
+    {
+      "rawText": "08  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  BLT-HEX-M8X30-C      HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8            3     3 C      ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "10  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     ",
+      "sku": "SKU-43",
+      "quantity": 6
+    }
+  ],
+  "notes": "Traps: near dupe x2, multiplier x1"
+}

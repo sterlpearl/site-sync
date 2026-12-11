@@ -1,0 +1,54 @@
+{
+  "id": "hand-021",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER C SUPPLY CO\nPO: PO-6192-121  |  BOL: BOL-90147  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BLT-HEX-3824X2       HEX HEAD BOLT 3/8-24 UNF X 2IN GRADE 8           100   100 EA     \n    >> THREAD: 3/8-24 UNF FINE THREAD (NOT 3/8-16 UNC)\n02  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     \n    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)\n03  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     \n04  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     \n05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     \n06  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     \n07  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  \n08  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     \n09  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               24    24 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BLT-HEX-3824X2       HEX HEAD BOLT 3/8-24 UNF X 2IN GRADE 8           100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "04  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     ",
+      "sku": "SKU-76",
+      "quantity": 5
+    },
+    {
+      "rawText": "05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     ",
+      "sku": "SKU-84",
+      "quantity": 36
+    },
+    {
+      "rawText": "06  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  ",
+      "sku": "SKU-115",
+      "quantity": 24
+    },
+    {
+      "rawText": "08  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     ",
+      "sku": "SKU-201",
+      "quantity": 20
+    },
+    {
+      "rawText": "09  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               24    24 EA     ",
+      "sku": "SKU-115",
+      "quantity": 6
+    }
+  ],
+  "notes": "Traps: near dupe x2, multiplier x1"
+}

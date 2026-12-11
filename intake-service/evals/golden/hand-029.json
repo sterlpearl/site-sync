@@ -1,0 +1,59 @@
+{
+  "id": "hand-029",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER A TOOLS & HARDWARE\nPO: PO-4419-129  |  BOL: BOL-90203  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 \n02  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     \n03  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     \n    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)\n04  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     \n05  BAT-LTH-AA-15V       LITHIUM PRIMARY BATTERY AA 1.5V NON-RECHARGEABLE    48    48 EA     \n    >> CHEMISTRY: LITHIUM PRIMARY 1.5V (NOT ALKALINE / NOT NIMH)\n06  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     \n07  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                24    24 PR     \n08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     \n09  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     \n10  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                200   200 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 ",
+      "sku": "SKU-201",
+      "quantity": 40
+    },
+    {
+      "rawText": "02  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  BAT-LTH-AA-15V       LITHIUM PRIMARY BATTERY AA 1.5V NON-RECHARGEABLE    48    48 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     ",
+      "sku": "SKU-201",
+      "quantity": 10
+    },
+    {
+      "rawText": "07  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                24    24 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     ",
+      "sku": "SKU-77",
+      "quantity": 1
+    },
+    {
+      "rawText": "09  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "10  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                200   200 EA     ",
+      "sku": "SKU-132",
+      "quantity": 2
+    }
+  ],
+  "notes": "Traps: multiplier x1, near dupe x2"
+}
