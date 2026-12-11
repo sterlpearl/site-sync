@@ -1,0 +1,49 @@
+{
+  "id": "hand-044",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER E SHIPPING SUPPLIES\nPO: PO-7730-144  |  BOL: BOL-90308  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     \n02  SCR-SHT-8X34-M       SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN          1     1 M      \n    >> UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA)\n03  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     \n04  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     \n05  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     \n06  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     \n07  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24     0 RL     \n    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED\n08  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     \n09  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     \n    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)\n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  SCR-SHT-8X34-M       SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN          1     1 M      ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     ",
+      "sku": "SKU-84",
+      "quantity": 72
+    },
+    {
+      "rawText": "04  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     ",
+      "sku": "SKU-77",
+      "quantity": 3
+    },
+    {
+      "rawText": "05  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     ",
+      "sku": "SKU-29",
+      "quantity": 2
+    },
+    {
+      "rawText": "08  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: multiplier x1, non received x1, near dupe x1"
+}

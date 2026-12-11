@@ -1,0 +1,64 @@
+{
+  "id": "hand-036",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER D INDUSTRIAL SUPPLY\nPO: PO-8841-136  |  BOL: BOL-90252  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     \n02  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     \n    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)\n03  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     \n04  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     \n05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD            144   144 RL     \n06  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   \n    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)\n07  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     \n08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     \n09  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     \n10  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     \n11  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     \n12  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500    0* EA     \n    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)\n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     ",
+      "sku": "SKU-201",
+      "quantity": 10
+    },
+    {
+      "rawText": "04  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     ",
+      "sku": "SKU-82",
+      "quantity": 10
+    },
+    {
+      "rawText": "05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD            144   144 RL     ",
+      "sku": "SKU-84",
+      "quantity": 144
+    },
+    {
+      "rawText": "06  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   ",
+      "sku": "SKU-43",
+      "quantity": 12
+    },
+    {
+      "rawText": "07  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     ",
+      "sku": "SKU-77",
+      "quantity": 4
+    },
+    {
+      "rawText": "08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "10  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     ",
+      "sku": "SKU-115",
+      "quantity": 12
+    }
+  ],
+  "notes": "Traps: near dupe x1, multiplier x1, non received x1"
+}

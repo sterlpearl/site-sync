@@ -1,0 +1,59 @@
+{
+  "id": "hand-056",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER E SHIPPING SUPPLIES\nPO: PO-7730-156  |  BOL: BOL-90392  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     \n    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)\n02  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     \n03  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     \n04  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     \n05  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     \n06  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     \n07  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  \n    >> 1 CS = 36 ROLLS (TOTAL = 72 RL)\n08  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     \n09  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     \n    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)\n10  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     \n11  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "02  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     ",
+      "sku": "SKU-77",
+      "quantity": 4
+    },
+    {
+      "rawText": "03  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     ",
+      "sku": "SKU-116",
+      "quantity": 24
+    },
+    {
+      "rawText": "05  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "06  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     ",
+      "sku": "SKU-29",
+      "quantity": 2
+    },
+    {
+      "rawText": "07  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  ",
+      "sku": "SKU-84",
+      "quantity": 72
+    },
+    {
+      "rawText": "08  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     ",
+      "sku": "SKU-14",
+      "quantity": 12
+    },
+    {
+      "rawText": "10  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: non received x1, multiplier x1, near dupe x1"
+}

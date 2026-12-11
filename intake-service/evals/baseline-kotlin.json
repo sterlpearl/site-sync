@@ -2,8 +2,8 @@
   "model": "claude-sonnet-5-5",
   "promptVersion": "extract-v2+match-v1",
   "threshold": 0.9,
-  "coverage": 0.9431137724550899,
+  "coverage": 0.696969696969697,
   "falseAcceptRate": 0,
-  "cases": 100,
-  "date": "2026-12-11T08:02:02.432Z"
+  "cases": 125,
+  "date": "2026-12-11T23:03:51.050Z"
 }

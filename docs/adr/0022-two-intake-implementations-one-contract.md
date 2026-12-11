@@ -38,6 +38,8 @@ The cost is identical because the requests are.
 
 With the 20 hand-written cases added (2026-12-11, 100 cases, 378 lines, threshold 0.90): both 0.0% false accepts; coverage 93.7% (TypeScript) and 94.3% (Kotlin); $0.0117 per document each.
 
+With the 25 supplier-style hand-written cases added (2026-12-12, 125 cases, 629 lines, threshold 0.90): still 0.0% false accepts for both; coverage 70.6% (TypeScript) and 69.7% (Kotlin), review rate about 48%, because most of the new cases' matchable lines went to review; $0.0160 per document each.
+
 ### Rejected: share code instead of a contract
 
 The runtimes can't share code. What they can share is data: prompts, schemas, fixtures and test cases. Putting all of it in files, with one owner, is what keeps the two from drifting where it matters.

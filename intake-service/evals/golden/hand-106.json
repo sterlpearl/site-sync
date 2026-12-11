@@ -1,0 +1,59 @@
+{
+  "id": "hand-106",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER B INDUSTRIAL DIRECT\nPO: PO-5508-206  |  BOL: BOL-90742  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     \n02  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     \n03  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               200   200 EA     \n04  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     \n05  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  \n    >> 1 RL = 50 LINERS (TOTAL = 150 EA)\n06  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     \n07  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          50    50 RL     \n08  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200   B/O EA     \n    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)\n09  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  \n    >> 1 BX = 12 BATTERIES (TOTAL = 72 EA)\n10  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     \n11  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     ",
+      "sku": "SKU-116",
+      "quantity": 12
+    },
+    {
+      "rawText": "02  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     ",
+      "sku": "SKU-77",
+      "quantity": 1
+    },
+    {
+      "rawText": "03  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     ",
+      "sku": "SKU-29",
+      "quantity": 2
+    },
+    {
+      "rawText": "05  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  ",
+      "sku": "SKU-29",
+      "quantity": 6
+    },
+    {
+      "rawText": "06  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          50    50 RL     ",
+      "sku": "SKU-201",
+      "quantity": 50
+    },
+    {
+      "rawText": "09  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  ",
+      "sku": "SKU-116",
+      "quantity": 18
+    },
+    {
+      "rawText": "10  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: multiplier x2, non received x1"
+}

@@ -1,0 +1,64 @@
+{
+  "id": "hand-022",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER B INDUSTRIAL DIRECT\nPO: PO-5508-122  |  BOL: BOL-90154  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24     0 RL     \n    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED\n02  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     \n03  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     \n04  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     \n05  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     \n06  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     \n07  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  \n    >> 1 CS = 36 ROLLS (TOTAL = 72 RL)\n08  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     \n09  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 \n    >> 1 SLV = 10 ROLLS (TOTAL = 40 RL)\n10  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     \n11  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     \n12  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "02  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     ",
+      "sku": "SKU-201",
+      "quantity": 10
+    },
+    {
+      "rawText": "03  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     ",
+      "sku": "SKU-132",
+      "quantity": 1
+    },
+    {
+      "rawText": "04  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  ",
+      "sku": "SKU-84",
+      "quantity": 72
+    },
+    {
+      "rawText": "08  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     ",
+      "sku": "SKU-76",
+      "quantity": 2
+    },
+    {
+      "rawText": "09  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 ",
+      "sku": "SKU-201",
+      "quantity": 40
+    },
+    {
+      "rawText": "10  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "12  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     ",
+      "sku": "SKU-115",
+      "quantity": 36
+    }
+  ],
+  "notes": "Traps: non received x1, multiplier x2"
+}

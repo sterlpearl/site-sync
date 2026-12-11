@@ -1,0 +1,59 @@
+{
+  "id": "hand-060",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER D INDUSTRIAL SUPPLY\nPO: PO-8841-160  |  BOL: BOL-90420  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     \n02  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     \n03  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     \n04  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  \n    >> 1 PK = 24 BATTERIES (TOTAL = 96 EA)\n05  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     \n06  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     \n07  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     \n    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)\n08  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     \n    >> VARIANT: 8.0 MIL BLACK TEXTURED HD\n09  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     \n10  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     \n11  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     ",
+      "sku": "SKU-77",
+      "quantity": 4
+    },
+    {
+      "rawText": "02  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  ",
+      "sku": "SKU-115",
+      "quantity": 24
+    },
+    {
+      "rawText": "05  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     ",
+      "sku": "SKU-29",
+      "quantity": 2
+    },
+    {
+      "rawText": "10  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     ",
+      "sku": "SKU-43",
+      "quantity": 6
+    },
+    {
+      "rawText": "11  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     ",
+      "sku": "SKU-116",
+      "quantity": 12
+    }
+  ],
+  "notes": "Traps: multiplier x1, non received x1, near dupe x1"
+}

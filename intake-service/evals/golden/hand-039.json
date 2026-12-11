@@ -1,0 +1,49 @@
+{
+  "id": "hand-039",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER C SUPPLY CO\nPO: PO-6192-139  |  BOL: BOL-90273  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     \n02  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     \n03  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     \n04  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     \n05  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     \n06  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     \n    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)\n07  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     \n08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100    0* EA     \n    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)\n09  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     \n    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)\n10  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            48    48 RL     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     ",
+      "sku": "SKU-116",
+      "quantity": 12
+    },
+    {
+      "rawText": "02  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     ",
+      "sku": "SKU-14",
+      "quantity": 12
+    },
+    {
+      "rawText": "07  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "10  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            48    48 RL     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: near dupe x1, non received x2"
+}

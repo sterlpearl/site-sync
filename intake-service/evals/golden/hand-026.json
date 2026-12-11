@@ -1,0 +1,59 @@
+{
+  "id": "hand-026",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER E SHIPPING SUPPLIES\nPO: PO-7730-126  |  BOL: BOL-90182  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24     0 RL     \n    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED\n02  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     \n03  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     \n04  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     \n05  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  \n    >> 1 PK = 24 BATTERIES (TOTAL = 96 EA)\n06  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     \n07  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     \n08  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     \n09  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     \n10  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   \n    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)\n11  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "02  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     ",
+      "sku": "SKU-115",
+      "quantity": 12
+    },
+    {
+      "rawText": "03  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     ",
+      "sku": "SKU-43",
+      "quantity": 2
+    },
+    {
+      "rawText": "04  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "05  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  ",
+      "sku": "SKU-115",
+      "quantity": 24
+    },
+    {
+      "rawText": "06  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     ",
+      "sku": "SKU-116",
+      "quantity": 6
+    },
+    {
+      "rawText": "07  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     ",
+      "sku": "SKU-76",
+      "quantity": 2
+    },
+    {
+      "rawText": "09  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "10  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   ",
+      "sku": "SKU-43",
+      "quantity": 12
+    },
+    {
+      "rawText": "11  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     ",
+      "sku": "SKU-82",
+      "quantity": 12
+    }
+  ],
+  "notes": "Traps: non received x1, multiplier x2"
+}

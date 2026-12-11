@@ -1,0 +1,64 @@
+{
+  "id": "hand-105",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER C SUPPLY CO\nPO: PO-6192-205  |  BOL: BOL-90735  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     \n    >> VARIANT: 8.0 MIL BLACK TEXTURED HD\n02  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  \n03  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     \n04  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     \n05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     \n06  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     \n    >> NOTE: SKU BLT-HEX-M8X35-LH IS REVERSE/LEFT-HAND THREAD (NON-STANDARD)\n07  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     \n08  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     \n09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     \n10  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     \n11  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  ",
+      "sku": "SKU-115",
+      "quantity": 24
+    },
+    {
+      "rawText": "03  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     ",
+      "sku": "SKU-84",
+      "quantity": 36
+    },
+    {
+      "rawText": "06  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     ",
+      "sku": "SKU-82",
+      "quantity": 10
+    },
+    {
+      "rawText": "08  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     ",
+      "sku": "SKU-43",
+      "quantity": 6
+    },
+    {
+      "rawText": "09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "10  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     ",
+      "sku": "SKU-201",
+      "quantity": 20
+    }
+  ],
+  "notes": "Traps: near dupe x2, multiplier x1"
+}

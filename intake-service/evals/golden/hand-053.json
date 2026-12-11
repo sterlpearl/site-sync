@@ -1,0 +1,54 @@
+{
+  "id": "hand-053",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER A TOOLS & HARDWARE\nPO: PO-4419-153  |  BOL: BOL-90371  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     \n02  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     \n    >> WIDTH CODE: EE (EXTRA WIDE) - VERIFY AGAINST STANDARD D WIDTH\n03  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     \n    >> VARIANT: 8.0 MIL BLACK TEXTURED HD\n04  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     \n05  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     \n06  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     \n07  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     \n08  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     \n09  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     ",
+      "sku": "SKU-29",
+      "quantity": 2
+    },
+    {
+      "rawText": "02  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "07  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     ",
+      "sku": "SKU-201",
+      "quantity": 10
+    }
+  ],
+  "notes": "Traps: near dupe x2, multiplier x1"
+}

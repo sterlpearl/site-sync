@@ -1,0 +1,49 @@
+{
+  "id": "hand-032",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER E SHIPPING SUPPLIES\nPO: PO-7730-132  |  BOL: BOL-90224  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     \n    >> NOTE: SKU BLT-HEX-M8X35-LH IS REVERSE/LEFT-HAND THREAD (NON-STANDARD)\n02  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            12    12 RL     \n03  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     \n04  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     \n05  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300     0 EA     \n    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)\n06  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  \n    >> 1 RL = 50 LINERS (TOTAL = 150 EA)\n07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     \n08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     \n09  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            12    12 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  ",
+      "sku": "SKU-29",
+      "quantity": 6
+    },
+    {
+      "rawText": "07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     ",
+      "sku": "SKU-115",
+      "quantity": 36
+    },
+    {
+      "rawText": "08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     ",
+      "sku": "SKU-77",
+      "quantity": 1
+    },
+    {
+      "rawText": "09  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: near dupe x1, non received x1, multiplier x1"
+}

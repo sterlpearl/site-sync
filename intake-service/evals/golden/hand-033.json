@@ -1,0 +1,64 @@
+{
+  "id": "hand-033",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER C SUPPLY CO\nPO: PO-6192-133  |  BOL: BOL-90231  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     \n02  GLV-NIT-L-BX100      NITRILE EXAM GLOVES LARGE POWDER FREE              5     5 BX/100 \n03  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     \n04  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     \n05  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     \n    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)\n06  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     \n    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)\n07  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     \n08  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     \n09  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     \n10  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     \n11  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     ",
+      "sku": "SKU-201",
+      "quantity": 20
+    },
+    {
+      "rawText": "02  GLV-NIT-L-BX100      NITRILE EXAM GLOVES LARGE POWDER FREE              5     5 BX/100 ",
+      "sku": "SKU-76",
+      "quantity": 5
+    },
+    {
+      "rawText": "03  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     ",
+      "sku": "SKU-84",
+      "quantity": 36
+    },
+    {
+      "rawText": "04  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     ",
+      "sku": "SKU-132",
+      "quantity": 5
+    },
+    {
+      "rawText": "09  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     ",
+      "sku": "SKU-29",
+      "quantity": 8
+    },
+    {
+      "rawText": "10  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: multiplier x1, near dupe x2"
+}

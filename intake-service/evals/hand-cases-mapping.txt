@@ -1,0 +1,71 @@
+# Your decision per item code. Format and help: hand-cases-mapping-worksheet.md
+# Write after "=>": SKU-NN | SKU-NN, N per box (or per pair) | none | same as CODE
+
+
+# Batteries
+BAT-ALK-AA => SKU-115
+BAT-ALK-AA-PK24 => same as BAT-ALK-AA
+BAT-ALK-AAA => SKU-116
+BAT-ALK-AAA-BX12 => same as BAT-ALK-AAA
+BAT-ALK-D => none
+BAT-LTH-9V => none
+BAT-LTH-AA-15V => none
+BAT-NCR-AA-12V => SKU-14
+
+# Bolts
+BLT-CAR-516X15 => none
+BLT-HEX-3816X2 => none
+BLT-HEX-3824X2 => none
+BLT-HEX-M8X30 => none
+BLT-HEX-M8X30-C => same as BLT-HEX-M8X30
+BLT-HEX-M8X35-LH => none
+
+# Boots
+BOT-CMP-11W => none
+BOT-PVC-09 => none
+BOT-STL-105EE => none
+BOT-STL-10M => SKU-43
+BOT-STL-10M-CS6 => same as BOT-STL-10M
+
+# Gloves
+GLV-CUT5-L-PR => SKU-82
+GLV-LTH-L-DZ => none
+GLV-LTH-M-PR => none
+GLV-NIT-L-100 => SKU-76, 100 per box
+GLV-NIT-L-3MIL => none
+GLV-NIT-L-8MIL-BLK => none
+GLV-NIT-L-BX100 => same as GLV-NIT-L-100
+GLV-NIT-XL-100 => SKU-77, 100 per box
+
+# Liners
+LNR-13G-09MIL => none
+LNR-33G-15MIL => none
+LNR-33G-15MIL-CS250 => same as LNR-33G-15MIL
+LNR-55G-12MIL-CLR => none
+LNR-55G-3MIL => SKU-29
+LNR-55G-3MIL-RL50 => same as LNR-55G-3MIL
+
+# Nuts
+NUT-FLG-M10-150 => none
+NUT-HEX-M8-100F => none
+NUT-HEX-M8-125 => SKU-132
+NUT-HEX-M8-125-C => same as NUT-HEX-M8-125
+NUT-NYL-1420 => none
+
+# Screws
+SCR-MC-M4X12 => none
+SCR-SHT-8X34 => none
+SCR-SHT-8X34-M => same as SCR-SHT-8X34
+SCR-SHT-8X34-SS316 => none
+SCR-WOD-10X25 => none
+SCR-WOD-10X25-BX250 => same as SCR-WOD-10X25
+
+# Tape
+TPE-DUC-2X60-NUC => none
+TPE-DUC-2X60-SLV => none
+TPE-ELEC-34X66 => SKU-201
+TPE-ELEC-34X66-SLV10 => same as TPE-ELEC-34X66
+TPE-MSK-1X60 => none
+TPE-PCK-2X110 => SKU-84
+TPE-PCK-2X110-CS36 => same as TPE-PCK-2X110
+TPE-PCK-3X110-ACR => none

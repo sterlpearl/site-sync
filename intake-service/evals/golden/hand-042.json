@@ -1,0 +1,59 @@
+{
+  "id": "hand-042",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER D INDUSTRIAL SUPPLY\nPO: PO-8841-142  |  BOL: BOL-90294  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  \n    >> 1 BX = 12 BATTERIES (TOTAL = 72 EA)\n02  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     \n03  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     \n04  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     \n    >> 1 DZ = 12 PAIRS (TOTAL = 36 PR)\n05  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     \n06  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     \n07  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     \n08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24  CANC EA     \n    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)\n09  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     \n10  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     \n11  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  ",
+      "sku": "SKU-116",
+      "quantity": 18
+    },
+    {
+      "rawText": "02  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     ",
+      "sku": "SKU-29",
+      "quantity": 8
+    },
+    {
+      "rawText": "04  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "05  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     ",
+      "sku": "SKU-201",
+      "quantity": 10
+    },
+    {
+      "rawText": "06  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     ",
+      "sku": "SKU-116",
+      "quantity": 6
+    },
+    {
+      "rawText": "09  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "10  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     ",
+      "sku": "SKU-132",
+      "quantity": 1
+    },
+    {
+      "rawText": "11  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: multiplier x2, non received x1"
+}

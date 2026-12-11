@@ -25,6 +25,8 @@ The first runs (2026-12-10, claude-sonnet-5-5, 80 generated cases, 320 lines) fo
 
 With the 20 hand-written cases added (2026-12-11, 100 cases, 378 lines) there were still no false accepts at any threshold, and the sweep recommended 0.80 for both implementations. Since the set still doesn't show where errors start, the default stays 0.90.
 
+With 25 supplier-style hand-written cases added (2026-12-12, 125 cases, 629 lines), still no false accepts at any threshold. The sweep now recommends 0.60 (coverage 79% there against 70% at 0.90), but the rule above hasn't changed: the default stays 0.90.
+
 ## Why anyone would care in real life
 
 - **Inventory stays trustworthy.** The thing that hurts a business is a wrong number nobody questions. A threshold tuned against false accepts keeps those rare, at the price of some extra review.

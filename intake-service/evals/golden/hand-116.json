@@ -1,0 +1,49 @@
+{
+  "id": "hand-116",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER E SHIPPING SUPPLIES\nPO: PO-7730-216  |  BOL: BOL-90812  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     \n02  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     \n03  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200     0 EA     \n    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)\n04  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     \n05  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 \n    >> 1 CS = 250 BAGS (TOTAL = 500 EA)\n06  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     \n    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)\n07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     \n08  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     \n09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     ",
+      "sku": "SKU-77",
+      "quantity": 3
+    },
+    {
+      "rawText": "05  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     ",
+      "sku": "SKU-115",
+      "quantity": 12
+    },
+    {
+      "rawText": "08  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     ",
+      "sku": "SKU-43",
+      "quantity": 2
+    },
+    {
+      "rawText": "09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     ",
+      "sku": "SKU-132",
+      "quantity": 1
+    }
+  ],
+  "notes": "Traps: non received x1, multiplier x1, near dupe x1"
+}

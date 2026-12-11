@@ -1,0 +1,69 @@
+{
+  "id": "hand-041",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "VENDOR: SUPPLIER A TOOLS & HARDWARE\nPO: PO-4419-141  |  BOL: BOL-90287  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     \n02  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     \n03  SCR-WOD-10X25-BX250  WOOD SCREW COARSE THREAD #10 X 2-1/2IN             4     4 BX/250 \n04  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     \n05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     \n06  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            100   100 EA     \n07  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     \n08  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     \n09  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     \n    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)\n10  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     \n11  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     \n12  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     \n    >> VARIANT: 3.0 MIL EXAM GRADE (NOT 8.0 MIL HEAVY INDUSTRIAL)\n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     ",
+      "sku": "SKU-201",
+      "quantity": 10
+    },
+    {
+      "rawText": "02  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  SCR-WOD-10X25-BX250  WOOD SCREW COARSE THREAD #10 X 2-1/2IN             4     4 BX/250 ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "04  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     ",
+      "sku": "SKU-29",
+      "quantity": 4
+    },
+    {
+      "rawText": "05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     ",
+      "sku": "SKU-84",
+      "quantity": 36
+    },
+    {
+      "rawText": "06  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            100   100 EA     ",
+      "sku": "SKU-76",
+      "quantity": 1
+    },
+    {
+      "rawText": "07  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     ",
+      "sku": "SKU-14",
+      "quantity": 12
+    },
+    {
+      "rawText": "10  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     ",
+      "sku": "SKU-82",
+      "quantity": 12
+    },
+    {
+      "rawText": "11  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     ",
+      "sku": "SKU-116",
+      "quantity": 12
+    },
+    {
+      "rawText": "12  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: multiplier x1, near dupe x2"
+}

@@ -47,11 +47,24 @@ fails if the committed files differ from what the script generates.
 
 ## Hand-written cases: `hand-NNN.json`
 
-20 hard cases, written by a person. No LLM writes them (SPEC 9.18). The person writes them in
-plain text in [`../hand-cases.txt`](../hand-cases.txt) (format and catalog help in
-[`../hand-cases-worksheet.md`](../hand-cases-worksheet.md)); each `hand-NNN.json` is that text
-converted word for word, with `fields` added only where the line states them clearly. Change a case in
-`hand-cases.txt` first, then here.
+45 hard cases, written by a person. No LLM writes them (SPEC 9.18). The person writes them in
+plain text in [`../hand-cases.txt`](../hand-cases.txt); each `hand-NNN.json` is that text converted
+word for word. Change a case in `hand-cases.txt` first, then here.
+
+- **hand-001 to hand-020:** the first set, answered directly with catalog SKUs (format and catalog help
+  in [`../hand-cases-worksheet.md`](../hand-cases-worksheet.md)). `fields` added only where the line
+  states them clearly.
+- **hand-021 to hand-120 (25 of them here):** supplier-style slips answered with the supplier's item
+  codes in base units. The person mapped each item code to a catalog SKU or `none` in
+  [`../hand-cases-mapping.txt`](../hand-cases-mapping.txt) (help in
+  [`../hand-cases-mapping-worksheet.md`](../hand-cases-mapping-worksheet.md)), and the conversion
+  divides each quantity by what the catalog unit holds. "Do not receive" lines aren't expected lines.
+  No `fields`: the slips state ordered and shipped counts in columns, which the fields format doesn't
+  model. 25 of the 100 were picked to cover every trap type, item code, SKU, supplier and site at a
+  quarter of the eval cost; the other 75 are kept in
+  [`../hand-cases-reserve.txt`](../hand-cases-reserve.txt). The numbers keep their gaps, so each case
+  traces back to what was written.
+
 The spec's categories:
 
 - **Near-duplicate SKUs:** items that differ only by size, colour or pack (for example nitrile

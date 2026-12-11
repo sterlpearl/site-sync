@@ -1,0 +1,59 @@
+{
+  "id": "hand-082",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER B INDUSTRIAL DIRECT\nPO: PO-5508-182  |  BOL: BOL-90574  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     \n02  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  \n    >> 1 PK = 24 BATTERIES (TOTAL = 96 EA)\n03  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     \n04  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     \n05  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500     0 EA     \n    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)\n06  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     \n07  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     \n08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     \n09  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   \n    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)\n10  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     \n11  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     \n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  ",
+      "sku": "SKU-115",
+      "quantity": 24
+    },
+    {
+      "rawText": "03  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     ",
+      "sku": "SKU-84",
+      "quantity": 72
+    },
+    {
+      "rawText": "04  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "06  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     ",
+      "sku": "SKU-43",
+      "quantity": 6
+    },
+    {
+      "rawText": "07  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     ",
+      "sku": "SKU-29",
+      "quantity": 2
+    },
+    {
+      "rawText": "09  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   ",
+      "sku": "SKU-43",
+      "quantity": 12
+    },
+    {
+      "rawText": "10  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "11  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     ",
+      "sku": null,
+      "quantity": null
+    }
+  ],
+  "notes": "Traps: multiplier x2, non received x1"
+}

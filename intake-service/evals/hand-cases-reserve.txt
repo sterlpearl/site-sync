@@ -1,0 +1,2432 @@
+# The other 75 of the owner's 100 extra cases (hand-021 to hand-120), not in the golden set. Kept as
+# written, after the vendor rename. 25 were picked into hand-cases.txt for coverage at a lower eval cost
+# (2026-12-11). To add one: move its block to hand-cases.txt and convert it with the mapping.
+
+=== hand-023 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-123  |  BOL: BOL-90161  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+02  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100    0* EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+03  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+04  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+05  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+06  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300    0* EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+07  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     
+08  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     
+09  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 02: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 03: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 04: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 05: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: BAT-ALK-AAA -> 48 EA -- [CLEAN]
+  LN 08: GLV-LTH-M-PR -> 12 PR -- [CLEAN]
+  LN 09: NUT-NYL-1420 -> 100 EA -- [CLEAN]
+
+=== hand-024 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-124  |  BOL: BOL-90168  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                200   200 EA     
+02  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     
+03  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     
+04  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+05  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          10    10 RL     
+06  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+07  BLT-HEX-M8X30-C      HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8            3     3 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 300 EA)
+08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     
+09  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     
+10  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200   B/O EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-HEX-M8-125 -> 200 EA -- [CLEAN]
+  LN 02: BLT-HEX-3816X2 -> 50 EA -- [CLEAN]
+  LN 03: SCR-SHT-8X34 -> 200 EA -- [CLEAN]
+  LN 04: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 05: TPE-ELEC-34X66 -> 10 RL -- [CLEAN]
+  LN 06: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 07: BLT-HEX-M8X30-C -> 300 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 300 EA))]
+  LN 08: LNR-55G-3MIL -> 100 EA -- [CLEAN]
+  LN 09: BOT-STL-10M -> 2 PR -- [CLEAN]
+  LN 10: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+
+=== hand-027 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-127  |  BOL: BOL-90189  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     
+02  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     
+    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)
+03  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     
+04  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+05  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            100   100 EA     
+06  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     
+07  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400     0 EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+08  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+09  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     
+10  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200   B/O EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-STL-10M -> 4 PR -- [CLEAN]
+  LN 02: TPE-PCK-3X110-ACR -> 36 RL -- [NEAR_DUPE]
+  LN 03: BOT-PVC-09 -> 8 PR -- [CLEAN]
+  LN 04: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 05: GLV-NIT-L-100 -> 100 EA -- [CLEAN]
+  LN 06: NUT-FLG-M10-150 -> 50 EA -- [CLEAN]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 09: BAT-ALK-AAA -> 24 EA -- [CLEAN]
+  LN 10: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+
+=== hand-028 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-128  |  BOL: BOL-90196  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24     0 RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+02  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+03  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     
+04  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     
+05  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  
+    >> 1 PK = 24 BATTERIES (TOTAL = 96 EA)
+06  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+07  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     
+08  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+09  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     
+10  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 02: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 03: BAT-ALK-AA -> 144 EA -- [CLEAN]
+  LN 04: BLT-HEX-3816X2 -> 50 EA -- [CLEAN]
+  LN 05: BAT-ALK-AA-PK24 -> 96 EA -- [MULTIPLIER (1 PK = 24 BATTERIES (TOTAL = 96 EA))]
+  LN 06: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+  LN 07: TPE-MSK-1X60 -> 18 RL -- [CLEAN]
+  LN 08: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 09: BOT-STL-10M -> 4 PR -- [CLEAN]
+  LN 10: NUT-NYL-1420 -> 100 EA -- [CLEAN]
+
+=== hand-031 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-131  |  BOL: BOL-90217  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     
+    >> WIDTH CODE: EE (EXTRA WIDE) - VERIFY AGAINST STANDARD D WIDTH
+02  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     
+03  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            48    48 RL     
+04  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+05  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     
+06  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+07  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200     0 EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+08  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     
+09  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  24    24 EA     
+10  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500    0* EA     
+    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-STL-105EE -> 3 PR -- [NEAR_DUPE]
+  LN 02: GLV-NIT-XL-100 -> 400 EA -- [CLEAN]
+  LN 03: TPE-DUC-2X60-SLV -> 48 RL -- [CLEAN]
+  LN 04: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+  LN 05: BLT-CAR-516X15 -> 200 EA -- [CLEAN]
+  LN 06: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: TPE-MSK-1X60 -> 36 RL -- [CLEAN]
+  LN 09: BAT-LTH-9V -> 24 EA -- [CLEAN]
+  LN 10: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+
+=== hand-034 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-134  |  BOL: BOL-90238  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     
+02  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+03  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)
+04  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300    0* EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+05  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     
+06  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     
+    >> 1 DZ = 12 PAIRS (TOTAL = 36 PR)
+07  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     
+08  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD            144   144 RL     
+09  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: GLV-CUT5-L-PR -> 12 PR -- [CLEAN]
+  LN 02: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 03: NUT-HEX-M8-125-C -> 500 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA))]
+  LN 04: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: NUT-NYL-1420 -> 100 EA -- [CLEAN]
+  LN 06: GLV-LTH-L-DZ -> 36 PR -- [MULTIPLIER (1 DZ = 12 PAIRS (TOTAL = 36 PR))]
+  LN 07: BOT-STL-10M -> 6 PR -- [CLEAN]
+  LN 08: TPE-PCK-2X110 -> 144 RL -- [CLEAN]
+  LN 09: BAT-ALK-D -> 24 EA -- [CLEAN]
+
+=== hand-035 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-135  |  BOL: BOL-90245  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     
+02  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     
+03  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     
+04  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4    0* PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+05  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24     0 RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+06  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+07  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+08  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     
+09  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-HEX-M8-125 -> 500 EA -- [CLEAN]
+  LN 02: GLV-NIT-XL-100 -> 400 EA -- [CLEAN]
+  LN 03: GLV-NIT-L-100 -> 200 EA -- [CLEAN]
+  LN 04: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 06: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 07: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 08: BLT-CAR-516X15 -> 200 EA -- [CLEAN]
+  LN 09: LNR-55G-3MIL -> 50 EA -- [CLEAN]
+
+=== hand-037 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-137  |  BOL: BOL-90259  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+02  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               200   200 EA     
+03  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     
+04  SCR-SHT-8X34-M       SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN          1     1 M      
+05  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     
+06  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+07  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+08  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     
+09  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+10  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 02: NUT-NYL-1420 -> 200 EA -- [CLEAN]
+  LN 03: GLV-NIT-L-100 -> 500 EA -- [CLEAN]
+  LN 04: SCR-SHT-8X34-M -> 1000 EA -- [MULTIPLIER (UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA))]
+  LN 05: SCR-SHT-8X34 -> 500 EA -- [CLEAN]
+  LN 06: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 07: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 08: TPE-MSK-1X60 -> 36 RL -- [CLEAN]
+  LN 09: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 10: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+
+=== hand-038 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-138  |  BOL: BOL-90266  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          500   500 EA     
+02  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200   B/O EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+03  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+04  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     
+05  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     
+06  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+07  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)
+08  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     
+09  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+10  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     
+11  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+12  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 
+    >> 1 SLV = 10 ROLLS (TOTAL = 40 RL)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BLT-HEX-M8X30 -> 500 EA -- [CLEAN]
+  LN 02: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 03: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+  LN 04: GLV-CUT5-L-PR -> 10 PR -- [CLEAN]
+  LN 05: NUT-FLG-M10-150 -> 50 EA -- [CLEAN]
+  LN 06: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 07: NUT-HEX-M8-125-C -> 500 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA))]
+  LN 08: BOT-CMP-11W -> 3 PR -- [CLEAN]
+  LN 09: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 10: BAT-ALK-AA -> 144 EA -- [CLEAN]
+  LN 11: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 12: TPE-ELEC-34X66-SLV10 -> 40 RL -- [MULTIPLIER (1 SLV = 10 ROLLS (TOTAL = 40 RL))]
+
+=== hand-040 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-140  |  BOL: BOL-90280  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     
+02  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     
+03  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+04  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     
+    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)
+05  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100     0 EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+06  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     
+07  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   
+    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)
+08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     
+09  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: LNR-33G-15MIL -> 100 EA -- [CLEAN]
+  LN 02: NUT-FLG-M10-150 -> 50 EA -- [CLEAN]
+  LN 03: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 04: NUT-HEX-M8-100F -> 200 EA -- [NEAR_DUPE]
+  LN 05: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 06: BOT-PVC-09 -> 4 PR -- [CLEAN]
+  LN 07: BOT-STL-10M-CS6 -> 12 PR -- [MULTIPLIER (1 CS = 6 PAIRS (TOTAL = 12 PR))]
+  LN 08: LNR-55G-3MIL -> 50 EA -- [CLEAN]
+  LN 09: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+
+=== hand-043 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-143  |  BOL: BOL-90301  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+02  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+03  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200     0 EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+04  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+05  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4     0 PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+06  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     
+07  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     
+08  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     
+09  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+10  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+11  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     
+12  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 02: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 03: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 04: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+  LN 05: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 06: BOT-CMP-11W -> 2 PR -- [CLEAN]
+  LN 07: TPE-MSK-1X60 -> 36 RL -- [CLEAN]
+  LN 08: BAT-ALK-AA -> 144 EA -- [CLEAN]
+  LN 09: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 10: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 11: GLV-NIT-L-100 -> 200 EA -- [CLEAN]
+  LN 12: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+
+=== hand-046 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-146  |  BOL: BOL-90322  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+02  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+03  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  
+    >> 1 BX = 12 BATTERIES (TOTAL = 72 EA)
+04  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100    0* EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+06  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+07  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     
+08  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  
+    >> 1 PK = 24 BATTERIES (TOTAL = 96 EA)
+09  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+10  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     
+11  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 02: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 03: BAT-ALK-AAA-BX12 -> 72 EA -- [MULTIPLIER (1 BX = 12 BATTERIES (TOTAL = 72 EA))]
+  LN 04: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 06: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+  LN 07: BOT-CMP-11W -> 2 PR -- [CLEAN]
+  LN 08: BAT-ALK-AA-PK24 -> 96 EA -- [MULTIPLIER (1 PK = 24 BATTERIES (TOTAL = 96 EA))]
+  LN 09: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 10: TPE-MSK-1X60 -> 18 RL -- [CLEAN]
+  LN 11: GLV-LTH-M-PR -> 12 PR -- [CLEAN]
+
+=== hand-047 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-147  |  BOL: BOL-90329  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     
+02  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+03  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+04  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     
+    >> WIDTH CODE: EE (EXTRA WIDE) - VERIFY AGAINST STANDARD D WIDTH
+05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+06  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+07  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            12    12 RL     
+08  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+09  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     
+10  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     
+11  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100     0 EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+12  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400    0* EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-STL-10M -> 6 PR -- [CLEAN]
+  LN 02: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 03: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 04: BOT-STL-105EE -> 3 PR -- [NEAR_DUPE]
+  LN 05: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 06: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 07: TPE-DUC-2X60-SLV -> 12 RL -- [CLEAN]
+  LN 08: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 09: LNR-55G-3MIL -> 100 EA -- [CLEAN]
+  LN 10: NUT-HEX-M8-125 -> 100 EA -- [CLEAN]
+  LN 11: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 12: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+
+=== hand-048 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-148  |  BOL: BOL-90336  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     
+    >> 1 DZ = 12 PAIRS (TOTAL = 36 PR)
+02  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100    0* EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+03  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     
+04  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+05  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     
+06  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+07  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     
+09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                200   200 EA     
+10  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+11  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: GLV-LTH-L-DZ -> 36 PR -- [MULTIPLIER (1 DZ = 12 PAIRS (TOTAL = 36 PR))]
+  LN 02: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 03: BOT-STL-10M -> 4 PR -- [CLEAN]
+  LN 04: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 05: GLV-NIT-L-100 -> 500 EA -- [CLEAN]
+  LN 06: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 07: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+  LN 08: BAT-LTH-9V -> 36 EA -- [CLEAN]
+  LN 09: NUT-HEX-M8-125 -> 200 EA -- [CLEAN]
+  LN 10: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 11: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+
+=== hand-049 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-149  |  BOL: BOL-90343  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-HEX-3824X2       HEX HEAD BOLT 3/8-24 UNF X 2IN GRADE 8           100   100 EA     
+    >> THREAD: 3/8-24 UNF FINE THREAD (NOT 3/8-16 UNC)
+02  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+03  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 
+04  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+05  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          200   200 EA     
+06  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+07  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     
+08  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     
+10  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+11  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     
+12  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BLT-HEX-3824X2 -> 100 EA -- [NEAR_DUPE]
+  LN 02: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+  LN 03: TPE-ELEC-34X66-SLV10 -> 40 RL -- [MULTIPLIER (1 SLV = 10 ROLLS (TOTAL = 40 RL))]
+  LN 04: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 05: BLT-HEX-M8X30 -> 200 EA -- [CLEAN]
+  LN 06: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 07: BOT-STL-10M -> 2 PR -- [CLEAN]
+  LN 08: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 09: NUT-HEX-M8-125 -> 100 EA -- [CLEAN]
+  LN 10: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 11: SCR-SHT-8X34 -> 200 EA -- [CLEAN]
+  LN 12: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+
+=== hand-051 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-151  |  BOL: BOL-90357  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD            144   144 RL     
+02  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     
+03  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     
+04  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+05  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     
+06  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200   B/O EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+07  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     
+08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24  CANC EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+09  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: TPE-PCK-2X110 -> 144 RL -- [CLEAN]
+  LN 02: BOT-CMP-11W -> 2 PR -- [CLEAN]
+  LN 03: LNR-55G-3MIL -> 200 EA -- [CLEAN]
+  LN 04: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 05: LNR-33G-15MIL -> 250 EA -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: GLV-NIT-XL-100 -> 400 EA -- [CLEAN]
+  LN 08: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 09: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+
+=== hand-052 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-152  |  BOL: BOL-90364  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     
+    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)
+02  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     
+03  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+04  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100    0* EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+05  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     
+06  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     
+07  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     
+08  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                200   200 EA     
+09  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  
+    >> 1 CS = 36 ROLLS (TOTAL = 72 RL)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-HEX-M8-100F -> 200 EA -- [NEAR_DUPE]
+  LN 02: LNR-33G-15MIL -> 250 EA -- [CLEAN]
+  LN 03: BAT-LTH-9V -> 12 EA -- [CLEAN]
+  LN 04: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: LNR-55G-3MIL -> 50 EA -- [CLEAN]
+  LN 06: TPE-MSK-1X60 -> 18 RL -- [CLEAN]
+  LN 07: BAT-ALK-AAA -> 24 EA -- [CLEAN]
+  LN 08: NUT-HEX-M8-125 -> 200 EA -- [CLEAN]
+  LN 09: TPE-PCK-2X110-CS36 -> 72 RL -- [MULTIPLIER (1 CS = 36 ROLLS (TOTAL = 72 RL))]
+
+=== hand-054 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-154  |  BOL: BOL-90378  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+02  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+03  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+04  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     
+05  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+06  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+07  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     
+08  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 
+    >> 1 CS = 250 BAGS (TOTAL = 500 EA)
+09  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                200   200 EA     
+10  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+11  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200     0 EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+12  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     
+    >> 1 DZ = 12 PAIRS (TOTAL = 36 PR)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-ALK-D -> 24 EA -- [CLEAN]
+  LN 02: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 03: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 04: SCR-SHT-8X34 -> 1000 EA -- [CLEAN]
+  LN 05: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+  LN 06: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 07: BOT-STL-10M -> 2 PR -- [CLEAN]
+  LN 08: LNR-33G-15MIL-CS250 -> 500 EA -- [MULTIPLIER (1 CS = 250 BAGS (TOTAL = 500 EA))]
+  LN 09: NUT-HEX-M8-125 -> 200 EA -- [CLEAN]
+  LN 10: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 11: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 12: GLV-LTH-L-DZ -> 36 PR -- [MULTIPLIER (1 DZ = 12 PAIRS (TOTAL = 36 PR))]
+
+=== hand-055 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-155  |  BOL: BOL-90385  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4     0 PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+02  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     
+03  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+04  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     
+05  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     
+06  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     
+    >> WIDTH CODE: EE (EXTRA WIDE) - VERIFY AGAINST STANDARD D WIDTH
+07  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400     0 EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     
+09  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     
+10  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+11  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+12  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          200   200 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 02: GLV-LTH-M-PR -> 12 PR -- [CLEAN]
+  LN 03: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 04: GLV-CUT5-L-PR -> 12 PR -- [CLEAN]
+  LN 05: BAT-LTH-9V -> 36 EA -- [CLEAN]
+  LN 06: BOT-STL-105EE -> 3 PR -- [NEAR_DUPE]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: LNR-55G-3MIL -> 200 EA -- [CLEAN]
+  LN 09: NUT-FLG-M10-150 -> 100 EA -- [CLEAN]
+  LN 10: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+  LN 11: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 12: BLT-HEX-M8X30 -> 200 EA -- [CLEAN]
+
+=== hand-057 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-157  |  BOL: BOL-90399  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+02  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+03  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+04  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     
+05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+06  SCR-SHT-8X34-M       SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN          1     1 M      
+07  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+08  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+09  BLT-HEX-3824X2       HEX HEAD BOLT 3/8-24 UNF X 2IN GRADE 8           100   100 EA     
+    >> THREAD: 3/8-24 UNF FINE THREAD (NOT 3/8-16 UNC)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 02: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 03: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 04: LNR-55G-3MIL -> 100 EA -- [CLEAN]
+  LN 05: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 06: SCR-SHT-8X34-M -> 1000 EA -- [MULTIPLIER (UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA))]
+  LN 07: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 08: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 09: BLT-HEX-3824X2 -> 100 EA -- [NEAR_DUPE]
+
+=== hand-058 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-158  |  BOL: BOL-90406  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+02  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+03  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+04  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                200   200 EA     
+05  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  24    24 EA     
+06  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     
+07  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  
+    >> 1 PK = 24 BATTERIES (TOTAL = 96 EA)
+08  SCR-WOD-10X25-BX250  WOOD SCREW COARSE THREAD #10 X 2-1/2IN             4     4 BX/250 
+    >> 1 BX = 250 SCREWS (TOTAL = 1,000 EA)
+09  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     
+10  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4    0* PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+11  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 02: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 03: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 04: NUT-HEX-M8-125 -> 200 EA -- [CLEAN]
+  LN 05: BAT-LTH-9V -> 24 EA -- [CLEAN]
+  LN 06: LNR-55G-3MIL -> 100 EA -- [CLEAN]
+  LN 07: BAT-ALK-AA-PK24 -> 96 EA -- [MULTIPLIER (1 PK = 24 BATTERIES (TOTAL = 96 EA))]
+  LN 08: SCR-WOD-10X25-BX250 -> 1000 EA -- [MULTIPLIER (1 BX = 250 SCREWS (TOTAL = 1,000 EA))]
+  LN 09: BOT-CMP-11W -> 3 PR -- [CLEAN]
+  LN 10: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 11: GLV-NIT-L-100 -> 200 EA -- [CLEAN]
+
+=== hand-059 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-159  |  BOL: BOL-90413  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     
+02  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     
+    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)
+03  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500     0 EA     
+    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)
+04  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+06  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24    0* RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+07  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     
+09  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+10  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+11  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     
+12  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-ALK-AA -> 48 EA -- [CLEAN]
+  LN 02: NUT-HEX-M8-100F -> 200 EA -- [NEAR_DUPE]
+  LN 03: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 04: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 05: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 08: GLV-NIT-XL-100 -> 400 EA -- [CLEAN]
+  LN 09: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 10: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 11: LNR-33G-15MIL -> 100 EA -- [CLEAN]
+  LN 12: LNR-55G-3MIL -> 200 EA -- [CLEAN]
+
+=== hand-061 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-161  |  BOL: BOL-90427  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+02  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+03  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     
+    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)
+04  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     
+05  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+06  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+07  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            12    12 RL     
+08  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 
+09  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     
+    >> VARIANT: 3.0 MIL EXAM GRADE (NOT 8.0 MIL HEAVY INDUSTRIAL)
+10  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 02: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 03: NUT-HEX-M8-100F -> 200 EA -- [NEAR_DUPE]
+  LN 04: BLT-CAR-516X15 -> 200 EA -- [CLEAN]
+  LN 05: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 06: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 07: TPE-DUC-2X60-SLV -> 12 RL -- [CLEAN]
+  LN 08: LNR-33G-15MIL-CS250 -> 500 EA -- [MULTIPLIER (1 CS = 250 BAGS (TOTAL = 500 EA))]
+  LN 09: GLV-NIT-L-3MIL -> 500 EA -- [NEAR_DUPE]
+  LN 10: LNR-33G-15MIL -> 100 EA -- [CLEAN]
+
+=== hand-062 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-162  |  BOL: BOL-90434  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               200   200 EA     
+02  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+03  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400     0 EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+04  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     
+05  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)
+06  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     
+07  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     
+08  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+09  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  
+    >> 1 BX = 12 BATTERIES (TOTAL = 72 EA)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-NYL-1420 -> 200 EA -- [CLEAN]
+  LN 02: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 03: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 04: SCR-SHT-8X34 -> 500 EA -- [CLEAN]
+  LN 05: NUT-HEX-M8-125-C -> 500 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA))]
+  LN 06: BOT-CMP-11W -> 3 PR -- [CLEAN]
+  LN 07: LNR-55G-3MIL -> 50 EA -- [CLEAN]
+  LN 08: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 09: BAT-ALK-AAA-BX12 -> 72 EA -- [MULTIPLIER (1 BX = 12 BATTERIES (TOTAL = 72 EA))]
+
+=== hand-063 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-163  |  BOL: BOL-90441  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     
+02  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               96    96 EA     
+03  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+04  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     
+    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)
+05  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     
+06  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100    0* EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+07  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+08  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+09  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     
+10  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            100   100 EA     
+11  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-PVC-09 -> 8 PR -- [CLEAN]
+  LN 02: BAT-ALK-AA -> 96 EA -- [CLEAN]
+  LN 03: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 04: TPE-PCK-3X110-ACR -> 36 RL -- [NEAR_DUPE]
+  LN 05: LNR-33G-15MIL -> 100 EA -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 09: GLV-NIT-XL-100 -> 400 EA -- [CLEAN]
+  LN 10: GLV-NIT-L-100 -> 100 EA -- [CLEAN]
+  LN 11: BOT-CMP-11W -> 5 PR -- [CLEAN]
+
+=== hand-065 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-165  |  BOL: BOL-90455  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     
+02  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+03  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+04  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     
+05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+06  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+07  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+08  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               96    96 EA     
+09  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+10  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     
+11  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     
+12  SCR-WOD-10X25-BX250  WOOD SCREW COARSE THREAD #10 X 2-1/2IN             4     4 BX/250 
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: GLV-CUT5-L-PR -> 12 PR -- [CLEAN]
+  LN 02: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+  LN 03: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 04: BAT-LTH-9V -> 36 EA -- [CLEAN]
+  LN 05: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 06: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 07: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 08: BAT-ALK-AA -> 96 EA -- [CLEAN]
+  LN 09: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 10: BLT-HEX-3816X2 -> 50 EA -- [CLEAN]
+  LN 11: NUT-HEX-M8-125 -> 100 EA -- [CLEAN]
+  LN 12: SCR-WOD-10X25-BX250 -> 1000 EA -- [MULTIPLIER (1 BX = 250 SCREWS (TOTAL = 1,000 EA))]
+
+=== hand-066 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-166  |  BOL: BOL-90462  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 
+    >> 1 CS = 250 BAGS (TOTAL = 500 EA)
+02  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          500   500 EA     
+03  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4     0 PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+04  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     
+05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD            144   144 RL     
+06  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+07  SCR-SHT-8X34-M       SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN          1     1 M      
+    >> UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA)
+08  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     
+09  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     
+10  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: LNR-33G-15MIL-CS250 -> 500 EA -- [MULTIPLIER (1 CS = 250 BAGS (TOTAL = 500 EA))]
+  LN 02: BLT-HEX-M8X30 -> 500 EA -- [CLEAN]
+  LN 03: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 04: BLT-HEX-3816X2 -> 50 EA -- [CLEAN]
+  LN 05: TPE-PCK-2X110 -> 144 RL -- [CLEAN]
+  LN 06: BAT-ALK-D -> 24 EA -- [CLEAN]
+  LN 07: SCR-SHT-8X34-M -> 1000 EA -- [MULTIPLIER (UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA))]
+  LN 08: SCR-SHT-8X34 -> 500 EA -- [CLEAN]
+  LN 09: LNR-33G-15MIL -> 250 EA -- [CLEAN]
+  LN 10: BOT-STL-10M -> 4 PR -- [CLEAN]
+
+=== hand-068 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-168  |  BOL: BOL-90476  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     
+02  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     
+    >> NOTE: SKU BLT-HEX-M8X35-LH IS REVERSE/LEFT-HAND THREAD (NON-STANDARD)
+03  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+04  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     
+05  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+06  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          500   500 EA     
+07  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+08  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  
+    >> 1 CS = 36 ROLLS (TOTAL = 72 RL)
+09  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-FLG-M10-150 -> 50 EA -- [CLEAN]
+  LN 02: BLT-HEX-M8X35-LH -> 100 EA -- [NEAR_DUPE]
+  LN 03: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 04: TPE-PCK-2X110 -> 36 RL -- [CLEAN]
+  LN 05: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 06: BLT-HEX-M8X30 -> 500 EA -- [CLEAN]
+  LN 07: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 08: TPE-PCK-2X110-CS36 -> 72 RL -- [MULTIPLIER (1 CS = 36 ROLLS (TOTAL = 72 RL))]
+  LN 09: GLV-NIT-L-100 -> 100 EA -- [CLEAN]
+
+=== hand-069 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-169  |  BOL: BOL-90483  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+02  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     
+03  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+04  GLV-NIT-L-BX100      NITRILE EXAM GLOVES LARGE POWDER FREE              5     5 BX/100 
+05  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               200   200 EA     
+06  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     
+07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     
+08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  24    24 EA     
+09  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     
+    >> NOTE: SKU BLT-HEX-M8X35-LH IS REVERSE/LEFT-HAND THREAD (NON-STANDARD)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 02: SCR-SHT-8X34 -> 1000 EA -- [CLEAN]
+  LN 03: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 04: GLV-NIT-L-BX100 -> 500 EA -- [MULTIPLIER (1 BX = 100 GLOVES (TOTAL = 500 EA))]
+  LN 05: NUT-NYL-1420 -> 200 EA -- [CLEAN]
+  LN 06: LNR-33G-15MIL -> 250 EA -- [CLEAN]
+  LN 07: BAT-ALK-AA -> 144 EA -- [CLEAN]
+  LN 08: BAT-LTH-9V -> 24 EA -- [CLEAN]
+  LN 09: BLT-HEX-M8X35-LH -> 100 EA -- [NEAR_DUPE]
+
+=== hand-070 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-170  |  BOL: BOL-90490  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+02  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     
+03  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     
+04  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+05  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)
+06  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     
+07  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  
+    >> 1 RL = 50 LINERS (TOTAL = 150 EA)
+08  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400    0* EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+09  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+10  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+11  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 02: BOT-PVC-09 -> 8 PR -- [CLEAN]
+  LN 03: LNR-55G-3MIL -> 200 EA -- [CLEAN]
+  LN 04: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 05: NUT-HEX-M8-125-C -> 500 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA))]
+  LN 06: BOT-CMP-11W -> 3 PR -- [CLEAN]
+  LN 07: LNR-55G-3MIL-RL50 -> 150 EA -- [MULTIPLIER (1 RL = 50 LINERS (TOTAL = 150 EA))]
+  LN 08: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 09: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 10: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+  LN 11: BOT-STL-10M -> 2 PR -- [CLEAN]
+
+=== hand-071 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-171  |  BOL: BOL-90497  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+02  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     
+03  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          500   500 EA     
+04  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     
+05  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     
+06  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     
+    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)
+07  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                24    24 PR     
+08  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+09  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300     0 EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+10  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500    0* EA     
+    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)
+11  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 02: NUT-FLG-M10-150 -> 100 EA -- [CLEAN]
+  LN 03: BLT-HEX-M8X30 -> 500 EA -- [CLEAN]
+  LN 04: LNR-33G-15MIL -> 100 EA -- [CLEAN]
+  LN 05: NUT-HEX-M8-125 -> 500 EA -- [CLEAN]
+  LN 06: NUT-HEX-M8-100F -> 200 EA -- [NEAR_DUPE]
+  LN 07: GLV-LTH-M-PR -> 24 PR -- [CLEAN]
+  LN 08: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 09: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 10: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 11: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+
+=== hand-072 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-172  |  BOL: BOL-90504  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4     0 PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+02  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+03  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+04  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 
+    >> 1 SLV = 10 ROLLS (TOTAL = 40 RL)
+05  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     
+06  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+07  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     
+    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)
+08  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+09  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 02: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 03: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 04: TPE-ELEC-34X66-SLV10 -> 40 RL -- [MULTIPLIER (1 SLV = 10 ROLLS (TOTAL = 40 RL))]
+  LN 05: GLV-CUT5-L-PR -> 12 PR -- [CLEAN]
+  LN 06: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 07: BAT-NCR-AA-12V -> 48 EA -- [NEAR_DUPE]
+  LN 08: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 09: BOT-CMP-11W -> 5 PR -- [CLEAN]
+
+=== hand-073 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-173  |  BOL: BOL-90511  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     
+02  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+03  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+04  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+05  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     
+06  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     
+07  BLT-HEX-3824X2       HEX HEAD BOLT 3/8-24 UNF X 2IN GRADE 8           100   100 EA     
+    >> THREAD: 3/8-24 UNF FINE THREAD (NOT 3/8-16 UNC)
+08  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 
+09  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+10  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+11  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     
+    >> VARIANT: 3.0 MIL EXAM GRADE (NOT 8.0 MIL HEAVY INDUSTRIAL)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: GLV-NIT-L-100 -> 500 EA -- [CLEAN]
+  LN 02: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 03: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 04: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 05: TPE-DUC-2X60-SLV -> 24 RL -- [CLEAN]
+  LN 06: NUT-HEX-M8-125 -> 100 EA -- [CLEAN]
+  LN 07: BLT-HEX-3824X2 -> 100 EA -- [NEAR_DUPE]
+  LN 08: LNR-33G-15MIL-CS250 -> 500 EA -- [MULTIPLIER (1 CS = 250 BAGS (TOTAL = 500 EA))]
+  LN 09: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 10: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 11: GLV-NIT-L-3MIL -> 500 EA -- [NEAR_DUPE]
+
+=== hand-074 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-174  |  BOL: BOL-90518  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)
+02  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     
+03  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+04  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     
+05  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     
+06  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400    0* EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+07  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     
+    >> 1 DZ = 12 PAIRS (TOTAL = 36 PR)
+08  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     
+09  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-HEX-M8-125-C -> 500 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA))]
+  LN 02: LNR-33G-15MIL -> 250 EA -- [CLEAN]
+  LN 03: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 04: TPE-DUC-2X60-SLV -> 24 RL -- [CLEAN]
+  LN 05: GLV-NIT-XL-100 -> 400 EA -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: GLV-LTH-L-DZ -> 36 PR -- [MULTIPLIER (1 DZ = 12 PAIRS (TOTAL = 36 PR))]
+  LN 08: BOT-PVC-09 -> 8 PR -- [CLEAN]
+  LN 09: BAT-ALK-D -> 24 EA -- [CLEAN]
+
+=== hand-075 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-175  |  BOL: BOL-90525  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     
+02  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100    0* EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+03  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               200   200 EA     
+04  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+05  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400     0 EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+06  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+07  SCR-SHT-8X34-SS316   SHEET METAL SCREW #8 X 3/4IN 316 MARINE SS       250   250 EA     
+    >> ALLOY: 316 STAINLESS STEEL (NOT ZINC PLATED CARBON STEEL)
+08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+09  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     
+10  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+11  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-CMP-11W -> 2 PR -- [CLEAN]
+  LN 02: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 03: NUT-NYL-1420 -> 200 EA -- [CLEAN]
+  LN 04: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 05: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 06: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+  LN 07: SCR-SHT-8X34-SS316 -> 250 EA -- [NEAR_DUPE]
+  LN 08: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+  LN 09: LNR-33G-15MIL -> 100 EA -- [CLEAN]
+  LN 10: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 11: BAT-LTH-9V -> 12 EA -- [CLEAN]
+
+=== hand-076 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-176  |  BOL: BOL-90532  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+02  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500    0* EA     
+    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)
+03  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     
+    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)
+04  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+05  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     
+06  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+07  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                24    24 PR     
+08  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     
+09  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+10  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 
+    >> 1 CS = 250 BAGS (TOTAL = 500 EA)
+11  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 02: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 03: TPE-PCK-3X110-ACR -> 36 RL -- [NEAR_DUPE]
+  LN 04: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 05: SCR-SHT-8X34 -> 200 EA -- [CLEAN]
+  LN 06: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+  LN 07: GLV-LTH-M-PR -> 24 PR -- [CLEAN]
+  LN 08: GLV-NIT-L-100 -> 200 EA -- [CLEAN]
+  LN 09: BAT-ALK-D -> 24 EA -- [CLEAN]
+  LN 10: LNR-33G-15MIL-CS250 -> 500 EA -- [MULTIPLIER (1 CS = 250 BAGS (TOTAL = 500 EA))]
+  LN 11: BAT-ALK-AA -> 144 EA -- [CLEAN]
+
+=== hand-077 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-177  |  BOL: BOL-90539  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     
+    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)
+02  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+03  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     
+    >> VARIANT: 3.0 MIL EXAM GRADE (NOT 8.0 MIL HEAVY INDUSTRIAL)
+04  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+05  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  
+06  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     
+07  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+08  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     
+09  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-HEX-M8-100F -> 200 EA -- [NEAR_DUPE]
+  LN 02: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 03: GLV-NIT-L-3MIL -> 500 EA -- [NEAR_DUPE]
+  LN 04: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+  LN 05: LNR-55G-3MIL-RL50 -> 150 EA -- [MULTIPLIER (1 RL = 50 LINERS (TOTAL = 150 EA))]
+  LN 06: NUT-NYL-1420 -> 100 EA -- [CLEAN]
+  LN 07: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+  LN 08: NUT-FLG-M10-150 -> 100 EA -- [CLEAN]
+  LN 09: BAT-ALK-AA -> 48 EA -- [CLEAN]
+
+=== hand-078 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-178  |  BOL: BOL-90546  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     
+02  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   
+    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)
+03  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+04  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400    0* EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+05  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     
+06  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+07  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            48    48 RL     
+08  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 
+    >> 1 CS = 250 BAGS (TOTAL = 500 EA)
+09  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-SHT-8X34 -> 1000 EA -- [CLEAN]
+  LN 02: BOT-STL-10M-CS6 -> 12 PR -- [MULTIPLIER (1 CS = 6 PAIRS (TOTAL = 12 PR))]
+  LN 03: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+  LN 04: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: BOT-CMP-11W -> 3 PR -- [CLEAN]
+  LN 06: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+  LN 07: TPE-DUC-2X60-SLV -> 48 RL -- [CLEAN]
+  LN 08: LNR-33G-15MIL-CS250 -> 500 EA -- [MULTIPLIER (1 CS = 250 BAGS (TOTAL = 500 EA))]
+  LN 09: LNR-55G-3MIL -> 200 EA -- [CLEAN]
+
+=== hand-079 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-179  |  BOL: BOL-90553  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+02  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200   B/O EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+03  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+04  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                24    24 PR     
+05  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+06  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24  CANC EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+07  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     
+08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+09  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     
+10  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          500   500 EA     
+11  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 02: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 03: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 04: GLV-LTH-M-PR -> 24 PR -- [CLEAN]
+  LN 05: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: BAT-ALK-AA -> 144 EA -- [CLEAN]
+  LN 08: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+  LN 09: SCR-SHT-8X34 -> 1000 EA -- [CLEAN]
+  LN 10: BLT-HEX-M8X30 -> 500 EA -- [CLEAN]
+  LN 11: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+
+=== hand-080 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-180  |  BOL: BOL-90560  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL [PREVIOUSLY SHIPPED INV #4401]   100     0 EA     
+    >> STATUS: PRIOR SHIPMENT REFERENCE LINE ONLY (0 UNITS THIS DELIVERY)
+02  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     
+03  GLV-NIT-L-BX100      NITRILE EXAM GLOVES LARGE POWDER FREE              5     5 BX/100 
+    >> 1 BX = 100 GLOVES (TOTAL = 500 EA)
+04  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     
+05  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+06  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     
+    >> VARIANT: 3.0 MIL EXAM GRADE (NOT 8.0 MIL HEAVY INDUSTRIAL)
+07  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                24    24 PR     
+08  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+09  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 02: NUT-FLG-M10-150 -> 100 EA -- [CLEAN]
+  LN 03: GLV-NIT-L-BX100 -> 500 EA -- [MULTIPLIER (1 BX = 100 GLOVES (TOTAL = 500 EA))]
+  LN 04: BAT-LTH-9V -> 36 EA -- [CLEAN]
+  LN 05: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 06: GLV-NIT-L-3MIL -> 500 EA -- [NEAR_DUPE]
+  LN 07: GLV-LTH-M-PR -> 24 PR -- [CLEAN]
+  LN 08: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 09: LNR-55G-3MIL -> 100 EA -- [CLEAN]
+
+=== hand-081 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-181  |  BOL: BOL-90567  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+02  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     
+03  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     
+04  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     
+05  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+06  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+07  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 
+08  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+09  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 02: NUT-FLG-M10-150 -> 50 EA -- [CLEAN]
+  LN 03: BOT-STL-10M -> 2 PR -- [CLEAN]
+  LN 04: GLV-CUT5-L-PR -> 12 PR -- [CLEAN]
+  LN 05: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 06: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 07: LNR-33G-15MIL-CS250 -> 500 EA -- [MULTIPLIER (1 CS = 250 BAGS (TOTAL = 500 EA))]
+  LN 08: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+  LN 09: NUT-NYL-1420 -> 100 EA -- [CLEAN]
+
+=== hand-083 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-183  |  BOL: BOL-90581  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     
+02  BAT-LTH-AA-15V       LITHIUM PRIMARY BATTERY AA 1.5V NON-RECHARGEABLE    48    48 EA     
+    >> CHEMISTRY: LITHIUM PRIMARY 1.5V (NOT ALKALINE / NOT NIMH)
+03  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+04  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     
+05  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+06  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24    0* RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+07  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+08  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4    0* PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+09  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     
+10  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       200   200 EA     
+11  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-ALK-AAA -> 24 EA -- [CLEAN]
+  LN 02: BAT-LTH-AA-15V -> 48 EA -- [NEAR_DUPE]
+  LN 03: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 04: TPE-DUC-2X60-SLV -> 24 RL -- [CLEAN]
+  LN 05: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 08: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 09: BAT-LTH-9V -> 36 EA -- [CLEAN]
+  LN 10: LNR-55G-3MIL -> 200 EA -- [CLEAN]
+  LN 11: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+
+=== hand-084 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-184  |  BOL: BOL-90588  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+02  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+03  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  
+    >> 1 CS = 36 ROLLS (TOTAL = 72 RL)
+04  SCR-SHT-8X34-SS316   SHEET METAL SCREW #8 X 3/4IN 316 MARINE SS       250   250 EA     
+    >> ALLOY: 316 STAINLESS STEEL (NOT ZINC PLATED CARBON STEEL)
+05  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+06  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+07  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     
+08  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     
+09  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+10  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     
+11  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            12    12 RL     
+12  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 02: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 03: TPE-PCK-2X110-CS36 -> 72 RL -- [MULTIPLIER (1 CS = 36 ROLLS (TOTAL = 72 RL))]
+  LN 04: SCR-SHT-8X34-SS316 -> 250 EA -- [NEAR_DUPE]
+  LN 05: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 06: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 07: BAT-ALK-AAA -> 24 EA -- [CLEAN]
+  LN 08: BLT-CAR-516X15 -> 200 EA -- [CLEAN]
+  LN 09: BAT-ALK-D -> 24 EA -- [CLEAN]
+  LN 10: TPE-MSK-1X60 -> 18 RL -- [CLEAN]
+  LN 11: TPE-DUC-2X60-SLV -> 12 RL -- [CLEAN]
+  LN 12: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+
+=== hand-085 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-185  |  BOL: BOL-90595  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     
+    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)
+02  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+03  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+04  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                 6     6 PR     
+05  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+06  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          50    50 RL     
+07  GLV-NIT-L-BX100      NITRILE EXAM GLOVES LARGE POWDER FREE              5     5 BX/100 
+08  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+09  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          500   500 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: TPE-PCK-3X110-ACR -> 36 RL -- [NEAR_DUPE]
+  LN 02: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+  LN 03: BAT-ALK-D -> 24 EA -- [CLEAN]
+  LN 04: GLV-LTH-M-PR -> 6 PR -- [CLEAN]
+  LN 05: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 06: TPE-ELEC-34X66 -> 50 RL -- [CLEAN]
+  LN 07: GLV-NIT-L-BX100 -> 500 EA -- [MULTIPLIER (1 BX = 100 GLOVES (TOTAL = 500 EA))]
+  LN 08: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 09: BLT-HEX-M8X30 -> 500 EA -- [CLEAN]
+
+=== hand-086 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-186  |  BOL: BOL-90602  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     
+02  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     
+03  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     
+04  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     
+05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     
+06  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300    0* EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+07  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     
+08  SCR-SHT-8X34-M       SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN          1     1 M      
+    >> UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA)
+09  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  
+    >> 1 RL = 50 LINERS (TOTAL = 150 EA)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-HEX-M8-125 -> 100 EA -- [CLEAN]
+  LN 02: BOT-STL-10M -> 2 PR -- [CLEAN]
+  LN 03: TPE-MSK-1X60 -> 36 RL -- [CLEAN]
+  LN 04: BOT-PVC-09 -> 4 PR -- [CLEAN]
+  LN 05: TPE-PCK-2X110 -> 36 RL -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: GLV-NIT-L-100 -> 200 EA -- [CLEAN]
+  LN 08: SCR-SHT-8X34-M -> 1000 EA -- [MULTIPLIER (UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA))]
+  LN 09: LNR-55G-3MIL-RL50 -> 150 EA -- [MULTIPLIER (1 RL = 50 LINERS (TOTAL = 150 EA))]
+
+=== hand-087 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-187  |  BOL: BOL-90609  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+02  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     
+03  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+04  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          50    50 RL     
+05  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500     0 EA     
+    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)
+06  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+07  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+08  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+09  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+10  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300    0* EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 02: GLV-NIT-L-100 -> 500 EA -- [CLEAN]
+  LN 03: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 04: TPE-ELEC-34X66 -> 50 RL -- [CLEAN]
+  LN 05: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 06: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 07: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 08: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 09: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 10: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+
+=== hand-088 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-188  |  BOL: BOL-90616  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24     0 RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+02  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+03  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+04  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+05  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+06  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+07  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+08  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     
+    >> 1 DZ = 12 PAIRS (TOTAL = 36 PR)
+09  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 02: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 03: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 04: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 05: BAT-LTH-9V -> 12 EA -- [CLEAN]
+  LN 06: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 07: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 08: GLV-LTH-L-DZ -> 36 PR -- [MULTIPLIER (1 DZ = 12 PAIRS (TOTAL = 36 PR))]
+  LN 09: GLV-LTH-M-PR -> 12 PR -- [CLEAN]
+
+=== hand-089 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-189  |  BOL: BOL-90623  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+02  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     
+03  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     
+    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)
+04  SCR-SHT-8X34-M       SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN          1     1 M      
+05  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+06  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+07  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+08  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     
+09  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-LTH-9V -> 12 EA -- [CLEAN]
+  LN 02: TPE-MSK-1X60 -> 36 RL -- [CLEAN]
+  LN 03: BAT-NCR-AA-12V -> 48 EA -- [NEAR_DUPE]
+  LN 04: SCR-SHT-8X34-M -> 1000 EA -- [MULTIPLIER (UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA))]
+  LN 05: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+  LN 06: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 07: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 08: NUT-FLG-M10-150 -> 50 EA -- [CLEAN]
+  LN 09: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+
+=== hand-090 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-190  |  BOL: BOL-90630  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC           50    50 EA     
+02  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+03  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     
+04  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24  CANC EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+06  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  
+    >> 1 RL = 50 LINERS (TOTAL = 150 EA)
+07  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+08  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     
+09  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   
+    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)
+10  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+11  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            12    12 RL     
+12  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V              144   144 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BLT-HEX-3816X2 -> 50 EA -- [CLEAN]
+  LN 02: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+  LN 03: SCR-SHT-8X34 -> 200 EA -- [CLEAN]
+  LN 04: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: BAT-ALK-D -> 24 EA -- [CLEAN]
+  LN 06: LNR-55G-3MIL-RL50 -> 150 EA -- [MULTIPLIER (1 RL = 50 LINERS (TOTAL = 150 EA))]
+  LN 07: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 08: LNR-55G-3MIL -> 100 EA -- [CLEAN]
+  LN 09: BOT-STL-10M-CS6 -> 12 PR -- [MULTIPLIER (1 CS = 6 PAIRS (TOTAL = 12 PR))]
+  LN 10: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 11: TPE-DUC-2X60-SLV -> 12 RL -- [CLEAN]
+  LN 12: BAT-ALK-AA -> 144 EA -- [CLEAN]
+
+=== hand-091 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-191  |  BOL: BOL-90637  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+02  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     
+03  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     
+04  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+05  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     
+06  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     
+07  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24     0 RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+08  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300    0* EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+09  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     
+10  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+11  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-LTH-9V -> 12 EA -- [CLEAN]
+  LN 02: NUT-HEX-M8-125 -> 100 EA -- [CLEAN]
+  LN 03: BAT-ALK-AA -> 48 EA -- [CLEAN]
+  LN 04: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 05: SCR-SHT-8X34 -> 500 EA -- [CLEAN]
+  LN 06: BOT-PVC-09 -> 4 PR -- [CLEAN]
+  LN 07: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 09: BLT-CAR-516X15 -> 200 EA -- [CLEAN]
+  LN 10: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 11: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+
+=== hand-092 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-192  |  BOL: BOL-90644  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+02  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+03  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+04  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                24    24 PR     
+05  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     
+06  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     
+    >> WIDTH CODE: EE (EXTRA WIDE) - VERIFY AGAINST STANDARD D WIDTH
+07  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+08  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+09  BLT-HEX-M8X30-C      HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8            3     3 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 300 EA)
+10  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  2     2 PR     
+11  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 02: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 03: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 04: GLV-LTH-M-PR -> 24 PR -- [CLEAN]
+  LN 05: BAT-ALK-AAA -> 24 EA -- [CLEAN]
+  LN 06: BOT-STL-105EE -> 3 PR -- [NEAR_DUPE]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 09: BLT-HEX-M8X30-C -> 300 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 300 EA))]
+  LN 10: BOT-CMP-11W -> 2 PR -- [CLEAN]
+  LN 11: SCR-SHT-8X34 -> 200 EA -- [CLEAN]
+
+=== hand-093 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-193  |  BOL: BOL-90651  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  
+02  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+03  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+04  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  24    24 EA     
+05  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     
+    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)
+06  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     
+07  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                 6     6 PR     
+08  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+09  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+10  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            48    48 RL     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-ALK-AAA-BX12 -> 72 EA -- [MULTIPLIER (1 BX = 12 BATTERIES (TOTAL = 72 EA))]
+  LN 02: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 03: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+  LN 04: BAT-LTH-9V -> 24 EA -- [CLEAN]
+  LN 05: TPE-PCK-3X110-ACR -> 36 RL -- [NEAR_DUPE]
+  LN 06: SCR-SHT-8X34 -> 1000 EA -- [CLEAN]
+  LN 07: GLV-LTH-M-PR -> 6 PR -- [CLEAN]
+  LN 08: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 09: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 10: TPE-DUC-2X60-SLV -> 48 RL -- [CLEAN]
+
+=== hand-094 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-194  |  BOL: BOL-90658  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  GLV-LTH-L-DZ         LEATHER PALM WORK GLOVES LARGE                     3     3 DZ     
+    >> 1 DZ = 12 PAIRS (TOTAL = 36 PR)
+02  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     
+03  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     
+04  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500    0* EA     
+    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)
+05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+06  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)
+07  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     
+08  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                 6     6 PR     
+09  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+10  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+11  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          200   200 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: GLV-LTH-L-DZ -> 36 PR -- [MULTIPLIER (1 DZ = 12 PAIRS (TOTAL = 36 PR))]
+  LN 02: BOT-PVC-09 -> 8 PR -- [CLEAN]
+  LN 03: BOT-STL-10M -> 6 PR -- [CLEAN]
+  LN 04: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: BAT-ALK-D -> 24 EA -- [CLEAN]
+  LN 06: NUT-HEX-M8-125-C -> 500 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA))]
+  LN 07: SCR-SHT-8X34 -> 1000 EA -- [CLEAN]
+  LN 08: GLV-LTH-M-PR -> 6 PR -- [CLEAN]
+  LN 09: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 10: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 11: BLT-HEX-M8X30 -> 200 EA -- [CLEAN]
+
+=== hand-095 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-195  |  BOL: BOL-90665  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+02  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                12    12 PR     
+03  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     
+04  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+05  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     
+    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)
+06  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4    0* PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+07  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             72    72 RL     
+08  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     
+09  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+10  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300    0* EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 02: GLV-CUT5-L-PR -> 12 PR -- [CLEAN]
+  LN 03: NUT-NYL-1420 -> 100 EA -- [CLEAN]
+  LN 04: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 05: TPE-PCK-3X110-ACR -> 36 RL -- [NEAR_DUPE]
+  LN 06: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: TPE-PCK-2X110 -> 72 RL -- [CLEAN]
+  LN 08: GLV-NIT-XL-100 -> 400 EA -- [CLEAN]
+  LN 09: BAT-LTH-9V -> 12 EA -- [CLEAN]
+  LN 10: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+
+=== hand-096 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-196  |  BOL: BOL-90672  |  SHIP DATE: 2026-12-07  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               96    96 EA     
+02  GLV-NIT-L-BX100      NITRILE EXAM GLOVES LARGE POWDER FREE              5     5 BX/100 
+    >> 1 BX = 100 GLOVES (TOTAL = 500 EA)
+03  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+04  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300    0* EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+05  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     
+06  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+07  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     
+08  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     
+    >> NOTE: SKU BLT-HEX-M8X35-LH IS REVERSE/LEFT-HAND THREAD (NON-STANDARD)
+09  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            12    12 RL     
+10  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-ALK-AA -> 96 EA -- [CLEAN]
+  LN 02: GLV-NIT-L-BX100 -> 500 EA -- [MULTIPLIER (1 BX = 100 GLOVES (TOTAL = 500 EA))]
+  LN 03: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 04: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: BOT-PVC-09 -> 8 PR -- [CLEAN]
+  LN 06: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+  LN 07: NUT-FLG-M10-150 -> 50 EA -- [CLEAN]
+  LN 08: BLT-HEX-M8X35-LH -> 100 EA -- [NEAR_DUPE]
+  LN 09: TPE-DUC-2X60-SLV -> 12 RL -- [CLEAN]
+  LN 10: BOT-CMP-11W -> 5 PR -- [CLEAN]
+
+=== hand-097 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-197  |  BOL: BOL-90679  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-LTH-AA-15V       LITHIUM PRIMARY BATTERY AA 1.5V NON-RECHARGEABLE    48    48 EA     
+    >> CHEMISTRY: LITHIUM PRIMARY 1.5V (NOT ALKALINE / NOT NIMH)
+02  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          400   400 EA     
+03  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+04  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  24    24 EA     
+05  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                12    12 PR     
+06  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+07  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+08  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+09  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     
+10  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     
+11  BLT-HEX-M8X30-C      HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8            3     3 C      
+12  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-LTH-AA-15V -> 48 EA -- [NEAR_DUPE]
+  LN 02: GLV-NIT-XL-100 -> 400 EA -- [CLEAN]
+  LN 03: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+  LN 04: BAT-LTH-9V -> 24 EA -- [CLEAN]
+  LN 05: GLV-LTH-M-PR -> 12 PR -- [CLEAN]
+  LN 06: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 07: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 08: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 09: TPE-DUC-2X60-SLV -> 24 RL -- [CLEAN]
+  LN 10: SCR-SHT-8X34 -> 200 EA -- [CLEAN]
+  LN 11: BLT-HEX-M8X30-C -> 300 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 300 EA))]
+  LN 12: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+
+=== hand-098 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-198  |  BOL: BOL-90686  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     
+02  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+03  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+04  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24    0* RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+05  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     
+06  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  
+    >> 1 CS = 36 ROLLS (TOTAL = 72 RL)
+07  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     
+08  BLT-HEX-M8X30-C      HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8            3     3 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 300 EA)
+09  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-NYL-1420 -> 100 EA -- [CLEAN]
+  LN 02: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 03: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 04: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: BOT-PVC-09 -> 8 PR -- [CLEAN]
+  LN 06: TPE-PCK-2X110-CS36 -> 72 RL -- [MULTIPLIER (1 CS = 36 ROLLS (TOTAL = 72 RL))]
+  LN 07: GLV-NIT-XL-100 -> 100 EA -- [CLEAN]
+  LN 08: BLT-HEX-M8X30-C -> 300 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 300 EA))]
+  LN 09: BLT-CAR-516X15 -> 200 EA -- [CLEAN]
+
+=== hand-099 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-199  |  BOL: BOL-90693  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     
+02  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     
+03  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+04  NUT-HEX-M8-100F      HEX NUT ZINC STEEL M8-1.00 FINE PITCH            200   200 EA     
+    >> SPEC CHECK: M8-1.00 FINE THREAD (NOT STANDARD M8-1.25 COARSE)
+05  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               24    24 EA     
+06  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+07  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               200   200 EA     
+08  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+09  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200     0 EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+10  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500    0* EA     
+    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)
+11  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BAT-ALK-AAA -> 48 EA -- [CLEAN]
+  LN 02: LNR-55G-3MIL -> 100 EA -- [CLEAN]
+  LN 03: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 04: NUT-HEX-M8-100F -> 200 EA -- [NEAR_DUPE]
+  LN 05: BAT-ALK-AA -> 24 EA -- [CLEAN]
+  LN 06: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 07: NUT-NYL-1420 -> 200 EA -- [CLEAN]
+  LN 08: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+  LN 09: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 10: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 11: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+
+=== hand-100 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-200  |  BOL: BOL-90700  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+02  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+03  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     
+    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)
+04  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                20    20 PR     
+05  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+06  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+07  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD            144   144 RL     
+08  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         100   100 EA     
+09  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   
+    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)
+10  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24    0* RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+11  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 02: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 03: TPE-PCK-3X110-ACR -> 36 RL -- [NEAR_DUPE]
+  LN 04: GLV-CUT5-L-PR -> 20 PR -- [CLEAN]
+  LN 05: BAT-LTH-9V -> 12 EA -- [CLEAN]
+  LN 06: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+  LN 07: TPE-PCK-2X110 -> 144 RL -- [CLEAN]
+  LN 08: LNR-33G-15MIL -> 100 EA -- [CLEAN]
+  LN 09: BOT-STL-10M-CS6 -> 12 PR -- [MULTIPLIER (1 CS = 6 PAIRS (TOTAL = 12 PR))]
+  LN 10: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 11: BAT-ALK-D -> 48 EA -- [CLEAN]
+
+=== hand-101 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-201  |  BOL: BOL-90707  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            48    48 RL     
+02  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  24    24 EA     
+03  BLT-HEX-3824X2       HEX HEAD BOLT 3/8-24 UNF X 2IN GRADE 8           100   100 EA     
+    >> THREAD: 3/8-24 UNF FINE THREAD (NOT 3/8-16 UNC)
+04  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+05  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  6     6 PR     
+06  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               100   100 EA     
+07  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     
+    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)
+08  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                24    24 EA     
+09  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     
+10  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+11  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: TPE-DUC-2X60-SLV -> 48 RL -- [CLEAN]
+  LN 02: BAT-LTH-9V -> 24 EA -- [CLEAN]
+  LN 03: BLT-HEX-3824X2 -> 100 EA -- [NEAR_DUPE]
+  LN 04: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 05: BOT-PVC-09 -> 6 PR -- [CLEAN]
+  LN 06: NUT-NYL-1420 -> 100 EA -- [CLEAN]
+  LN 07: BAT-NCR-AA-12V -> 48 EA -- [NEAR_DUPE]
+  LN 08: BAT-ALK-D -> 24 EA -- [CLEAN]
+  LN 09: BOT-CMP-11W -> 3 PR -- [CLEAN]
+  LN 10: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 11: LNR-55G-3MIL-RL50 -> 150 EA -- [MULTIPLIER (1 RL = 50 LINERS (TOTAL = 150 EA))]
+
+=== hand-102 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-202  |  BOL: BOL-90714  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+02  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            12    12 RL     
+03  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK        50    50 EA     
+04  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4    0* PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+05  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   
+    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)
+06  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+07  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+08  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     
+09  SCR-SHT-8X34-M       SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN          1     1 M      
+    >> UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 02: TPE-DUC-2X60-SLV -> 12 RL -- [CLEAN]
+  LN 03: LNR-55G-3MIL -> 50 EA -- [CLEAN]
+  LN 04: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 05: BOT-STL-10M-CS6 -> 12 PR -- [MULTIPLIER (1 CS = 6 PAIRS (TOTAL = 12 PR))]
+  LN 06: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 07: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 08: BOT-PVC-09 -> 4 PR -- [CLEAN]
+  LN 09: SCR-SHT-8X34-M -> 1000 EA -- [MULTIPLIER (UOM 'M' = 1,000 UNITS PER M (TOTAL = 1,000 EA))]
+
+=== hand-103 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-203  |  BOL: BOL-90721  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             36    36 RL     
+02  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     
+03  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+04  BOT-STL-105EE        STEEL TOE WORK BOOT SZ 10.5 EE EXTRA WIDE          3     3 PR     
+    >> WIDTH CODE: EE (EXTRA WIDE) - VERIFY AGAINST STANDARD D WIDTH
+05  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+06  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400    0* EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+07  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     
+08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24  CANC EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+09  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: TPE-MSK-1X60 -> 36 RL -- [CLEAN]
+  LN 02: NUT-FLG-M10-150 -> 100 EA -- [CLEAN]
+  LN 03: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 04: BOT-STL-105EE -> 3 PR -- [NEAR_DUPE]
+  LN 05: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: TPE-PCK-2X110 -> 36 RL -- [CLEAN]
+  LN 08: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 09: BOT-STL-10M -> 6 PR -- [CLEAN]
+
+=== hand-104 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-204  |  BOL: BOL-90728  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          100   100 EA     
+02  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     
+    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)
+03  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   
+    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)
+04  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     
+05  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               96    96 EA     
+06  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+07  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+08  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     
+09  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+10  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+11  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BLT-HEX-M8X30 -> 100 EA -- [CLEAN]
+  LN 02: BAT-NCR-AA-12V -> 48 EA -- [NEAR_DUPE]
+  LN 03: BOT-STL-10M-CS6 -> 12 PR -- [MULTIPLIER (1 CS = 6 PAIRS (TOTAL = 12 PR))]
+  LN 04: NUT-FLG-M10-150 -> 100 EA -- [CLEAN]
+  LN 05: BAT-ALK-AA -> 96 EA -- [CLEAN]
+  LN 06: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+  LN 07: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 08: TPE-MSK-1X60 -> 18 RL -- [CLEAN]
+  LN 09: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 10: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 11: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+
+=== hand-107 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-207  |  BOL: BOL-90749  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            48    48 RL     
+02  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     
+03  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     
+04  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     
+05  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24     0 RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+06  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     
+07  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+08  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     
+    >> VARIANT: 3.0 MIL EXAM GRADE (NOT 8.0 MIL HEAVY INDUSTRIAL)
+09  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            500   500 EA     
+10  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     
+11  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     
+12  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: TPE-DUC-2X60-SLV -> 48 RL -- [CLEAN]
+  LN 02: SCR-SHT-8X34 -> 500 EA -- [CLEAN]
+  LN 03: NUT-HEX-M8-125 -> 500 EA -- [CLEAN]
+  LN 04: TPE-MSK-1X60 -> 18 RL -- [CLEAN]
+  LN 05: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 06: TPE-PCK-2X110 -> 36 RL -- [CLEAN]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: GLV-NIT-L-3MIL -> 500 EA -- [NEAR_DUPE]
+  LN 09: SCR-MC-M4X12 -> 500 EA -- [CLEAN]
+  LN 10: GLV-CUT5-L-PR -> 10 PR -- [CLEAN]
+  LN 11: BAT-ALK-AAA -> 48 EA -- [CLEAN]
+  LN 12: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+
+=== hand-108 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-208  |  BOL: BOL-90756  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             200   200 EA     
+02  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            200   200 EA     
+03  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+04  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+05  LNR-33G-15MIL-CS250  CAN LINER TRASH BAG 33 GAL 1.5 MIL                 2     2 CS/250 
+    >> 1 CS = 250 BAGS (TOTAL = 500 EA)
+06  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          50    50 RL     
+07  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200     0 EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+08  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        200   200 EA     
+09  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+10  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                500   500 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: NUT-FLG-M10-150 -> 200 EA -- [CLEAN]
+  LN 02: GLV-NIT-L-100 -> 200 EA -- [CLEAN]
+  LN 03: BAT-LTH-9V -> 12 EA -- [CLEAN]
+  LN 04: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 05: LNR-33G-15MIL-CS250 -> 500 EA -- [MULTIPLIER (1 CS = 250 BAGS (TOTAL = 500 EA))]
+  LN 06: TPE-ELEC-34X66 -> 50 RL -- [CLEAN]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: SCR-SHT-8X34 -> 200 EA -- [CLEAN]
+  LN 09: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 10: NUT-HEX-M8-125 -> 500 EA -- [CLEAN]
+
+=== hand-109 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-209  |  BOL: BOL-90763  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-HEX-M8X30-C      HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8            3     3 C      
+02  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     
+03  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+04  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          200   200 EA     
+05  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          50    50 RL     
+06  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           250   250 EA     
+07  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD            144   144 RL     
+08  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN       1000  1000 EA     
+09  BLT-HEX-3824X2       HEX HEAD BOLT 3/8-24 UNF X 2IN GRADE 8           100   100 EA     
+    >> THREAD: 3/8-24 UNF FINE THREAD (NOT 3/8-16 UNC)
+10  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  8     8 PR     
+11  SCR-SHT-8X34-SS316   SHEET METAL SCREW #8 X 3/4IN 316 MARINE SS       250   250 EA     
+    >> ALLOY: 316 STAINLESS STEEL (NOT ZINC PLATED CARBON STEEL)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BLT-HEX-M8X30-C -> 300 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 300 EA))]
+  LN 02: BAT-ALK-AAA -> 48 EA -- [CLEAN]
+  LN 03: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 04: BLT-HEX-M8X30 -> 200 EA -- [CLEAN]
+  LN 05: TPE-ELEC-34X66 -> 50 RL -- [CLEAN]
+  LN 06: SCR-WOD-10X25 -> 250 EA -- [CLEAN]
+  LN 07: TPE-PCK-2X110 -> 144 RL -- [CLEAN]
+  LN 08: SCR-SHT-8X34 -> 1000 EA -- [CLEAN]
+  LN 09: BLT-HEX-3824X2 -> 100 EA -- [NEAR_DUPE]
+  LN 10: BOT-PVC-09 -> 8 PR -- [CLEAN]
+  LN 11: SCR-SHT-8X34-SS316 -> 250 EA -- [NEAR_DUPE]
+
+=== hand-110 | site-a ===
+VENDOR: SUPPLIER E SHIPPING SUPPLIES
+PO: PO-7730-210  |  BOL: BOL-90770  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-MC-M4X12         MACHINE SCREW FLAT HEAD M4-0.7 X 12MM            100   100 EA     
+02  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24    0* RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+03  TPE-PCK-2X110-CS36   CLEAR CARTON SEALING TAPE 2IN X 110YD              2     2 CS/36  
+    >> 1 CS = 36 ROLLS (TOTAL = 72 RL)
+04  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     
+05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+06  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     
+07  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+08  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     
+09  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   
+    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-MC-M4X12 -> 100 EA -- [CLEAN]
+  LN 02: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 03: TPE-PCK-2X110-CS36 -> 72 RL -- [MULTIPLIER (1 CS = 36 ROLLS (TOTAL = 72 RL))]
+  LN 04: BAT-LTH-9V -> 36 EA -- [CLEAN]
+  LN 05: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 06: TPE-MSK-1X60 -> 18 RL -- [CLEAN]
+  LN 07: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 08: BOT-STL-10M -> 4 PR -- [CLEAN]
+  LN 09: BOT-STL-10M-CS6 -> 12 PR -- [MULTIPLIER (1 CS = 6 PAIRS (TOTAL = 12 PR))]
+
+=== hand-111 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-211  |  BOL: BOL-90777  |  SHIP DATE: 2026-12-02  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-HEX-M10X40       HEX CAP SCREW BOLT M10-1.50 X 40MM [BACKORDERED - EST 12/18]   200     0 EA     
+    >> STATUS: B/O (0 SHIPPED ON THIS BOL - DO NOT RECEIVE INTO STOCK)
+02  NUT-HEX-M8-125       HEX NUT ZINC PLATED STEEL M8-1.25                100   100 EA     
+03  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+04  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     
+05  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     
+06  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24    0* RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+07  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+08  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            100   100 EA     
+09  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         250   250 EA     
+10  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+11  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+12  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 02: NUT-HEX-M8-125 -> 100 EA -- [CLEAN]
+  LN 03: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 04: BOT-STL-10M -> 2 PR -- [CLEAN]
+  LN 05: SCR-SHT-8X34 -> 500 EA -- [CLEAN]
+  LN 06: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 07: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+  LN 08: GLV-NIT-L-100 -> 100 EA -- [CLEAN]
+  LN 09: LNR-33G-15MIL -> 250 EA -- [CLEAN]
+  LN 10: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 11: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+  LN 12: GLV-NIT-XL-100 -> 100 EA -- [CLEAN]
+
+=== hand-113 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-213  |  BOL: BOL-90791  |  SHIP DATE: 2026-12-04  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+02  BLT-HEX-M8X35-LH     HEX CAP SCREW BOLT M8-1.25 X 35MM [LEFT-HAND THREAD]   100   100 EA     
+    >> NOTE: SKU BLT-HEX-M8X35-LH IS REVERSE/LEFT-HAND THREAD (NON-STANDARD)
+03  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              96    96 EA     
+04  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+05  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 
+06  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               24    24 EA     
+07  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          300   300 EA     
+08  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                10    10 PR     
+09  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     
+10  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+11  TPE-MSK-1X60         PAINTERS MASKING TAPE BLUE 1IN X 60YD             18    18 RL     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+  LN 02: BLT-HEX-M8X35-LH -> 100 EA -- [NEAR_DUPE]
+  LN 03: BAT-ALK-AAA -> 96 EA -- [CLEAN]
+  LN 04: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 05: TPE-ELEC-34X66-SLV10 -> 40 RL -- [MULTIPLIER (1 SLV = 10 ROLLS (TOTAL = 40 RL))]
+  LN 06: BAT-ALK-AA -> 24 EA -- [CLEAN]
+  LN 07: GLV-NIT-XL-100 -> 300 EA -- [CLEAN]
+  LN 08: GLV-CUT5-L-PR -> 10 PR -- [CLEAN]
+  LN 09: BOT-PVC-09 -> 4 PR -- [CLEAN]
+  LN 10: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 11: TPE-MSK-1X60 -> 18 RL -- [CLEAN]
+
+=== hand-114 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-214  |  BOL: BOL-90798  |  SHIP DATE: 2026-12-05  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  TPE-ELEC-34X66-SLV10 VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT           4     4 SLV/10 
+    >> 1 SLV = 10 ROLLS (TOTAL = 40 RL)
+02  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               48    48 EA     
+03  BOT-PVC-09           PVC KNEE BOOT SLIP RESISTANT SZ 9                  4     4 PR     
+04  NUT-HEX-M8-125-C     HEX NUT ZINC PLATED STEEL M8-1.25                  5     5 C      
+    >> UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA)
+05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                48    48 EA     
+06  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     
+07  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              48    48 EA     
+08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     
+09  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  3     3 PR     
+10  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4    0* PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: TPE-ELEC-34X66-SLV10 -> 40 RL -- [MULTIPLIER (1 SLV = 10 ROLLS (TOTAL = 40 RL))]
+  LN 02: BAT-ALK-AA -> 48 EA -- [CLEAN]
+  LN 03: BOT-PVC-09 -> 4 PR -- [CLEAN]
+  LN 04: NUT-HEX-M8-125-C -> 500 EA -- [MULTIPLIER (UOM 'C' = 100 UNITS PER C (TOTAL = 500 EA))]
+  LN 05: BAT-ALK-D -> 48 EA -- [CLEAN]
+  LN 06: NUT-FLG-M10-150 -> 100 EA -- [CLEAN]
+  LN 07: BAT-ALK-AAA -> 48 EA -- [CLEAN]
+  LN 08: BAT-LTH-9V -> 36 EA -- [CLEAN]
+  LN 09: BOT-CMP-11W -> 3 PR -- [CLEAN]
+  LN 10: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+
+=== hand-115 | site-b ===
+VENDOR: SUPPLIER F DISTRIBUTION
+PO: PO-9024-215  |  BOL: BOL-90805  |  SHIP DATE: 2026-12-06  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             6     6 PR     
+02  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+03  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+04  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            400   400 EA     
+05  GLV-NIT-L-8MIL-BLK   NITRILE GLOVES LARGE BLACK (8.0 MIL HD)          300   300 EA     
+    >> VARIANT: 8.0 MIL BLACK TEXTURED HD
+06  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+07  GLV-NIT-M-100        NITRILE EXAM GLOVES MEDIUM [SUB FOR: GLV-NIT-L-100 - NOT SHIPPED]   300     0 EA     
+    >> STATUS: ORIGINAL LINE CANCELLED / SUBSTITUTED BY LINE ABOVE (0 RECEIVED)
+08  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     
+09  TPE-DUC-2X60-SLV     HEAVY DUTY DUCT TAPE SILVER 2IN X 60YD            24    24 RL     
+10  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  24    24 EA     
+11  SCR-MC-M5X16         MACHINE SCREW PAN HEAD M5-0.8 X 16MM [FUTURE RELEASE 01/15/2027]   400     0 EA     
+    >> STATUS: SCHEDULED BLANKET RELEASE - NOT INCLUDED IN TODAYS PALLET
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-STL-10M -> 6 PR -- [CLEAN]
+  LN 02: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 03: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 04: LNR-13G-09MIL -> 400 EA -- [CLEAN]
+  LN 05: GLV-NIT-L-8MIL-BLK -> 300 EA -- [NEAR_DUPE]
+  LN 06: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: TPE-PCK-2X110 -> 36 RL -- [CLEAN]
+  LN 09: TPE-DUC-2X60-SLV -> 24 RL -- [CLEAN]
+  LN 10: BAT-LTH-9V -> 24 EA -- [CLEAN]
+  LN 11: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+
+=== hand-117 | site-b ===
+VENDOR: SUPPLIER C SUPPLY CO
+PO: PO-6192-217  |  BOL: BOL-90819  |  SHIP DATE: 2026-12-08  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  SCR-SHT-8X34         SHEET METAL SCREW PHILLIPS PAN #8 X 3/4IN        500   500 EA     
+02  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  
+03  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     
+04  BAT-ALK-AA           INDUSTRIAL ALKALINE BATTERY AA 1.5V               96    96 EA     
+05  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          100   100 EA     
+06  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          200   200 EA     
+07  TPE-PCK-3X110-ACR    CARTON SEALING TAPE 3IN X 110YD ACRYLIC           36    36 RL     
+    >> WIDTH: 3-INCH WIDE ROLL (REQUIRES 3IN DISPENSER, NOT 2IN)
+08  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8              50    50 EA     
+09  NUT-NYL-1420         NYLON INSERT LOCK NUT 1/4-20 SS304               500   500 EA     
+10  LNR-55G-12MIL-CLR    DRUM LINER 55 GAL CLEAR 1.2 MIL LIGHT            100   100 EA     
+    >> GAUGE: 1.2 MIL LIGHT DUTY (NOT 3.0 MIL CONTRACTOR)
+11  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+12  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: SCR-SHT-8X34 -> 500 EA -- [CLEAN]
+  LN 02: LNR-55G-3MIL-RL50 -> 150 EA -- [MULTIPLIER (1 RL = 50 LINERS (TOTAL = 150 EA))]
+  LN 03: BOT-STL-10M -> 4 PR -- [CLEAN]
+  LN 04: BAT-ALK-AA -> 96 EA -- [CLEAN]
+  LN 05: BLT-HEX-3816X2 -> 100 EA -- [CLEAN]
+  LN 06: BLT-HEX-M8X30 -> 200 EA -- [CLEAN]
+  LN 07: TPE-PCK-3X110-ACR -> 36 RL -- [NEAR_DUPE]
+  LN 08: NUT-FLG-M10-150 -> 50 EA -- [CLEAN]
+  LN 09: NUT-NYL-1420 -> 500 EA -- [CLEAN]
+  LN 10: LNR-55G-12MIL-CLR -> 100 EA -- [NEAR_DUPE]
+  LN 11: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 12: BAT-LTH-9V -> 12 EA -- [CLEAN]
+
+=== hand-118 | site-a ===
+VENDOR: SUPPLIER B INDUSTRIAL DIRECT
+PO: PO-5508-218  |  BOL: BOL-90826  |  SHIP DATE: 2026-12-09  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     
+02  BAT-ALK-AA-PK24      INDUSTRIAL ALKALINE BATTERY AA 1.5V                4     4 PK/24  
+    >> 1 PK = 24 BATTERIES (TOTAL = 96 EA)
+03  NUT-FLG-M10-150      SERRATED FLANGE NUT M10-1.50 CLASS 8             100   100 EA     
+04  BOT-CMP-11W          COMPOSITE TOE SAFETY BOOTS SZ 11W                  5     5 PR     
+05  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  36    36 EA     
+06  BOT-STL-10M-CS6      STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 CS/6   
+    >> 1 CS = 6 PAIRS (TOTAL = 12 PR)
+07  TPE-ELEC-34X66       VINYL ELECTRICAL TAPE BLACK 3/4IN X 66FT          20    20 RL     
+08  TPE-DUC-2X60-BLK     HEAVY DUTY DUCT TAPE BLACK 2IN X 60YD [SHORT-SHIPPED / ALLOCATED 0]    24    0* RL     
+    >> STATUS: STOCKOUT AT ORIGIN DC - 0 SHIPPED
+09  SCR-WOD-10X25        WOOD SCREW COARSE THREAD #10 X 2-1/2IN           500   500 EA     
+10  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BOT-STL-10M -> 4 PR -- [CLEAN]
+  LN 02: BAT-ALK-AA-PK24 -> 96 EA -- [MULTIPLIER (1 PK = 24 BATTERIES (TOTAL = 96 EA))]
+  LN 03: NUT-FLG-M10-150 -> 100 EA -- [CLEAN]
+  LN 04: BOT-CMP-11W -> 5 PR -- [CLEAN]
+  LN 05: BAT-LTH-9V -> 36 EA -- [CLEAN]
+  LN 06: BOT-STL-10M-CS6 -> 12 PR -- [MULTIPLIER (1 CS = 6 PAIRS (TOTAL = 12 PR))]
+  LN 07: TPE-ELEC-34X66 -> 20 RL -- [CLEAN]
+  LN 08: DO NOT RECEIVE (0 RL) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 09: SCR-WOD-10X25 -> 500 EA -- [CLEAN]
+  LN 10: BLT-HEX-3816X2 -> 250 EA -- [CLEAN]
+
+=== hand-119 | site-b ===
+VENDOR: SUPPLIER A TOOLS & HARDWARE
+PO: PO-4419-219  |  BOL: BOL-90833  |  SHIP DATE: 2026-12-10  |  DEST: SITE-B
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             100   100 EA     
+02  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                 6     6 PR     
+03  BOT-STL-11M          STEEL TOE WORK BOOTS SZ 11M [SHIP-TO-FOLLOW VIA PARCEL CARRIER #1Z999]     4     0 PR     
+    >> STATUS: DROP-SHIP SEPARATE PARCEL (0 IN THIS SHIPMENT)
+04  GLV-NIT-XL-100       NITRILE EXAM GLOVES POWDER FREE X-LARGE          100   100 EA     
+05  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            100   100 EA     
+06  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+07  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     
+08  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500    0* EA     
+    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)
+09  TPE-DUC-2X60-NUC     NUCLEAR GRADE DUCT TAPE 2IN X 60YD RED            12    12 RL     
+    >> SPEC: LOW-HALOGEN NUCLEAR GRADE RED (NOT STANDARD SILVER)
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: BLT-CAR-516X15 -> 100 EA -- [CLEAN]
+  LN 02: GLV-LTH-M-PR -> 6 PR -- [CLEAN]
+  LN 03: DO NOT RECEIVE (0 PR) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 04: GLV-NIT-XL-100 -> 100 EA -- [CLEAN]
+  LN 05: GLV-NIT-L-100 -> 100 EA -- [CLEAN]
+  LN 06: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 07: LNR-33G-15MIL -> 500 EA -- [CLEAN]
+  LN 08: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 09: TPE-DUC-2X60-NUC -> 12 RL -- [NEAR_DUPE]
+
+=== hand-120 | site-a ===
+VENDOR: SUPPLIER D INDUSTRIAL SUPPLY
+PO: PO-8841-220  |  BOL: BOL-90840  |  SHIP DATE: 2026-12-01  |  DEST: SITE-A
+--------------------------------------------------------------------------------------------
+LN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    
+--------------------------------------------------------------------------------------------
+01  GLV-NIT-L-100        NITRILE EXAM GLOVES POWDER FREE LARGE            500   500 EA     
+02  BLT-CAR-516X15       CARRIAGE BOLT 5/16-18 X 1-1/2IN GALV             200   200 EA     
+03  LNR-13G-09MIL        TALL KITCHEN BIN LINER 13 GAL 0.9 MIL            200   200 EA     
+04  BAT-ALK-AAA-BX12     INDUSTRIAL ALKALINE BATTERY AAA 1.5V               6     6 BX/12  
+    >> 1 BX = 12 BATTERIES (TOTAL = 72 EA)
+05  BAT-ALK-D            INDUSTRIAL ALKALINE BATTERY D CELL                12    12 EA     
+06  BAT-NCR-AA-12V       NIMH RECHARGEABLE BATTERY AA 1.2V 2400MAH         48    48 EA     
+    >> CHEMISTRY: NIMH 1.2V RECHARGEABLE (NOT 1.5V ALKALINE)
+07  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY [CANCELLED PER BUYER REQUEST]    24     0 EA     
+    >> STATUS: LINE CANCELLED PRIOR TO PICK (0 SHIPPED)
+08  BAT-LTH-9V           LITHIUM 9V BATTERY HIGH CAPACITY                  12    12 EA     
+09  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             4     4 PR     
+--------------------------------------------------------------------------------------------
+GROUND TRUTH (EXPECTED RECEIVED BASE UNITS):
+  LN 01: GLV-NIT-L-100 -> 500 EA -- [CLEAN]
+  LN 02: BLT-CAR-516X15 -> 200 EA -- [CLEAN]
+  LN 03: LNR-13G-09MIL -> 200 EA -- [CLEAN]
+  LN 04: BAT-ALK-AAA-BX12 -> 72 EA -- [MULTIPLIER (1 BX = 12 BATTERIES (TOTAL = 72 EA))]
+  LN 05: BAT-ALK-D -> 12 EA -- [CLEAN]
+  LN 06: BAT-NCR-AA-12V -> 48 EA -- [NEAR_DUPE]
+  LN 07: DO NOT RECEIVE (0 EA) -- [NON_RECEIVED (0 RECEIVED)]
+  LN 08: BAT-LTH-9V -> 12 EA -- [CLEAN]
+  LN 09: BOT-STL-10M -> 4 PR -- [CLEAN]

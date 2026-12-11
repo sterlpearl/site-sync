@@ -1,0 +1,64 @@
+{
+  "id": "hand-112",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VENDOR: SUPPLIER B INDUSTRIAL DIRECT\nPO: PO-5508-212  |  BOL: BOL-90784  |  SHIP DATE: 2026-12-03  |  DEST: SITE-A\n--------------------------------------------------------------------------------------------\nLN  ITEM / SKU           DESCRIPTION                                      ORD   SHP UOM    \n--------------------------------------------------------------------------------------------\n01  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     \n02  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     \n03  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     \n04  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     \n05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     \n06  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                 6     6 PR     \n07  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          200   200 EA     \n08  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     \n    >> VARIANT: 3.0 MIL EXAM GRADE (NOT 8.0 MIL HEAVY INDUSTRIAL)\n09  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  \n    >> 1 RL = 50 LINERS (TOTAL = 150 EA)\n10  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     \n11  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                20    20 PR     \n12  NUT-NYL-3816         NYLON INSERT LOCK NUT 3/8-16 SS304 [REPLACED BY: NUT-NYL-3816-Z]   500    0* EA     \n    >> STATUS: SUPERSEDED SKU LINE - SEE REPLACEMENT LINE BELOW (0 RECEIVED)\n--------------------------------------------------------------------------------------------",
+  "expected": [
+    {
+      "rawText": "01  LNR-33G-15MIL        CAN LINER TRASH BAG 33 GAL 1.5 MIL CLEAR         500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "02  BLT-HEX-3816X2       HEX HEAD BOLT 3/8-16 X 2IN GRADE 5 ZINC          250   250 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "03  BOT-STL-10M          STEEL TOE WORK BOOTS WATERPROOF SZ 10M             2     2 PR     ",
+      "sku": "SKU-43",
+      "quantity": 2
+    },
+    {
+      "rawText": "04  BAT-ALK-AAA          INDUSTRIAL ALKALINE BATTERY AAA 1.5V              24    24 EA     ",
+      "sku": "SKU-116",
+      "quantity": 6
+    },
+    {
+      "rawText": "05  TPE-PCK-2X110        CLEAR CARTON SEALING TAPE 2IN X 110YD             36    36 RL     ",
+      "sku": "SKU-84",
+      "quantity": 36
+    },
+    {
+      "rawText": "06  GLV-LTH-M-PR         LEATHER WORK GLOVES COWHIDE MEDIUM                 6     6 PR     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "07  BLT-HEX-M8X30        HEX CAP SCREW BOLT M8-1.25 X 30MM GR8.8          200   200 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "08  GLV-NIT-L-3MIL       NITRILE GLOVES LARGE BLUE (3.0 MIL LIGHT DUTY)   500   500 EA     ",
+      "sku": null,
+      "quantity": null
+    },
+    {
+      "rawText": "09  LNR-55G-3MIL-RL50    HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL               3     3 RL/50  ",
+      "sku": "SKU-29",
+      "quantity": 6
+    },
+    {
+      "rawText": "10  LNR-55G-3MIL         HEAVY DUTY DRUM LINER 55 GAL 3.0 MIL BLACK       100   100 EA     ",
+      "sku": "SKU-29",
+      "quantity": 4
+    },
+    {
+      "rawText": "11  GLV-CUT5-L-PR        ANSI A5 CUT RESISTANT GLOVES LARGE                20    20 PR     ",
+      "sku": "SKU-82",
+      "quantity": 20
+    }
+  ],
+  "notes": "Traps: near dupe x1, multiplier x1, non received x1"
+}
