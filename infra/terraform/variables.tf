@@ -168,6 +168,12 @@ variable "github_repository" {
   default     = "sterlpearl/site-sync"
 }
 
+variable "github_immutable_subject_prefix" {
+  description = "The repository's immutable OIDC subject prefix (repo:owner@id/repo@id), from `gh api repos/OWNER/REPO/actions/oidc/customization/sub`, field sub_claim_prefix. Empty if the repository uses classic subjects."
+  type        = string
+  default     = "repo:sterlpearl@343559264/site-sync@1458984206"
+}
+
 variable "github_environment" {
   description = "GitHub environment the deploy job runs in. Only that environment's jobs can assume the role, so its required reviewers are the approval gate."
   type        = string
