@@ -150,8 +150,28 @@ spec:
 YAML
   cloud_kubectl wait --for=condition=Ready "pod/$cloud_forwarder" --timeout=120s >/dev/null ||
     { cloud_kubectl describe pod "$cloud_forwarder" >&2; cloud_log "the forwarding pod didn't start"; return 1; }
-  cloud_kubectl port-forward "pod/$cloud_forwarder" "$cloud_tunnel_port:5432" >build/cloud-tunnel.log 2>&1 &
+  cloud_eks_port_forward
+}
+
+cloud_eks_port_forward() {
+  cloud_kubectl port-forward "pod/$cloud_forwarder" "$cloud_tunnel_port:5432" >>build/cloud-tunnel.log 2>&1 &
   cloud_tunnel_pid=$!
+}
+
+# kubectl port-forward is one stream through the Kubernetes API, and it ends when the network
+# blips (an address change, a dropped Wi-Fi link). The pod keeps running, so start a new stream.
+cloud_eks_tunnel_alive() {
+  [[ -z $cloud_forwarder ]] && return 0
+  kill -0 "$cloud_tunnel_pid" 2>/dev/null && nc -z 127.0.0.1 "$cloud_tunnel_port" 2>/dev/null && return 0
+  cloud_log "The port forward dropped; starting it again"
+  kill "$cloud_tunnel_pid" 2>/dev/null || true
+  cloud_eks_port_forward
+  local _
+  for _ in $(seq 1 30); do
+    nc -z 127.0.0.1 "$cloud_tunnel_port" 2>/dev/null && return 0
+    sleep 1
+  done
+  cloud_log "couldn't restart the port forward"; return 1
 }
 
 cloud_close() {
@@ -175,6 +195,7 @@ cloud_psql() {
     docker compose exec -T postgres psql -U sitesync -d sitesync -At -v ON_ERROR_STOP=1 "$@"
     return
   fi
+  cloud_eks_tunnel_alive || return 1
   # The token is a password for 15 minutes; it goes to psql through the environment, not argv.
   PGPASSWORD=$(cloud_aws rds generate-db-auth-token --hostname "$cloud_db_host" --port 5432 --username drill_reader) \
     docker run --rm -i -e PGPASSWORD postgres:16-alpine \
