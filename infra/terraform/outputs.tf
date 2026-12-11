@@ -75,6 +75,11 @@ output "vpc_id" {
   value = aws_vpc.main.id
 }
 
+output "vpc_cidr" {
+  description = "The VPC's range. scripts/lib/cloud.sh lets its EKS database forwarder reach Postgres in it."
+  value       = aws_vpc.main.cidr_block
+}
+
 output "queue_name" {
   value = aws_sqs_queue.events.name
 }

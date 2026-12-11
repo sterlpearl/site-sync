@@ -143,7 +143,9 @@ You also need `kubectl` and `helm` (v4): `brew install kubectl helm`.
    ```
 7. **Cut over ingest-api:** set `ingest_weights = { ecs = 90, eks = 10 }` and apply, run `CLOUD=aws scripts/drill-outage.sh`, then `{ ecs = 0, eks = 100 }` and run it again. **Rollback** is `{ ecs = 100, eks = 0 }` and one apply.
 
-The processor stays on ECS for now: the drills reach RDS through ECS Exec on it (ADR 0015, step 3).
+8. **Move the processor** (ADR 0015, step 3): the chart already runs one on EKS, next to ECS's (safe: idempotent writes, the alert advisory lock). Set `processor_desired_count = 0` and apply. Rollback is `processor_desired_count = 1`.
+
+The drills follow the processor. `scripts/lib/cloud.sh` reaches RDS through ECS Exec while ECS has a processor task, and otherwise through `kubectl port-forward` to a short-lived socat pod in the cluster, with a network policy that lets only that pod reach Postgres; both go when the drill ends. `fleet-rehearsal.sh` restarts ingest-api wherever it runs, copying `ingest-extra-config` into the cluster first. For the scale test's processor CPU on EKS, sample `kubectl --context site-sync-eks -n site-sync top pod` (metrics-server); CloudWatch has no per-pod CPU without Container Insights.
 
 **Day to day:**
 - Dashboard: `kubectl --context site-sync-eks -n site-sync port-forward deploy/event-processor 18080:8080`, then `http://localhost:18080/dashboard`.

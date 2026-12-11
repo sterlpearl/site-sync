@@ -121,15 +121,13 @@ if [[ $CLOUD == local ]]; then
   FLEET_SITES_YML="$work/fleet-sites.yml" compose_fleet up -d ingest-api toxiproxy >/dev/null
   upstream=ingest-api:8443
 else
-  log "Adding the fleet's sites to the ingest-extra-config secret and redeploying ingest-api"
+  log "Adding the fleet's sites to the ingest-extra-config secret and restarting ingest-api"
   python3 -c 'import json,sys
 print(json.dumps({"ingest": {"sites": sys.argv[1].split(",") + [l.strip() for l in open(sys.argv[2]) if l.strip()]}}))' \
     "$cloud_site_ids" "$state/sites.txt" >"$work/ingest-config.json"
   cloud_aws secretsmanager put-secret-value --secret-id "$cloud_ingest_config_arn" \
     --secret-string "file://$work/ingest-config.json" >/dev/null
-  cloud_aws ecs update-service --cluster "$cloud_cluster" --service ingest-api --force-new-deployment >/dev/null
-  cloud_aws ecs wait services-stable --cluster "$cloud_cluster" --services ingest-api ||
-    fail "ingest-api didn't become stable with the fleet's sites"
+  cloud_restart_ingest || fail "ingest-api didn't become ready with the fleet's sites"
   compose_fleet up -d toxiproxy >/dev/null
   upstream=$(cloud_ingest_upstream)
 fi
