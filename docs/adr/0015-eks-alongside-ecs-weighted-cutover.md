@@ -1,6 +1,6 @@
 # ADR 0015: EKS alongside ECS, with a weighted cutover
 
-- **Status:** Accepted for the test environment (2026-12-10). Step 1 (this design, the Terraform, the chart and the deploy workflow) is written and checked by CI (`terraform validate`, `helm lint`, `helm template`), but nothing is applied. "What we'd change for production" below lists what this design trades away to stay cheap and short-lived.
+- **Status:** Accepted for the test environment (2026-12-10). Steps 1 to 3 done: applied and run on 2026-12-11 (results below), then destroyed. "What we'd change for production" below lists what this design trades away to stay cheap and short-lived.
 - **Date:** 2026-12-05
 - **Spec:** section 7.2
 - **Issue:** #33
@@ -40,6 +40,20 @@ Deploys roll ingest-api one pod at a time with `maxUnavailable: 0`, and the name
 1. **Step 1 (this ADR):** Terraform, chart, bootstrap script and deploy workflow, checked by CI. Nothing applied.
 2. **Step 2, ingest-api:** apply with `enable_eks`, bootstrap, deploy. With the weights at 100/0, check that the EKS target group shows healthy pods. Then 90/10 and 0/100, running `CLOUD=aws scripts/drill-outage.sh` at each. Then rehearse the rollback (100/0) during a drill. Verify on the way: Pod Identity credentials through the Micronaut AWS client, and kubelet probes with the default-deny policy.
 3. **Step 3, event-processor and the drills:** `cloud.sh` gets a `CLOUD=aws` path through `kubectl port-forward` (a small forwarding pod for RDS), and `fleet-rehearsal.sh` restarts ingest-api with `kubectl rollout restart` after it changes the known sites (it does `ecs update-service --force-new-deployment` today). Then move the processor and rerun scenario 1 of the scale test, which also answers #27 a third way: does ingest-api scale out on CPU before it runs out of memory?
+
+## Results (2026-12-11, us-east-1)
+
+- **Step 2, ingest-api:** the outage drill passed at 100/0 (ECS), 90/10 and 0/100, and with a rollback from 0/100 to 100/0 applied during the cut. Each time, Site A caught up within 67s of reconnecting and all 20 SKUs matched. The load balancer's request counts show the split taking effect. Pod Identity and the default-deny network policies worked as designed; kubelet probes weren't affected.
+- **Step 3, event-processor:** moved by setting ECS's count to 0. The drill, now reaching RDS through a socat pod and `kubectl port-forward`, passed.
+- **Scale-test scenario 1 on EKS** (200 sites, 1 scan/s each, 15 minutes): 179,490 scans acknowledged and stored, none lost, nothing in the DLQ. The oldest queue message stayed at or under 1s (ECS: 111s), and peak queue depth was 1,489 (ECS: 13,198). The processor isn't capped on EKS (a 250m request, no CPU limit; median 202m, peak 489m), so this isn't a like-for-like comparison with ECS's 0.25 vCPU.
+- **#27, a third way:** ingest-api scaled out on CPU before memory ran short. CPU reached 188% of its request when scanning started and the autoscaler went from 2 to 4 pods within about 36s; memory peaked at 247 Mi of 512 Mi, with no restarts.
+
+Found on the way, fixed in the same PR:
+- The deploy role trusted only GitHub's classic OIDC subject (`repo:owner/repo`); this repository's tokens carry the immutable form (`repo:owner@id/repo@id`). The trust policy accepts both (`github_immutable_subject_prefix`).
+- The image scan check: buildx's provenance attestation made each tag an image index, which ECR's basic scan doesn't cover, and the check ran before the scan existed. Images are pushed with `--provenance=false`, and the check waits for the scan to appear.
+- Helm 4 creates test pods with a server-side apply, so the deployer's Role needs `patch` on pods. A failed smoke test on a first install has no revision to roll back to; the workflow now says so instead of failing again.
+- The drills' SSM tunnel plugin outlived each drill and kept the port; `kubectl port-forward` ends whenever the network blips, so the drills restart it.
+- One `tf apply` of the whole environment outlasts the 15-minute credentials `aws login` hands to the Terraform container (EKS and RDS take longer). If it stops with `ExpiredToken`, wait for the resources with the AWS CLI, `terraform untaint` them, and apply again.
 
 ## What we'd change for production
 

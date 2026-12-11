@@ -37,11 +37,16 @@ data "aws_iam_policy_document" "github_deploy_assume" {
       values   = ["sts.amazonaws.com"]
     }
     # The environment, not a branch: a job gets this subject only after the environment's
-    # protection rules (reviewers, allowed branches) pass.
+    # protection rules (reviewers, allowed branches) pass. Both subject formats: the classic
+    # repo:owner/repo, and the immutable repo:owner@id/repo@id that GitHub uses for repositories
+    # with immutable subjects on (the repo's actions/oidc/customization/sub shows which).
     condition {
       test     = "StringEquals"
       variable = "${local.github_oidc_url}:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.github_environment}"]
+      values = compact([
+        "repo:${var.github_repository}:environment:${var.github_environment}",
+        var.github_immutable_subject_prefix == "" ? "" : "${var.github_immutable_subject_prefix}:environment:${var.github_environment}",
+      ])
     }
   }
 }

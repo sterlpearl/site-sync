@@ -184,6 +184,20 @@ The environment was up about 5½ hours in two parts, most of it idle while waiti
 ### Cost
 The environment was up about 4 hours, with ingest-api at 1 vCPU for the last 2. The estimate is about $2: SQS requests for about 900k messages, the ALB, Fargate and RDS by the hour, and RDS burst CPU credits. Cost Explorer lags by about a day, so check it then. `terraform destroy` removed all 49 resources, and the SSM token parameters were deleted.
 
+## Scenario 1 on EKS (2026-12-11 UTC, issue #33)
+
+ADR 0015's step 3: both services on EKS (ingest-api at weight 0/100, the ECS processor at 0), the cluster's two `t4g.medium` nodes, RDS `db.t4g.micro`. 200 sites × 1 scan/s for 900s.
+
+| | EKS | ECS (2026-11-20) |
+|---|---|---|
+| Scans acknowledged / stored | 179,490 / 179,490 | 179,506 / 179,506 |
+| Oldest message in the queue | ≤ 1s | 111s |
+| Peak queue depth | 1,489 | 13,198 |
+| Processor CPU | median 202m, peak 489m (250m request, no limit) | 60% of 0.25 vCPU (hard) |
+| ingest-api | 2 → 4 pods on CPU (188% of request at the start), memory peak 247 of 512 Mi, no restarts | 1 task, 16% CPU |
+
+It passed: nothing lost, nothing in the DLQ, and the oldest message well under 60s. The processor's gain is mostly that it isn't capped at 0.25 vCPU on EKS, so read this as "the move doesn't cost anything", not "EKS is faster". For #27, ingest-api scaled out on CPU long before memory ran short. The operator's network changed address mid-run; edges refused for about a minute caught up afterwards, which is why the peak edge backlog (21,335) is higher than the queue's.
+
 ## One-apply check (2026-12-07/08 UTC, after tokens were removed)
 
 The first session since sites stopped using tokens (ADR 0013 amendment 4). It followed the Terraform README from an empty state: the load balancer's wildcard certificate was issued and imported before anything existed, the image repositories were created and the images pushed, and then one `tf apply` created the other 56 resources with mutual TLS on. No second apply was needed.

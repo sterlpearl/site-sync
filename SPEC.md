@@ -499,7 +499,7 @@ The edges stay local, and their Toxiproxy proxy points at the load balancer inst
 
 ### 7.2 EKS alongside ECS (`enable_eks`)
 
-The same services on Amazon EKS, in the same Terraform as 7.1 and sharing its VPC, queue, database and load balancer (ADR 0015). Off unless `enable_eks`; ECS stays the default and the fallback. Nothing has been applied, and applying needs the owner's approval each time.
+The same services on Amazon EKS, in the same Terraform as 7.1 and sharing its VPC, queue, database and load balancer (ADR 0015). Off unless `enable_eks`; ECS stays the default and the fallback. Applied and cut over once, on 2026-12-11 (ADR 0015, "Results"); applying needs the owner's approval each time.
 
 - **Cluster:** EKS (`eks_version`), access entries only, API endpoint public but limited to `eks_api_cidrs`. Upgrade policy `STANDARD`, so it never bills extended support.
 - **Nodes:** one managed node group, 2 × `t4g.medium` ARM64, in the public subnets with public IPs (no NAT gateway, as 7.1). IMDSv2 with a hop limit of 1, so pods can't use the node's role.
@@ -589,7 +589,7 @@ Eval suite (M8.5), in `intake-service/evals/`:
   - Pull requests from forks get no secrets, so they skip it too. The workflow never uses `pull_request_target`.
   - No nightly or scheduled run: each run costs about $1, and an idle repo should cost nothing. A model change shows up on the next intake PR, or in a run started by hand.
 
-Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); the EKS cutover (7.2, ADR 0015 steps 2 and 3; not yet); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (not yet). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
+Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); the EKS cutover (7.2, ADR 0015 steps 2 and 3; done 2026-12-11); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (not yet). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 
 ## 9. Decisions (write these up as ADRs)
 
