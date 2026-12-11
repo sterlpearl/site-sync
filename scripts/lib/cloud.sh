@@ -155,7 +155,12 @@ YAML
 }
 
 cloud_close() {
-  [[ -n $cloud_tunnel_pid ]] && kill "$cloud_tunnel_pid" 2>/dev/null || true
+  if [[ -n $cloud_tunnel_pid ]]; then
+    kill "$cloud_tunnel_pid" 2>/dev/null || true
+    # The CLI's session-manager-plugin outlives it (it's reparented, not a child we can find), and
+    # would keep the port, so the next drill's tunnel couldn't bind it: stop whatever listens there.
+    lsof -t -iTCP:"$cloud_tunnel_port" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
+  fi
   cloud_tunnel_pid=""
   if [[ -n $cloud_forwarder ]]; then
     cloud_kubectl delete pod,networkpolicy "$cloud_forwarder" --ignore-not-found --wait=false >/dev/null 2>&1 || true
