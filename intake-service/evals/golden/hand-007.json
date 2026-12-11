@@ -1,0 +1,39 @@
+{
+  "id": "hand-007",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "CLEANPRO JANITORIAL\nSlip: CP-8812 | Site A\n\n3 roll Bin liners, black, 30 L\n1 box  Bin liners, black, heavy duty, 120 L\n4 pk   Microfibre cloths, blue",
+  "expected": [
+    {
+      "rawText": "3 roll Bin liners, black, 30 L",
+      "sku": "SKU-142",
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "roll",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "1 box  Bin liners, black, heavy duty, 120 L",
+      "sku": "SKU-28",
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "box",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "4 pk   Microfibre cloths, blue",
+      "sku": "SKU-152",
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "pack",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Ambiguous units - \"1 roll\" vs \"1 box\" of bin liners counted in rolls of 50/25"
+}

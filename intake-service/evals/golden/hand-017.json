@@ -1,0 +1,24 @@
+{
+  "id": "hand-017",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "CONTINENTAL OFFICE & LAB\nDelivery Slip #COL-512 | Site A\n\n10 rm  Copy paper, A4, 80 gsm\n2 ea   Toner cartridge, laser, black\nBack-ordered: 3 cs Nitrile gloves, powder-free, medium (case/10)\n12 cartons total",
+  "expected": [
+    {
+      "rawText": "10 rm  Copy paper, A4, 80 gsm",
+      "sku": "SKU-113",
+      "quantity": 10
+    },
+    {
+      "rawText": "2 ea   Toner cartridge, laser, black",
+      "sku": "SKU-190",
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "each",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Total/summary lines that look like items - \"Back-ordered: 3 cs...\" and \"12 cartons total\""
+}

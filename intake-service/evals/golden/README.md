@@ -47,7 +47,11 @@ fails if the committed files differ from what the script generates.
 
 ## Hand-written cases: `hand-NNN.json`
 
-About 20 hard cases, written by a person. No LLM writes them (SPEC 9.18), so none are here yet.
+20 hard cases, written by a person. No LLM writes them (SPEC 9.18). The person writes them in
+plain text in [`../hand-cases.txt`](../hand-cases.txt) (format and catalog help in
+[`../hand-cases-worksheet.md`](../hand-cases-worksheet.md)); each `hand-NNN.json` is that text
+converted word for word, with `fields` added only where the line states them clearly. Change a case in
+`hand-cases.txt` first, then here.
 The spec's categories:
 
 - **Near-duplicate SKUs:** items that differ only by size, colour or pack (for example nitrile

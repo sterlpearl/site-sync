@@ -1,0 +1,44 @@
+{
+  "id": "hand-001",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "APEX INDUSTRIAL SUPPLY\nPACKING SLIP #88412\nDate: 2026-12-08\nShip To: Site A - Receiving Dock 2\n\nQTY   UOM    ITEM DESCRIPTION\n3     cs     Gloves, Nitrile PF, XL (10bx/cs)\n2     box    Hex Nut ZP M10 (100/bx)\n1     cs     Nyloc Nut Zinc M10 (10bx/cs)\n4     bdl    Carton 600x400x400mm DW (15/bdl)\n\nFreight Charge: $28.00",
+  "expected": [
+    {
+      "rawText": "3     cs     Gloves, Nitrile PF, XL (10bx/cs)",
+      "sku": "SKU-77",
+      "quantity": 30,
+      "fields": {
+        "count": 3,
+        "unit": "case",
+        "packSize": 10
+      }
+    },
+    {
+      "rawText": "2     box    Hex Nut ZP M10 (100/bx)",
+      "sku": "SKU-133",
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "box",
+        "packSize": 100
+      }
+    },
+    {
+      "rawText": "1     cs     Nyloc Nut Zinc M10 (10bx/cs)",
+      "sku": "SKU-25",
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
+    },
+    {
+      "rawText": "4     bdl    Carton 600x400x400mm DW (15/bdl)",
+      "sku": "SKU-99",
+      "quantity": 60
+    }
+  ],
+  "notes": "Near-duplicate SKUs - abbreviated sizes (med vs XL), hex vs nylon lock nuts, and single vs double wall boxes"
+}

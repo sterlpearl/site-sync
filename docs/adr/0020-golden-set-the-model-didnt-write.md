@@ -1,6 +1,6 @@
 # ADR 0020: A golden set the model didn't write
 
-- **Status:** Accepted (the hand-written cases are not in yet)
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Spec:** sections 8 (M8.5), 9.18
 
@@ -15,7 +15,7 @@ But test data written by a model tends to share that model's blind spots. It phr
 The golden set has two parts, and no model writes either.
 
 1. **A seeded generator** (`intake-service/evals/generate.ts`, `npm run golden`) writes 80 synthetic documents from the catalog with a fixed seed, so it produces the same set every time. It varies headers and footers (dates, PO numbers, freight, tax and totals), abbreviations, typos, word order, capitals, units, cases and dozens, and items with no catalog match. Each expected SKU and quantity comes from what the script chose to write, never from intake's own parsing or matching code, so the set can grade that code.
-2. **Hand-written hard cases** cover what a generator won't think of: messy real-world phrasing, near-miss products, conflicting pack sizes, and lines that look like products but aren't. These are not written yet; the first runs used the 80 generated cases only.
+2. **Hand-written hard cases** cover what a generator won't think of: messy real-world phrasing, near-miss products, conflicting pack sizes, and lines that look like products but aren't. There are 20 (`hand-NNN.json`), written by a person in plain text (`evals/hand-cases.txt`) and converted word for word: near-duplicate SKUs, ambiguous units, numbers inside descriptions, and total or back-order lines that look like items. The first runs (2026-12-10) used the 80 generated cases only; the hand-written ones were added on 2026-12-11.
 
 Each case records the expected lines and fields, and the report says how many of each kind it ran.
 
@@ -33,4 +33,4 @@ They're fast to make, but the eval would partly measure how well the model agree
 
 - **Cost:** less natural variety in phrasing than a model would produce. The hand-written cases are meant to make up some of it.
 - **Cost:** a generator to maintain alongside the catalog.
-- **Not done yet:** about 20 hand-written cases. Until they exist, the eval shows that intake handles the patterns the generator knows, not that it handles real suppliers' documents.
+- **Still small:** 20 hand-written cases (58 lines) and no false accepts on any of them. That shows intake handles these traps, not that it handles every real supplier's slip. They didn't show where errors start, so the threshold stays at its cautious default (ADR 0018) until harder cases do.

@@ -1,0 +1,39 @@
+{
+  "id": "hand-013",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "CHEMSAFE & PACKAGING\nSlip #CS-3019 | Deliver to: Site A\n\n5 pk   Zip-lock bags, 4 mil, 100 x 150 mm (pack of 100)\n6 pr   Chemical-resistant gloves, nitrile, 330 mm, medium\n2 rl   Floor marking tape, 50 mm x 33 m, yellow",
+  "expected": [
+    {
+      "rawText": "5 pk   Zip-lock bags, 4 mil, 100 x 150 mm (pack of 100)",
+      "sku": "SKU-103",
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "pack",
+        "packSize": 100
+      }
+    },
+    {
+      "rawText": "6 pr   Chemical-resistant gloves, nitrile, 330 mm, medium",
+      "sku": "SKU-5",
+      "quantity": 6,
+      "fields": {
+        "count": 6,
+        "unit": "pair",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "2 rl   Floor marking tape, 50 mm x 33 m, yellow",
+      "sku": "SKU-89",
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "roll",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Numbers inside description - 4 mil thickness, 100x150 mm, pack of 100, and 330 mm glove length"
+}

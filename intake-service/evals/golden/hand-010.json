@@ -1,0 +1,24 @@
+{
+  "id": "hand-010",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "BUILDERS HARDWARE DEPOT\nDelivery #BHD-602 | Site B\n\n5 box  Wood screws, 3.5 x 25 mm\n1 cs   Cable ties, black, nylon, 100 mm (10x100)",
+  "expected": [
+    {
+      "rawText": "5 box  Wood screws, 3.5 x 25 mm",
+      "sku": "SKU-17",
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "box",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "1 cs   Cable ties, black, nylon, 100 mm (10x100)",
+      "sku": "SKU-119",
+      "quantity": 10
+    }
+  ],
+  "notes": "Ambiguous units - \"5 box\" of wood screws (unit is box of 200, case size 10)"
+}

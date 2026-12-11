@@ -1,0 +1,29 @@
+{
+  "id": "hand-020",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "EASTERN HARDWARE & SAFETY\nOrder #EHS-3391 | Ship to: Site B\n\n3 pr   Safety boots, steel toe, size 9\n1 cs   High-visibility vest, orange, L (10/cs)\nTotal packages: 4\nBackorder: 10 ea Storage bin, stackable, red, small",
+  "expected": [
+    {
+      "rawText": "3 pr   Safety boots, steel toe, size 9",
+      "sku": "SKU-42",
+      "quantity": 3,
+      "fields": {
+        "count": 3,
+        "unit": "pair",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "1 cs   High-visibility vest, orange, L (10/cs)",
+      "sku": "SKU-38",
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
+    }
+  ],
+  "notes": "Total/summary lines that look like items - \"Total packages: 4\" and \"Backorder: 10 ea...\""
+}

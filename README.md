@@ -231,7 +231,7 @@ Receipts reach a site only when ingest-api knows where intake is and the edges p
 
 `scripts/drill-intake.sh` runs against whichever intake `COMPOSE_PROFILES` picks, with the fake model (no key, no cost). It submits a packing slip for Site A while Site A is cut off, checks the READY receipts wait, restores the link, and checks each receipt was applied exactly once and Site A's on-hand matches the cloud's.
 
-The eval runs a golden set of 80 documents (320 lines) through an implementation's API with the real model, and reports false accepts, coverage, review rate, field accuracy, cost and latency, with a threshold sweep. Each run costs about $1.
+The eval runs a golden set of 100 documents (378 lines: 80 generated, 20 hand-written) through an implementation's API with the real model, and reports false accepts, coverage, review rate, field accuracy, cost and latency, with a threshold sweep. Each run costs about $1.
 
 ```sh
 cd intake-service && npm run eval            # TypeScript; starts its own database
@@ -354,7 +354,7 @@ docs/adr/          architecture decisions
 17. [Receipts go through ingest-api](docs/adr/0017-receipts-go-through-ingest-api.md)
 18. [Set the threshold by false accepts, not accuracy](docs/adr/0018-threshold-by-false-accepts.md)
 19. [Arithmetic and IDs in code, not in the model](docs/adr/0019-arithmetic-and-ids-in-code.md)
-20. [A golden set the model didn't write](docs/adr/0020-golden-set-the-model-didnt-write.md) (the hand-written cases aren't in yet)
+20. [A golden set the model didn't write](docs/adr/0020-golden-set-the-model-didnt-write.md)
 21. [Edge SQLite work on platform threads, with no in-process write lock (for now)](docs/adr/0021-edge-sqlite-on-platform-threads.md)
 22. [Two intake implementations behind one contract](docs/adr/0022-two-intake-implementations-one-contract.md)
 23. [Each intake implementation owns its schema](docs/adr/0023-each-intake-owns-its-schema.md)

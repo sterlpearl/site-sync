@@ -1,0 +1,39 @@
+{
+  "id": "hand-006",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "OFFICE & SITE ESSENTIALS\nPacking Slip #33219\nShip To: Site B\n\n4 box  Hex nuts, zinc, M6\n2 ctn  Copy paper, A4, 80 gsm\n5 pk   Ballpoint pens, blue",
+  "expected": [
+    {
+      "rawText": "4 box  Hex nuts, zinc, M6",
+      "sku": "SKU-131",
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "box",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "2 ctn  Copy paper, A4, 80 gsm",
+      "sku": "SKU-113",
+      "quantity": 10,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "5 pk   Ballpoint pens, blue",
+      "sku": "SKU-165",
+      "quantity": 5,
+      "fields": {
+        "count": 5,
+        "unit": "pack",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Ambiguous units - \"4 box\" of hex nuts counted by box of 100, and \"2 ctn\" of copy paper"
+}

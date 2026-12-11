@@ -1,0 +1,39 @@
+{
+  "id": "hand-005",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VALLEY PACKAGING & SUPPLIES\nOrder Ref: 55102 | Destination: Site A\n\n2 cs   Masking Tape 24mm x 50m (48 rls)\n1 cs   Tape Packing Brown 48mmx100m (36)\n3 cs   Batt Alkaline AAA 4pk (12pks/cs)\n2 pk   Batt Rech NiMH AAA 4pk",
+  "expected": [
+    {
+      "rawText": "2 cs   Masking Tape 24mm x 50m (48 rls)",
+      "sku": "SKU-86",
+      "quantity": 96,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 48
+      }
+    },
+    {
+      "rawText": "1 cs   Tape Packing Brown 48mmx100m (36)",
+      "sku": "SKU-85",
+      "quantity": 36,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 36
+      }
+    },
+    {
+      "rawText": "3 cs   Batt Alkaline AAA 4pk (12pks/cs)",
+      "sku": "SKU-116",
+      "quantity": 36
+    },
+    {
+      "rawText": "2 pk   Batt Rech NiMH AAA 4pk",
+      "sku": "SKU-15",
+      "quantity": 2
+    }
+  ],
+  "notes": "Near-duplicate SKUs - masking tape widths and alkaline vs rechargeable NiMH batteries"
+}

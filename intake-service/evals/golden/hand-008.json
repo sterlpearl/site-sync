@@ -1,0 +1,39 @@
+{
+  "id": "hand-008",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "MED-SUPPLY DIRECT\nPacking Slip 90411\nDeliver To: Site B\n\n2 box  Nitrile gloves, medium\n1 carton Paper cups, 12 oz\n6 bx   Permanent markers, black, bullet tip",
+  "expected": [
+    {
+      "rawText": "2 box  Nitrile gloves, medium",
+      "sku": "SKU-75",
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "box",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "1 carton Paper cups, 12 oz",
+      "sku": "SKU-69",
+      "quantity": 20,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "6 bx   Permanent markers, black, bullet tip",
+      "sku": "SKU-167",
+      "quantity": 6,
+      "fields": {
+        "count": 6,
+        "unit": "box",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Ambiguous units - \"2 box\" of nitrile gloves and \"1 carton\" of paper cups"
+}

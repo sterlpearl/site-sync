@@ -1,0 +1,299 @@
+# Hand-written golden cases. Format and catalog help: hand-cases-worksheet.md
+# Lines starting with # are ignored. Start each case with "=== hand-NNN site-a" (or site-b).
+
+=== hand-001 site-a
+notes: Near-duplicate SKUs - abbreviated sizes (med vs XL), hex vs nylon lock nuts, and single vs double wall boxes
+--- document
+APEX INDUSTRIAL SUPPLY
+PACKING SLIP #88412
+Date: 2026-12-08
+Ship To: Site A - Receiving Dock 2
+
+QTY   UOM    ITEM DESCRIPTION
+3     cs     Gloves, Nitrile PF, XL (10bx/cs)
+2     box    Hex Nut ZP M10 (100/bx)
+1     cs     Nyloc Nut Zinc M10 (10bx/cs)
+4     bdl    Carton 600x400x400mm DW (15/bdl)
+
+Freight Charge: $28.00
+--- expected
+3     cs     Gloves, Nitrile PF, XL (10bx/cs) => SKU-77 x 30
+2     box    Hex Nut ZP M10 (100/bx) => SKU-133 x 2
+1     cs     Nyloc Nut Zinc M10 (10bx/cs) => SKU-25 x 10
+4     bdl    Carton 600x400x400mm DW (15/bdl) => SKU-99 x 60
+
+=== hand-002 site-b
+notes: Near-duplicate SKUs - warm vs cool white LEDs, CR2025 vs CR2032, and still vs sparkling water
+--- document
+METRO FACILITIES & OFFICE
+Delivery Note: DN-4091
+Deliver to: Site B
+
+5 ea   LED Lamp E27 9W Cool White
+2 cs   Coin Battery Lithium CR2025 (20/cs)
+3 cs   Water 500ml Sparkling (24 btls)
+1 ea   Toner Laser Magenta
+--- expected
+5 ea   LED Lamp E27 9W Cool White => SKU-177 x 5
+2 cs   Coin Battery Lithium CR2025 (20/cs) => SKU-16 x 40
+3 cs   Water 500ml Sparkling (24 btls) => SKU-71 x 72
+1 ea   Toner Laser Magenta => SKU-66 x 1
+
+=== hand-003 site-a
+notes: Near-duplicate SKUs - machine bolts vs wood screws with close metric dimensions
+--- document
+FASTENER WORLD LTD
+Dispatch #FW-99201 | Site A
+
+10 bx  M8x40 Hex Machine Bolt ZP (50pc)
+2 cs   CSK Woodscrew Zinc 4.0x40 (10x200)
+5 bx   Flat Washer ZP M8 (100)
+--- expected
+10 bx  M8x40 Hex Machine Bolt ZP (50pc) => SKU-129 x 10
+2 cs   CSK Woodscrew Zinc 4.0x40 (10x200) => SKU-125 x 20
+5 bx   Flat Washer ZP M8 (100) => SKU-135 x 5
+
+=== hand-004 site-b
+notes: Near-duplicate SKUs - PPE colours and sizes (hi-vis vest, safety boots, tinted glasses)
+--- document
+SAFEGUARD WORKWEAR
+Packing List 77104 -> Site B
+
+2 cs   Hi-Vis Vest Yellow Lge (10/cs)
+3 pr   Steel Toe Boot Blk Sz 10
+1 cs   Safety Glasses Tinted Lens (12pr)
+4 ea   Stackable Bin Blu Med
+--- expected
+2 cs   Hi-Vis Vest Yellow Lge (10/cs) => SKU-161 x 20
+3 pr   Steel Toe Boot Blk Sz 10 => SKU-43 x 3
+1 cs   Safety Glasses Tinted Lens (12pr) => SKU-158 x 12
+4 ea   Stackable Bin Blu Med => SKU-185 x 4
+
+=== hand-005 site-a
+notes: Near-duplicate SKUs - masking tape widths and alkaline vs rechargeable NiMH batteries
+--- document
+VALLEY PACKAGING & SUPPLIES
+Order Ref: 55102 | Destination: Site A
+
+2 cs   Masking Tape 24mm x 50m (48 rls)
+1 cs   Tape Packing Brown 48mmx100m (36)
+3 cs   Batt Alkaline AAA 4pk (12pks/cs)
+2 pk   Batt Rech NiMH AAA 4pk
+--- expected
+2 cs   Masking Tape 24mm x 50m (48 rls) => SKU-86 x 96
+1 cs   Tape Packing Brown 48mmx100m (36) => SKU-85 x 36
+3 cs   Batt Alkaline AAA 4pk (12pks/cs) => SKU-116 x 36
+2 pk   Batt Rech NiMH AAA 4pk => SKU-15 x 2
+
+=== hand-006 site-b
+notes: Ambiguous units - "4 box" of hex nuts counted by box of 100, and "2 ctn" of copy paper
+--- document
+OFFICE & SITE ESSENTIALS
+Packing Slip #33219
+Ship To: Site B
+
+4 box  Hex nuts, zinc, M6
+2 ctn  Copy paper, A4, 80 gsm
+5 pk   Ballpoint pens, blue
+--- expected
+4 box  Hex nuts, zinc, M6 => SKU-131 x 4
+2 ctn  Copy paper, A4, 80 gsm => SKU-113 x 10
+5 pk   Ballpoint pens, blue => SKU-165 x 5
+
+=== hand-007 site-a
+notes: Ambiguous units - "1 roll" vs "1 box" of bin liners counted in rolls of 50/25
+--- document
+CLEANPRO JANITORIAL
+Slip: CP-8812 | Site A
+
+3 roll Bin liners, black, 30 L
+1 box  Bin liners, black, heavy duty, 120 L
+4 pk   Microfibre cloths, blue
+--- expected
+3 roll Bin liners, black, 30 L => SKU-142 x 3
+1 box  Bin liners, black, heavy duty, 120 L => SKU-28 x 10
+4 pk   Microfibre cloths, blue => SKU-152 x 4
+
+=== hand-008 site-b
+notes: Ambiguous units - "2 box" of nitrile gloves and "1 carton" of paper cups
+--- document
+MED-SUPPLY DIRECT
+Packing Slip 90411
+Deliver To: Site B
+
+2 box  Nitrile gloves, medium
+1 carton Paper cups, 12 oz
+6 bx   Permanent markers, black, bullet tip
+--- expected
+2 box  Nitrile gloves, medium => SKU-75 x 2
+1 carton Paper cups, 12 oz => SKU-69 x 20
+6 bx   Permanent markers, black, bullet tip => SKU-167 x 6
+
+=== hand-009 site-a
+notes: Ambiguous units - "3 pk" of cable ties (counted per pack of 100) and "2 box" of A5 wallets (case size 1)
+--- document
+ALLIED WAREHOUSE GOODS
+Ref #AW-1190 | Site A
+
+3 pk   Cable ties, black, nylon, 100 mm
+2 box  Document enclosure wallets, A5
+1 ctn  Envelopes, C5, white, self-seal
+--- expected
+3 pk   Cable ties, black, nylon, 100 mm => SKU-119 x 3
+2 box  Document enclosure wallets, A5 => SKU-10 x 2
+1 ctn  Envelopes, C5, white, self-seal => SKU-49 x 1
+
+=== hand-010 site-b
+notes: Ambiguous units - "5 box" of wood screws (unit is box of 200, case size 10)
+--- document
+BUILDERS HARDWARE DEPOT
+Delivery #BHD-602 | Site B
+
+5 box  Wood screws, 3.5 x 25 mm
+1 cs   Cable ties, black, nylon, 100 mm (10x100)
+--- expected
+5 box  Wood screws, 3.5 x 25 mm => SKU-17 x 5
+1 cs   Cable ties, black, nylon, 100 mm (10x100) => SKU-119 x 10
+
+=== hand-011 site-a
+notes: Numbers inside description - LED tube length/wattage (1500 mm, 22 W) and extension lead sockets/length (6 socket, 3 m)
+--- document
+VOLT ELECTRICAL WHOLESALE
+Packing Slip: VE-7741
+Ship to: Site A
+
+4 ea   LED tube, T8, 1500 mm, 22 W
+2      Extension lead, 6 socket, 3 m
+1 cs   LED tube, T8, 1200 mm, 18 W (10/cs)
+--- expected
+4 ea   LED tube, T8, 1500 mm, 22 W => SKU-54 x 4
+2      Extension lead, 6 socket, 3 m => SKU-57 x 2
+1 cs   LED tube, T8, 1200 mm, 18 W (10/cs) => SKU-175 x 10
+
+=== hand-012 site-b
+notes: Numbers inside description - thermal paper dimensions (80x80, 57x40) and label sizes (100x150)
+--- document
+POS & LABEL SYSTEMS
+Dispatch Note 2049 | Site B
+
+3 rl   Thermal receipt paper, 80 mm x 80 m
+1 cs   Thermal receipt paper, 57 mm x 40 m (50/cs)
+6 rl   Shipping labels, thermal, 100 x 150 mm
+--- expected
+3 rl   Thermal receipt paper, 80 mm x 80 m => SKU-111 x 3
+1 cs   Thermal receipt paper, 57 mm x 40 m (50/cs) => SKU-112 x 50
+6 rl   Shipping labels, thermal, 100 x 150 mm => SKU-108 x 6
+
+=== hand-013 site-a
+notes: Numbers inside description - 4 mil thickness, 100x150 mm, pack of 100, and 330 mm glove length
+--- document
+CHEMSAFE & PACKAGING
+Slip #CS-3019 | Deliver to: Site A
+
+5 pk   Zip-lock bags, 4 mil, 100 x 150 mm (pack of 100)
+6 pr   Chemical-resistant gloves, nitrile, 330 mm, medium
+2 rl   Floor marking tape, 50 mm x 33 m, yellow
+--- expected
+5 pk   Zip-lock bags, 4 mil, 100 x 150 mm (pack of 100) => SKU-103 x 5
+6 pr   Chemical-resistant gloves, nitrile, 330 mm, medium => SKU-5 x 6
+2 rl   Floor marking tape, 50 mm x 33 m, yellow => SKU-89 x 2
+
+=== hand-014 site-b
+notes: Numbers inside description - "pack of 4" batteries and 48 mm x 100 m tape
+--- document
+GENERAL STORES SUPPLY
+Packing List 61820 -> Site B
+
+3 pk   Rechargeable batteries, NiMH, AA, pack of 4
+1 cs   Packing tape, clear, 48 mm x 100 m (36 rolls)
+4 ea   Extension lead, 4 socket, 2 m
+--- expected
+3 pk   Rechargeable batteries, NiMH, AA, pack of 4 => SKU-14 x 3
+1 cs   Packing tape, clear, 48 mm x 100 m (36 rolls) => SKU-84 x 36
+4 ea   Extension lead, 4 socket, 2 m => SKU-178 x 4
+
+=== hand-015 site-a
+notes: Numbers inside description - multiple numeric specs per line without explicit UOM labels
+--- document
+RAPID DISPATCH LOGISTICS
+PS #99104 | Site A
+
+10     Shipping labels, thermal, 100 x 100 mm
+5      Floor marking tape, 50 mm x 33 m, yellow
+2 cs   Chemical-resistant gloves, nitrile, 330 mm, medium (12pr/cs)
+--- expected
+10     Shipping labels, thermal, 100 x 100 mm => SKU-12 x 10
+5      Floor marking tape, 50 mm x 33 m, yellow => SKU-89 x 5
+2 cs   Chemical-resistant gloves, nitrile, 330 mm, medium (12pr/cs) => SKU-5 x 24
+
+=== hand-016 site-b
+notes: Total/summary lines that look like items - "Total items: 6" and "Boxes on pallet: 2"
+--- document
+NORTHSTAR DISTRIBUTION
+Packing Slip 44018
+Ship To: Site B
+
+4 bx   Nitrile gloves, powder-free, large
+2 cs   Paper cups, 12 oz (20pk/cs)
+Total items: 6
+Boxes on pallet: 2
+--- expected
+4 bx   Nitrile gloves, powder-free, large => SKU-76 x 4
+2 cs   Paper cups, 12 oz (20pk/cs) => SKU-69 x 40
+
+=== hand-017 site-a
+notes: Total/summary lines that look like items - "Back-ordered: 3 cs..." and "12 cartons total"
+--- document
+CONTINENTAL OFFICE & LAB
+Delivery Slip #COL-512 | Site A
+
+10 rm  Copy paper, A4, 80 gsm
+2 ea   Toner cartridge, laser, black
+Back-ordered: 3 cs Nitrile gloves, powder-free, medium (case/10)
+12 cartons total
+--- expected
+10 rm  Copy paper, A4, 80 gsm => SKU-113 x 10
+2 ea   Toner cartridge, laser, black => SKU-190 x 2
+
+=== hand-018 site-b
+notes: Total/summary lines that look like items - "Total units shipped: 26" and "Pallet count: 1"
+--- document
+MIDWEST INDUSTRIAL CORP
+Slip #MW-7830 | Destination: Site B
+
+1 cs   Drinking water, 500 ml, still (24/cs)
+2 pr   Safety glasses, clear lens
+Total units shipped: 26
+Pallet count: 1
+--- expected
+1 cs   Drinking water, 500 ml, still (24/cs) => SKU-195 x 24
+2 pr   Safety glasses, clear lens => SKU-157 x 2
+
+=== hand-019 site-a
+notes: Total/summary lines that look like items - "Subtotal qty: 7" and "Out of stock - not shipped: 5 bx..."
+--- document
+PRIME SUPPLY CO.
+Packing Slip #10922
+Site A Receiving
+
+5 rl   Packing tape, clear, 48 mm x 100 m
+2 bx   Permanent markers, black, bullet tip
+Subtotal qty: 7
+Out of stock - not shipped: 5 bx Ballpoint pens, blue
+--- expected
+5 rl   Packing tape, clear, 48 mm x 100 m => SKU-84 x 5
+2 bx   Permanent markers, black, bullet tip => SKU-167 x 2
+
+=== hand-020 site-b
+notes: Total/summary lines that look like items - "Total packages: 4" and "Backorder: 10 ea..."
+--- document
+EASTERN HARDWARE & SAFETY
+Order #EHS-3391 | Ship to: Site B
+
+3 pr   Safety boots, steel toe, size 9
+1 cs   High-visibility vest, orange, L (10/cs)
+Total packages: 4
+Backorder: 10 ea Storage bin, stackable, red, small
+--- expected
+3 pr   Safety boots, steel toe, size 9 => SKU-42 x 3
+1 cs   High-visibility vest, orange, L (10/cs) => SKU-38 x 10

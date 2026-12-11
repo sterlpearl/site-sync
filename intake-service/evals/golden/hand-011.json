@@ -1,0 +1,39 @@
+{
+  "id": "hand-011",
+  "source": "hand-written",
+  "siteId": "site-a",
+  "text": "VOLT ELECTRICAL WHOLESALE\nPacking Slip: VE-7741\nShip to: Site A\n\n4 ea   LED tube, T8, 1500 mm, 22 W\n2      Extension lead, 6 socket, 3 m\n1 cs   LED tube, T8, 1200 mm, 18 W (10/cs)",
+  "expected": [
+    {
+      "rawText": "4 ea   LED tube, T8, 1500 mm, 22 W",
+      "sku": "SKU-54",
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "2      Extension lead, 6 socket, 3 m",
+      "sku": "SKU-57",
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "each",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "1 cs   LED tube, T8, 1200 mm, 18 W (10/cs)",
+      "sku": "SKU-175",
+      "quantity": 10,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 10
+      }
+    }
+  ],
+  "notes": "Numbers inside description - LED tube length/wattage (1500 mm, 22 W) and extension lead sockets/length (6 socket, 3 m)"
+}

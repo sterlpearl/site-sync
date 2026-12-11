@@ -36,6 +36,8 @@ A one-off port has nothing to check it against, so "is the port as good?" stays 
 
 The cost is identical because the requests are.
 
+With the 20 hand-written cases added (2026-12-11, 100 cases, 378 lines, threshold 0.90): both 0.0% false accepts; coverage 93.7% (TypeScript) and 94.3% (Kotlin); $0.0117 per document each.
+
 ### Rejected: share code instead of a contract
 
 The runtimes can't share code. What they can share is data: prompts, schemas, fixtures and test cases. Putting all of it in files, with one owner, is what keeps the two from drifting where it matters.

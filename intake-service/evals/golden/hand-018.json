@@ -1,0 +1,29 @@
+{
+  "id": "hand-018",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "MIDWEST INDUSTRIAL CORP\nSlip #MW-7830 | Destination: Site B\n\n1 cs   Drinking water, 500 ml, still (24/cs)\n2 pr   Safety glasses, clear lens\nTotal units shipped: 26\nPallet count: 1",
+  "expected": [
+    {
+      "rawText": "1 cs   Drinking water, 500 ml, still (24/cs)",
+      "sku": "SKU-195",
+      "quantity": 24,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 24
+      }
+    },
+    {
+      "rawText": "2 pr   Safety glasses, clear lens",
+      "sku": "SKU-157",
+      "quantity": 2,
+      "fields": {
+        "count": 2,
+        "unit": "pair",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Total/summary lines that look like items - \"Total units shipped: 26\" and \"Pallet count: 1\""
+}

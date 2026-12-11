@@ -1,0 +1,34 @@
+{
+  "id": "hand-014",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "GENERAL STORES SUPPLY\nPacking List 61820 -> Site B\n\n3 pk   Rechargeable batteries, NiMH, AA, pack of 4\n1 cs   Packing tape, clear, 48 mm x 100 m (36 rolls)\n4 ea   Extension lead, 4 socket, 2 m",
+  "expected": [
+    {
+      "rawText": "3 pk   Rechargeable batteries, NiMH, AA, pack of 4",
+      "sku": "SKU-14",
+      "quantity": 3
+    },
+    {
+      "rawText": "1 cs   Packing tape, clear, 48 mm x 100 m (36 rolls)",
+      "sku": "SKU-84",
+      "quantity": 36,
+      "fields": {
+        "count": 1,
+        "unit": "case",
+        "packSize": 36
+      }
+    },
+    {
+      "rawText": "4 ea   Extension lead, 4 socket, 2 m",
+      "sku": "SKU-178",
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "each",
+        "packSize": null
+      }
+    }
+  ],
+  "notes": "Numbers inside description - \"pack of 4\" batteries and 48 mm x 100 m tape"
+}

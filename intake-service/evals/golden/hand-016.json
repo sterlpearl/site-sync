@@ -1,0 +1,29 @@
+{
+  "id": "hand-016",
+  "source": "hand-written",
+  "siteId": "site-b",
+  "text": "NORTHSTAR DISTRIBUTION\nPacking Slip 44018\nShip To: Site B\n\n4 bx   Nitrile gloves, powder-free, large\n2 cs   Paper cups, 12 oz (20pk/cs)\nTotal items: 6\nBoxes on pallet: 2",
+  "expected": [
+    {
+      "rawText": "4 bx   Nitrile gloves, powder-free, large",
+      "sku": "SKU-76",
+      "quantity": 4,
+      "fields": {
+        "count": 4,
+        "unit": "box",
+        "packSize": null
+      }
+    },
+    {
+      "rawText": "2 cs   Paper cups, 12 oz (20pk/cs)",
+      "sku": "SKU-69",
+      "quantity": 40,
+      "fields": {
+        "count": 2,
+        "unit": "case",
+        "packSize": 20
+      }
+    }
+  ],
+  "notes": "Total/summary lines that look like items - \"Total items: 6\" and \"Boxes on pallet: 2\""
+}
