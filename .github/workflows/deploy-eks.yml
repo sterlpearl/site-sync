@@ -103,12 +103,12 @@ jobs:
           for service in ingest-api event-processor; do
             repo="site-sync/$service"
             # The scan starts a few seconds after the push; until then the waiter fails at once
-  # (ScanNotFoundException), so first wait for the scan to exist.
-  for _ in $(seq 1 24); do
-    aws ecr describe-image-scan-findings --repository-name "$repo" --image-id imageTag="$TAG" >/dev/null 2>&1 && break
-    sleep 5
-  done
-  aws ecr wait image-scan-complete --repository-name "$repo" --image-id imageTag="$TAG"
+            # (ScanNotFoundException), so first wait for the scan to exist.
+            for _ in $(seq 1 24); do
+              aws ecr describe-image-scan-findings --repository-name "$repo" --image-id imageTag="$TAG" >/dev/null 2>&1 && break
+              sleep 5
+            done
+            aws ecr wait image-scan-complete --repository-name "$repo" --image-id imageTag="$TAG"
             critical=$(aws ecr describe-image-scan-findings --repository-name "$repo" --image-id imageTag="$TAG" \
               --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text)
             [[ $critical == None ]] && critical=0
