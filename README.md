@@ -10,27 +10,46 @@ Everything runs locally with Docker Compose. The full design is in [SPEC.md](SPE
 
 It also has receiving intake (M8): an LLM reads supplier packing slips, and code checks what it read and turns it into receipts that the sites apply as ordinary scans. It's built twice, in TypeScript and in Kotlin, behind one contract and graded by one eval. See [Intake](#intake).
 
+## What it shows
+
+![The outage drill on the dashboard: Site A goes offline and its alert fires, then it reconnects with a backlog, the alert resolves, and it catches up](docs/img/outage-drill.gif)
+
+*The [outage drill](#run-the-outage-drill) on the [dashboard](#dashboard), about 4 minutes sped up: Site A is cut off and goes OFFLINE, and `SITE_OFFLINE` fires. When the link comes back, it shows a BACKLOG of events the cloud hasn't received, the alert resolves, and it catches up to OK. The drill then checks every SKU matches.*
+
+
+| Claim | Proof |
+|---|---|
+| A site cut off from the cloud keeps scanning, then catches up with nothing lost | [Outage drill](#run-the-outage-drill): locally and on AWS (545 events piled up in a 2-minute cut, caught up in 17s, every SKU matched) |
+| It holds at scale | [Scale test on AWS](docs/scale-test.md): 200 sites, about 180,000 scans, a 10-minute regional outage and a mass reconnect. Every acknowledged scan stored, nothing dead-lettered |
+| Crashes and power cuts don't lose or double-count scans | `drill-crash.sh` (20 SIGKILLs mid-scan) and `drill-powercut.sh` (unsynced writes dropped by LazyFS); [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) |
+| The cloud can move between ECS and Kubernetes without downtime | [EKS cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md): weighted load balancer, drills passing at 90/10, 0/100 and through a mid-drill rollback |
+| An LLM in the loop doesn't put wrong stock on the books | [Intake eval](#drill-and-evals): 125 documents, 45 hand-written by a person, 0 false accepts on 629 lines in both implementations; doubtful lines go to a person |
+| Problems reach people, once | [Alerts](#alerts) fire and resolve once, and post to Microsoft Teams through an outbox, so a crash delays a card but doesn't lose or repeat it ([ADR 0025](docs/adr/0025-notifications-written-with-the-alert.md)) |
+| Sites prove who they are without long-lived secrets | 24-hour client certificates over mutual TLS, renewed by the edge ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)) |
+
+Each decision and what it costs is written down in the [ADRs](#decisions).
+
 ## How it works
 
-```
-Site A / Site B (one edge-agent per site)
-  POST /scans ──► edge-agent ──► local SQLite (inventory + outbox)
-                     │
-                     │ sync worker: batches, retries with backoff + jitter
-                     ▼
-               ingest-api (Micronaut HTTP, per-site auth)
-                     │ SendMessageBatch
-                     ▼
-               SQS standard queue ──(5 failed receives)──► DLQ
-                     │ long poll
-                     ▼
-               event-processor (Micronaut, coroutines)
-                     │ idempotent write + recompute
-                     ▼
-               Postgres (events, levels, sync state, reporting views)
+```mermaid
+flowchart TB
+  subgraph site["Each site (Site A, Site B)"]
+    scanner["Scanners"] -->|"POST /scans"| edge["edge-agent"]
+    edge --> sqlite[("SQLite: on-hand + outbox")]
+  end
+  edge -->|"sync: batches, backoff + jitter, mTLS"| ingest["ingest-api"]
+  ca["step-ca"] -.->|"24h site certificates"| edge
+  ingest -->|"SendMessageBatch"| sqs[["SQS queue"]]
+  sqs -->|"5 failed receives"| dlq[["DLQ"]]
+  sqs -->|"long poll"| proc["event-processor"]
+  proc -->|"idempotent write + recompute"| pg[("Postgres")]
+  proc --> dash["Dashboard"]
+  proc -->|"alert cards, via outbox"| teams["Microsoft Teams"]
+  slips["Supplier packing slips"] --> intake["intake (LLM + checks)"]
+  intake -->|"receipts, through ingest-api"| edge
 ```
 
-In the local stack, Toxiproxy sits between each edge-agent and ingest-api so a drill can cut one site's link.
+Each site records every scan locally first, so it works offline; the outbox syncs to the cloud whenever the link is up. In the local stack, Toxiproxy sits between each edge-agent and ingest-api so a drill can cut one site's link.
 
 | Requirement | How |
 |---|---|
