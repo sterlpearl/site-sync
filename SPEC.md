@@ -310,7 +310,20 @@ State lives in an `alert` table: `id`, `kind`, `site_id` (null for `DLQ_NOT_EMPT
 - If SQS can't be reached, the DLQ isn't checked that round and its alert is left as it was. An unreachable SQS doesn't resolve the alert.
 - A kind and site have at most one open (unresolved) alert, enforced by a partial unique index.
 
-`v_active_alerts` lists fired, unresolved alerts. Sending alerts to people (email, chat, paging) is Phase 2. For now the outputs are the log line and the view.
+`v_active_alerts` lists fired, unresolved alerts. The outputs are the log line, the view, and (when configured) a chat message, below.
+
+#### Notifications (Microsoft Teams)
+
+When `alerts.webhook.url` is set (`ALERTS_WEBHOOK_URL`), each alert that fires and each that resolves posts one message to a Microsoft Teams channel, through a Teams Workflows webhook ("Send webhook alerts to a channel"; Office 365 connector webhooks were retired in May 2026). No reminders in between. With no URL, nothing is written or sent and alerts behave as above.
+
+- **Written with the alert.** In the same transaction that fires or resolves an alert, the check inserts an `alert_notification` row: `id`, `alert_id`, `event` (`FIRED` or `RESOLVED`), `created_at`, `attempts`, `next_attempt_at`, `last_error`, `sent_at`, `given_up_at`. One row per alert and event (unique). A crash after the commit means the message is sent late, never lost; a crash before it means neither the change nor the message happened.
+- **Sent by a notifier** in event-processor, every `alerts.webhook.send-interval` (default 5s), only while `alerts.enabled`. It claims due rows (`sent_at` and `given_up_at` null, `next_attempt_at` reached) with `FOR UPDATE SKIP LOCKED`, so with several processors each row goes to one of them. It skips a row while an earlier row for the same alert is unsent, so a RESOLVED never arrives before its FIRED.
+- **Delivery is at least once.** A row is marked sent after Teams answers 2xx. If the processor dies between that answer and the commit, the message is sent again; there's no way to make a webhook post exactly once.
+- **Failures retry** (any non-2xx, timeout or connection error): `attempts` goes up and `next_attempt_at` moves by exponential backoff with full jitter (base `alerts.webhook.retry-base`, default 5s; cap `alerts.webhook.retry-cap`, default 10m), plus `Retry-After` when Teams sends one. `last_error` keeps the status or error type. A row still unsent after `alerts.webhook.give-up-after` (default 24h) gets `given_up_at` and an ERROR log line, and is never sent.
+- **Teams' limits:** more than four requests a second are throttled, so the notifier waits `alerts.webhook.min-gap` (default 300ms) between posts. A message is at most 28 KB, so `detail` is cut to 1,000 characters.
+- **The message** is an Adaptive Card (version 1.2): a title `FIRING <kind> <site>` or `RESOLVED <kind> <site>` (`-` for no site), the detail, and facts for the alert, the site, when it fired and when it resolved.
+- **The URL is a secret:** anyone holding it can post to the channel. It lives in `.env` locally, is never logged (errors name the status or exception type only), and isn't committed. In AWS it would come from Secrets Manager; that wiring is a later step.
+- `scripts/alert-test-card.sh` posts one test card to the URL in `.env`, to check the channel without making an alert fire. In compose, the URL defaults to a local `webhook-sink` that records what it receives, and `scripts/drill-alerts.sh` checks that each FIRING and RESOLVED card arrives.
 
 ### 6.6 Dashboard (event-processor)
 
@@ -590,7 +603,7 @@ Eval suite (M8.5), in `intake-service/evals/`:
   - Pull requests from forks get no secrets, so they skip it too. The workflow never uses `pull_request_target`.
   - No nightly or scheduled run: each run costs about $1, and an idle repo should cost nothing. A model change shows up on the next intake PR, or in a run started by hand.
 
-Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); the EKS cutover (7.2, ADR 0015 steps 2 and 3; done 2026-12-11); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (not yet). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
+Phase 2: applying the Terraform (7.1) and running the drills against it (done, docs/scale-test.md); the EKS cutover (7.2, ADR 0015 steps 2 and 3; done 2026-12-11); short-lived per-site client certificates over mutual TLS instead of bearer tokens (done, ADR 0013, which explains why not IAM Roles Anywhere); sending alerts to people (Microsoft Teams, 6.5 and ADR 0025; the AWS secret wiring is not yet done). (The dashboard was planned here as React/TypeScript; it's now the static page in 6.6, see 9.11. OpenTelemetry tracing, also planned here, is now 6.7.)
 
 ## 9. Decisions (write these up as ADRs)
 
@@ -681,6 +694,10 @@ The Kotlin service migrates its own schema, `intake_kt`, with Flyway, rather tha
 ### 9.22 ONNX Runtime and a tokenizer, not an embedding framework
 
 The Kotlin service runs all-MiniLM-L6-v2 with ONNX Runtime and DJL's tokenizer, and does mean pooling and normalization itself, rather than using a framework's embedding module (LangChain4j). It's about 40 lines, two libraries instead of a framework, and nothing about how a line becomes a vector is hidden. A test compares its output with the TypeScript embedder's. **Cost:** we own the pooling code and the model download, and a model change means changing both.
+
+### 9.23 Notifications written with the alert, sent from a table
+
+The check writes an `alert_notification` row in the same transaction that fires or resolves the alert, and a notifier sends the rows, rather than posting to Teams from inside the check. A slow or down Teams never holds the advisory lock or delays the next check, a crash can't lose a message, and several processors don't post twice (`SKIP LOCKED`). **Cost:** at-least-once delivery (a crash between Teams' answer and the commit sends a message again), a few seconds of delay, and one more table. See ADR 0025.
 
 ## 10. Out of scope
 

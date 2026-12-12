@@ -46,7 +46,8 @@ data class AlertChange(val kind: AlertKind, val siteId: String?, val fired: Bool
  * SPEC 6.5. Every [AlertConfig.checkInterval], works out which alert conditions hold and records
  * them in the `alert` table: pending until a condition has held for its wait, then fired (logged
  * at WARN), then resolved when it clears. The transaction takes an advisory lock, so with several
- * processors only one evaluates.
+ * processors only one evaluates. With a webhook set, each fire and resolve also writes an
+ * `alert_notification` row in the same transaction, for [AlertNotifier] to send.
  */
 @Singleton
 open class AlertMonitor(
@@ -54,6 +55,7 @@ open class AlertMonitor(
     private val sqs: SqsAsyncClient,
     private val config: AlertConfig,
     private val processor: ProcessorConfig,
+    private val webhook: AlertWebhookConfig,
 ) {
     private val log = LoggerFactory.getLogger(AlertMonitor::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineName("alert-monitor"))
@@ -127,10 +129,14 @@ open class AlertMonitor(
             val existing = open[condition.kind to condition.siteId]
             val wait = waitFor(condition.kind)
             if (existing == null) {
-                insert(condition, firedNow = wait.isZero)
-                if (wait.isZero) changes += AlertChange(condition.kind, condition.siteId, fired = true, condition.detail)
+                val id = insert(condition, firedNow = wait.isZero)
+                if (wait.isZero) {
+                    changes += AlertChange(condition.kind, condition.siteId, fired = true, condition.detail)
+                    notify(id, NotificationEvent.FIRED)
+                }
             } else if (existing.firedAt == null && fireIfHeld(existing.id, condition.detail, wait)) {
                 changes += AlertChange(condition.kind, condition.siteId, fired = true, condition.detail)
+                notify(existing.id, NotificationEvent.FIRED)
             }
         }
 
@@ -142,6 +148,7 @@ open class AlertMonitor(
             } else {
                 resolve(alert.id)
                 changes += AlertChange(key.first, key.second, fired = false, alert.detail)
+                notify(alert.id, NotificationEvent.RESOLVED)
             }
         }
 
@@ -194,14 +201,24 @@ open class AlertMonitor(
             }
         }
 
-    private fun insert(condition: AlertCondition, firedNow: Boolean) {
+    /** Returns the new alert's id. */
+    private fun insert(condition: AlertCondition, firedNow: Boolean): Long =
         jdbc.prepareStatement(
-            "INSERT INTO alert (kind, site_id, detail, condition_since, fired_at) VALUES (?, ?, ?, now(), CASE WHEN ? THEN now() END)",
+            "INSERT INTO alert (kind, site_id, detail, condition_since, fired_at) VALUES (?, ?, ?, now(), CASE WHEN ? THEN now() END) RETURNING id",
         ) { st ->
             st.setString(1, condition.kind.name)
             st.setString(2, condition.siteId)
             st.setString(3, condition.detail)
             st.setBoolean(4, firedNow)
+            st.executeQuery().use { rs -> rs.next(); rs.getLong(1) }
+        }
+
+    /** SPEC 6.5 notifications: only with a webhook URL set; otherwise nothing is written. */
+    private fun notify(alertId: Long, event: NotificationEvent) {
+        if (!webhook.enabled) return
+        jdbc.prepareStatement("INSERT INTO alert_notification (alert_id, event) VALUES (?, ?) ON CONFLICT DO NOTHING") { st ->
+            st.setLong(1, alertId)
+            st.setString(2, event.name)
             st.executeUpdate()
         }
     }

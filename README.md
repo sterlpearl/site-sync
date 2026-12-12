@@ -115,7 +115,7 @@ The other scripts:
   - `SITE_GAP`, by sending a drill site's events with a missing sequence number;
   - `DLQ_NOT_EMPTY`, with a poison message.
 
-  It needs an empty DLQ to start, and it takes about 5 minutes with compose's short thresholds. See [Alerts](#alerts).
+  Each fire and resolve must also arrive as a card at compose's `webhook-sink`. It needs an empty DLQ to start, and it takes about 5 minutes with compose's short thresholds. See [Alerts](#alerts).
 - `scripts/drill-crash.sh` force-kills Site A's edge-agent (SIGKILL, like pulling the plug) 20 times while it's scanning, then checks that every scan it acknowledged reached the cloud and no `siteSeq` was handed out twice. `CRASHES` and `SCANNERS` (default 4) change the run. See [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) for why the edge store is SQLite.
 - `scripts/fleet-rehearsal.sh` rehearses the scale test ([plan and results](docs/scale-test.md)). 50 simulated sites, each a real edge-agent with its own SQLite file in one JVM, scan for 5 minutes. All of them are cut off for 2 minutes, then reconnect at once, and the script checks that every scan reached the cloud and how long catch-up took. `FLEET_SITES`, `SCAN_RATE`, `DURATION`, `STEADY`, and `OUTAGE` change the run, and reports go to `build/fleet-rehearsal/`.
 - `scripts/drill-powercut.sh` simulates a power cut at the edge, which loses whatever the operating system hadn't written to disk yet. It doesn't need the stack. It builds an edge-agent image whose data directory is on [LazyFS](https://github.com/dsrhaslab/lazyfs), cuts the power 10 times while scanning, and checks that every acknowledged scan survived. A control run with `synchronous=OFF` goes first and must lose scans, which shows the drill can tell. It needs Docker with FUSE (`--device /dev/fuse --cap-add SYS_ADMIN`; Docker Desktop has it) and takes about 2 minutes. `ROUNDS`, `CONTROL_ROUNDS`, and `SCANNERS` change the run.
@@ -160,6 +160,16 @@ docker compose exec postgres psql -U sitesync -d sitesync -c 'SELECT * FROM v_ac
 ```
 
 Compose shortens the thresholds (offline after 45s, gap after 30s, checks every 5s, heartbeats every 10s), so the drill finishes quickly.
+
+### Notifications in Microsoft Teams
+
+Each alert that fires or resolves can also post a card to a Teams channel ([ADR 0025](docs/adr/0025-notifications-written-with-the-alert.md)). The check writes an `alert_notification` row in the same transaction as the alert, and a notifier sends it, retrying with backoff, so a crash or a Teams outage delays a card but doesn't lose it, and several processors don't post it twice.
+
+1. In Teams, open "…" next to a channel, choose **Workflows**, pick **Send webhook alerts to a channel**, and save. Copy the webhook URL from the workflow's details.
+2. Put it in `.env` as `ALERTS_WEBHOOK_URL=...` (it works like a password: anyone with it can post to the channel), then `docker compose up -d event-processor`.
+3. `scripts/alert-test-card.sh` posts a test card and prints only Teams' HTTP status.
+
+Without a URL, compose sends the cards to a local `webhook-sink` instead (`curl localhost:8091/received` shows them), which is what `scripts/drill-alerts.sh` checks.
 
 ## Intake
 

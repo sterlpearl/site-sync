@@ -155,12 +155,24 @@ services:
       ALERTS_CHECK_INTERVAL: 5s
       ALERTS_OFFLINE_AFTER: 45s
       ALERTS_GAP_FOR: 30s
+      # SPEC 6.5 notifications: the local webhook-sink below, unless .env sets a real Teams URL.
+      ALERTS_WEBHOOK_URL: ${ALERTS_WEBHOOK_URL:-http://webhook-sink:8090/hook}
     ports:
       - "127.0.0.1:8080:8080" # the dashboard: http://localhost:8080/dashboard (SPEC 6.6)
     depends_on:
       postgres: { condition: service_healthy }
       localstack: { condition: service_healthy }
     restart: on-failure
+
+  # Stands in for a Teams webhook (SPEC 6.5): records alert cards for scripts/drill-alerts.sh.
+  # The JDK image is the one the Dockerfile builds with; the sink is one Java file run as source.
+  webhook-sink:
+    image: eclipse-temurin:25-jdk
+    command: ["java", "/sink/WebhookSink.java"]
+    volumes:
+      - ./docker/webhook-sink:/sink:ro
+    ports:
+      - "127.0.0.1:8091:8090" # GET /received lists what arrived
 
   # LLM receiving intake (SPEC 6.8, 6.9). Two implementations of one contract; a profile picks one
   # (COMPOSE_PROFILES in .env: intake-ts or intake-kotlin). Both answer to the alias intake-service,

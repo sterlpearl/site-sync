@@ -1,4 +1,4 @@
-package sitesync.edge
+package sitesync.common
 
 import java.time.Duration
 import java.time.Instant
@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.random.Random
 
 /**
- * Exponential backoff with full jitter (SPEC 6.1, 9.6): after the n-th consecutive failure
+ * Exponential backoff with full jitter (SPEC 6.1, 9.6; also the alert notifier, 6.5): after the n-th consecutive failure
  * (n starting at 1), wait a uniformly random time in [0, min(cap, base * 2^(n-1))].
  * Sites that fail together then retry at scattered times instead of in waves.
  */
