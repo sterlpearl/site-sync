@@ -131,6 +131,7 @@ class AlertMonitorTest : TestPropertyProvider {
         heartbeat(site, Instant.now())
         val resolved = changesFor(site).single()
         assertEquals(AlertKind.SITE_OFFLINE to false, resolved.kind to resolved.fired)
+        assertEquals(0, select("SELECT count(*) FROM alert_notification") { it.getInt(1) }.single(), "no webhook URL, no notifications")
     }
 
     @Test

@@ -6,14 +6,18 @@
 #   3. DLQ_NOT_EMPTY: send a poison message, wait until it's dead-lettered and the alert fires,
 #      then delete it from the DLQ and wait for the alert to resolve.
 # The made-up site's rows and alerts are deleted at the end. Prints PASS (exit 0) or FAIL (exit 1).
+# Each fire and resolve must also reach compose's webhook-sink as a Teams card (SPEC 6.5). That check is
+# skipped when .env sets ALERTS_WEBHOOK_URL, since the cards then go to the real channel instead.
 #
 # The waits assume compose's short thresholds (ALERTS_OFFLINE_AFTER 45s, ALERTS_GAP_FOR 30s).
-# Environment: TOXIPROXY_URL (default http://localhost:8474), ALERT_TIMEOUT (default 240).
+# Environment: TOXIPROXY_URL (default http://localhost:8474), ALERT_TIMEOUT (default 240),
+# WEBHOOK_SINK_URL (default http://localhost:8091).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 toxiproxy=${TOXIPROXY_URL:-http://localhost:8474}
 timeout=${ALERT_TIMEOUT:-240}
+sink=${WEBHOOK_SINK_URL:-http://localhost:8091}
 drill_site=drill-alerts-site
 queue=http://localhost:4566/000000000000/inventory-events
 dlq=http://localhost:4566/000000000000/inventory-events-dlq
@@ -42,6 +46,17 @@ active() {
   [[ $(psql_query -c "SELECT count(*) FROM v_active_alerts WHERE kind = '$1' AND site_id IS NOT DISTINCT FROM NULLIF('$2', '')") == 1 ]]
 }
 inactive() { ! active "$@"; }
+# Cards: how many cards with this exact title the webhook-sink has received.
+sink_cards=true
+grep -qE '^ALERTS_WEBHOOK_URL=.+' .env 2>/dev/null && sink_cards=false
+cards() { { curl -sf "$sink/received" | grep -oF "\"text\":\"$1\"" || true; } 2>/dev/null | wc -l | tr -d ' '; }
+more_cards() { (( $(cards "$1") > $2 )); }
+# expect_card <title> <count before>: wait until one more card with that title arrived.
+expect_card() {
+  $sink_cards || return 0
+  wait_until "a '$1' card at the webhook-sink" more_cards "$1" "$2"
+  log "  card: $1"
+}
 send_event() { # send_event <siteSeq>, straight to SQS as ingest-api would
   local body
   body=$(printf '{"eventId":"%s","siteId":"%s","siteSeq":%s,"sku":"SKU-DRILL","type":"RECEIVED","quantity":1,"occurredAt":"%s"}' \
@@ -70,6 +85,7 @@ trap cleanup EXIT
 log "Waiting for the stack"
 wait_until "Toxiproxy" curl -sf "$toxiproxy/proxies/site-a"
 wait_until "the alert table" psql_query -c "SELECT 1 FROM alert LIMIT 1"
+$sink_cards && wait_until "the webhook-sink" curl -sf "$sink/received"
 site_a_link true
 [[ $(sqs get-queue-attributes --queue-url "$dlq" --attribute-names ApproximateNumberOfMessages \
      --query Attributes.ApproximateNumberOfMessages --output text) == 0 ]] ||
@@ -77,28 +93,37 @@ site_a_link true
 wait_until "Site A not offline before the drill" inactive SITE_OFFLINE site-a
 
 log "1/3 SITE_OFFLINE: cutting Site A off"
+fired=$(cards "FIRING SITE_OFFLINE site-a"); resolved=$(cards "RESOLVED SITE_OFFLINE site-a")
 site_a_link false
 wait_until "SITE_OFFLINE for site-a" active SITE_OFFLINE site-a
+expect_card "FIRING SITE_OFFLINE site-a" "$fired"
 log "  fired; reconnecting"
 site_a_link true
 wait_until "SITE_OFFLINE for site-a to resolve" inactive SITE_OFFLINE site-a
+expect_card "RESOLVED SITE_OFFLINE site-a" "$resolved"
 log "  resolved"
 
 log "2/3 SITE_GAP: events 1 and 3 for $drill_site"
+fired=$(cards "FIRING SITE_GAP $drill_site"); resolved=$(cards "RESOLVED SITE_GAP $drill_site")
 send_event 1
 send_event 3
 wait_until "SITE_GAP for $drill_site" active SITE_GAP "$drill_site"
+expect_card "FIRING SITE_GAP $drill_site" "$fired"
 log "  fired; sending event 2"
 send_event 2
 wait_until "SITE_GAP for $drill_site to resolve" inactive SITE_GAP "$drill_site"
+expect_card "RESOLVED SITE_GAP $drill_site" "$resolved"
 log "  resolved"
 
 log "3/3 DLQ_NOT_EMPTY: sending a poison message (dead-lettered after 5 receives)"
+fired=$(cards "FIRING DLQ_NOT_EMPTY -"); resolved=$(cards "RESOLVED DLQ_NOT_EMPTY -")
 sqs send-message --queue-url "$queue" --message-body "$poison" >/dev/null
 wait_until "DLQ_NOT_EMPTY" active DLQ_NOT_EMPTY ""
+expect_card "FIRING DLQ_NOT_EMPTY -" "$fired"
 log "  fired; deleting the poison message from the DLQ"
 wait_until "the poison message deleted from the DLQ" delete_poison
 wait_until "DLQ_NOT_EMPTY to resolve" inactive DLQ_NOT_EMPTY ""
+expect_card "RESOLVED DLQ_NOT_EMPTY -" "$resolved"
 log "  resolved"
 
 echo "PASS"
