@@ -23,7 +23,7 @@ It also has receiving intake (M8): an LLM reads supplier packing slips, and code
 | It holds at scale | [Scale test on AWS](docs/scale-test.md): 200 sites, about 180,000 scans, a 10-minute regional outage and a mass reconnect. Every acknowledged scan stored, nothing dead-lettered |
 | Crashes and power cuts don't lose or double-count scans | `drill-crash.sh` (20 SIGKILLs mid-scan) and `drill-powercut.sh` (unsynced writes dropped by LazyFS); [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) |
 | The cloud can move between ECS and Kubernetes without downtime | [EKS cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md): weighted load balancer, drills passing at 90/10, 0/100 and through a mid-drill rollback |
-| An LLM in the loop doesn't put wrong stock on the books | [Intake eval](#drill-and-evals): 125 documents, 45 hand-written by a person, 0 false accepts on 629 lines in both implementations; doubtful lines go to a person |
+| An LLM in the loop doesn't put wrong stock on the books | [Intake eval](#drill-and-evals): 125 documents (629 lines), 45 of them hand-written by a person. Every line accepted automatically was right (326 in TypeScript, 322 in Kotlin); 48–49% of lines went to a person to review |
 | Problems reach people, once | [Alerts](#alerts) fire and resolve once, and post to Microsoft Teams through an outbox, so a crash delays a card but doesn't lose it ([ADR 0025](docs/adr/0025-notifications-written-with-the-alert.md)) |
 | Sites prove who they are without long-lived secrets | 24-hour client certificates over mutual TLS, renewed by the edge ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)) |
 
@@ -270,7 +270,9 @@ scripts/eval-kotlin.sh                       # Kotlin; the same runner with --ur
 INTAKE_LLM=fake scripts/eval-kotlin.sh --limit 3   # free check of the plumbing
 ```
 
-CI fails a PR if more than 1% of lines are accepted wrongly, or coverage drops more than 3 points below the committed baseline. The latest reports: [TypeScript](intake-service/evals/report-typescript.md), [Kotlin](intake-service/evals/report-kotlin.md). At the 0.90 threshold both had no false accepts in 320 lines, with coverage of 95.7% and 96.0%.
+CI fails a PR if more than 1% of lines are accepted wrongly, or coverage drops more than 3 points below the committed baseline. The latest reports: [TypeScript](intake-service/evals/report-typescript.md), [Kotlin](intake-service/evals/report-kotlin.md). At the 0.90 threshold neither accepted a wrong line: 326 (TypeScript) and 322 (Kotlin) lines were accepted automatically, and 48–49% of lines went to review. Coverage (the share of lines with a catalog match that were accepted without review) was 70.6% and 69.7%.
+
+Both reports end with a failed coverage gate. Those runs added 25 harder supplier-style documents and were compared with the previous baseline, from 100 easier ones (93.7% and 94.3%). The committed baselines now come from these runs.
 
 ## APIs
 
