@@ -24,7 +24,7 @@ It also has receiving intake (M8): an LLM reads supplier packing slips, and code
 | Crashes and power cuts don't lose or double-count scans | `drill-crash.sh` (20 SIGKILLs mid-scan) and `drill-powercut.sh` (unsynced writes dropped by LazyFS); [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) |
 | The cloud can move between ECS and Kubernetes without downtime | [EKS cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md): weighted load balancer, drills passing at 90/10, 0/100 and through a mid-drill rollback |
 | An LLM in the loop doesn't put wrong stock on the books | [Intake eval](#drill-and-evals): 125 documents, 45 hand-written by a person, 0 false accepts on 629 lines in both implementations; doubtful lines go to a person |
-| Problems reach people, once | [Alerts](#alerts) fire and resolve once, and post to Microsoft Teams through an outbox, so a crash delays a card but doesn't lose or repeat it ([ADR 0025](docs/adr/0025-notifications-written-with-the-alert.md)) |
+| Problems reach people, once | [Alerts](#alerts) fire and resolve once, and post to Microsoft Teams through an outbox, so a crash delays a card but doesn't lose it ([ADR 0025](docs/adr/0025-notifications-written-with-the-alert.md)) |
 | Sites prove who they are without long-lived secrets | 24-hour client certificates over mutual TLS, renewed by the edge ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)) |
 
 Each decision and what it costs is written down in the [ADRs](#decisions).
