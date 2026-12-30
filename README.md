@@ -190,6 +190,8 @@ Each alert that fires or resolves can also post a card to a Teams channel ([ADR 
 
 Without a URL, compose sends the cards to a local `webhook-sink` instead (`curl localhost:8091/received` shows them), which is what `scripts/drill-alerts.sh` checks.
 
+**Not tested:** delivery to a live Teams channel. The drill proves that each card is sent and arrives at the local sink, not that Teams accepts and displays it. Teams Workflows webhooks need a work or school Microsoft 365 account, which this project doesn't have.
+
 ## Intake
 
 Supplier documents (packing slips, invoices) become receipts that a site applies as `RECEIVED` scans. An LLM reads the document; code checks what it read, computes quantities and decides; the site records it (SPEC 6.8).
