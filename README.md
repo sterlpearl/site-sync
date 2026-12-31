@@ -23,8 +23,8 @@ It also has receiving intake (M8): an LLM reads supplier packing slips, and code
 | It holds at scale | [Scale test on AWS](docs/scale-test.md): 200 sites, about 180,000 scans, a 10-minute regional outage and a mass reconnect. Every acknowledged scan stored, nothing dead-lettered |
 | Crashes and power cuts don't lose or double-count scans | `drill-crash.sh` (20 SIGKILLs mid-scan) and `drill-powercut.sh` (unsynced writes dropped by LazyFS); [ADR 0005](docs/adr/0005-transactional-outbox-at-the-edge.md) |
 | The cloud can move between ECS and Kubernetes without downtime | [EKS cutover](docs/adr/0015-eks-alongside-ecs-weighted-cutover.md): weighted load balancer, drills passing at 90/10, 0/100 and through a mid-drill rollback |
-| An LLM in the loop doesn't put wrong stock on the books | [Intake eval](#drill-and-evals): 125 documents, 45 hand-written by a person, 0 false accepts on 629 lines in both implementations; doubtful lines go to a person |
-| Problems reach people, once | [Alerts](#alerts) fire and resolve once, and post to Microsoft Teams through an outbox, so a crash delays a card but doesn't lose or repeat it ([ADR 0025](docs/adr/0025-notifications-written-with-the-alert.md)) |
+| An LLM in the loop doesn't put wrong stock on the books | [Intake eval](#drill-and-evals): every line the AI accepted on its own was correct (322 of 322 in TypeScript, 325 of 325 in Kotlin), on 125 test documents, 45 of them hand-written by a person. It sent about half to a person |
+| Problems reach people, once | [Alerts](#alerts) fire and resolve once, and post to Microsoft Teams through an outbox, so a crash delays a card but doesn't lose it ([ADR 0025](docs/adr/0025-notifications-written-with-the-alert.md)) |
 | Sites prove who they are without long-lived secrets | 24-hour client certificates over mutual TLS, renewed by the edge ([ADR 0013](docs/adr/0013-short-lived-site-certificates.md)) |
 
 Each decision and what it costs is written down in the [ADRs](#decisions).
@@ -190,6 +190,8 @@ Each alert that fires or resolves can also post a card to a Teams channel ([ADR 
 
 Without a URL, compose sends the cards to a local `webhook-sink` instead (`curl localhost:8091/received` shows them), which is what `scripts/drill-alerts.sh` checks.
 
+**Not tested:** delivery to a live Teams channel. The drill proves that each card is sent and arrives at the local sink, not that Teams accepts and displays it. Teams Workflows webhooks need a work or school Microsoft 365 account, which this project doesn't have.
+
 ## Intake
 
 Supplier documents (packing slips, invoices) become receipts that a site applies as `RECEIVED` scans. An LLM reads the document; code checks what it read, computes quantities and decides; the site records it (SPEC 6.8).
@@ -260,7 +262,9 @@ Receipts reach a site only when ingest-api knows where intake is and the edges p
 
 `scripts/drill-intake.sh` runs against whichever intake `COMPOSE_PROFILES` picks, with the fake model (no key, no cost). It submits a packing slip for Site A while Site A is cut off, checks the READY receipts wait, restores the link, and checks each receipt was applied exactly once and Site A's on-hand matches the cloud's.
 
-The eval runs a golden set of 125 documents (629 lines: 80 generated, 45 hand-written) through an implementation's API with the real model, and reports false accepts, coverage, review rate, field accuracy, cost and latency, with a threshold sweep. Each run costs about $2.
+**What this shows:** a wrong stock count costs more than a manual check, so the system accepts a line only when it's confident and sends the rest to a person. On 125 test documents, every line it accepted was correct (322 in TypeScript, 325 in Kotlin), and about half went to review. When I added 25 harder supplier-style documents, the share of matchable lines it handled without a person fell from about 94% to 70%, but it still accepted no wrong lines. It got more cautious, not less accurate.
+
+The eval runs a golden set of 125 documents (80 generated, 45 hand-written; 626 lines to receive) through an implementation's API with the real model, and reports false accepts, coverage, review rate, field accuracy, cost and latency, with a threshold sweep. Each run costs about $2.
 
 ```sh
 cd intake-service && npm run eval            # TypeScript; starts its own database
@@ -268,7 +272,7 @@ scripts/eval-kotlin.sh                       # Kotlin; the same runner with --ur
 INTAKE_LLM=fake scripts/eval-kotlin.sh --limit 3   # free check of the plumbing
 ```
 
-CI fails a PR if more than 1% of lines are accepted wrongly, or coverage drops more than 3 points below the committed baseline. The latest reports: [TypeScript](intake-service/evals/report-typescript.md), [Kotlin](intake-service/evals/report-kotlin.md). At the 0.90 threshold both had no false accepts in 320 lines, with coverage of 95.7% and 96.0%.
+CI fails a PR if more than 1% of lines are accepted wrongly, or coverage drops more than 3 points below the committed baseline. The latest reports: [TypeScript](intake-service/evals/report-typescript.md), [Kotlin](intake-service/evals/report-kotlin.md). In the latest runs (2026-12-31, threshold 0.90), coverage, the share of lines with a catalog match that were accepted without review, was 69.7% (TypeScript) and 70.3% (Kotlin), and 48–49% of lines went to review.
 
 ## APIs
 
